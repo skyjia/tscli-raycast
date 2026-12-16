@@ -1,0 +1,243 @@
+/**
+ * Domain models for the tscli adapter.
+ *
+ * Raw `tscli ... -o json` payloads are normalized here (see normalizeDevice/...).
+ * Field-name candidates are conservative until backfilled with real tailnet data
+ * (COMPARISON.md §四 tracking checklist); adapters accept PascalCase API fields
+ * and lowercase variants.
+ */
+
+export interface DeviceUserIdentity {
+  id?: string;
+  loginName?: string;
+  displayName?: string;
+  profileImageURL?: string;
+}
+
+export interface Device {
+  /** tscli device id (prefer nodeId "node-..." form when available) */
+  id: string;
+  /** Human name (Name field, e.g. "mac-mini") */
+  name: string;
+  hostname: string;
+  /** All Tailscale addresses */
+  ips: string[];
+  ipv4?: string;
+  ipv6?: string;
+  os?: string;
+  /** Owner login email, best-effort */
+  user?: string;
+  identity?: DeviceUserIdentity;
+  tags: string[];
+  /** API-side online signal (Connected / Online), minute-level freshness */
+  online: boolean;
+  lastSeen?: string;
+  advertisesExitNode: boolean;
+  /** Device is currently *using* an exit node (API ExitNode flag) */
+  isExitNodeUser?: boolean;
+  advertisedRoutes?: string[];
+  enabledRoutes?: string[];
+  keyExpiry?: string;
+}
+
+export interface ServiceHost {
+  nodeId?: string;
+  addresses: string[];
+  ports: number[];
+  /** tailscale:web:* attributes */
+  webHostname?: string;
+  webPort?: number;
+  webTls?: boolean;
+  /** non-web service type marker if present */
+  type?: string;
+}
+
+export interface Service {
+  id: string;
+  resourceName: string;
+  displayName?: string;
+  description?: string;
+  visibility?: string;
+  hosts: ServiceHost[];
+}
+
+export interface TailnetProfile {
+  name: string;
+  tailnet?: string;
+  active?: boolean;
+  /** verified shape (tscli 0.12.0 `config profiles list -o json`): "oauth" | "apikey" */
+  authType?: string;
+}
+
+export interface Tailnet {
+  name: string;
+  id?: string;
+  [k: string]: unknown;
+}
+
+export interface DnsConfiguration {
+  magicDNSEnabled?: boolean;
+  magicDNSRoot?: string; // e.g. "example-xxx.ts.net"
+  nameservers: string[];
+  searchPaths: string[];
+  splitDNS: Record<string, string[]>;
+}
+
+// ---------------------------------------------------------------------------
+// Normalizers (defensive against field casing / presence until verified)
+// ---------------------------------------------------------------------------
+
+export function pick<T = unknown>(obj: Record<string, unknown> | undefined | null, ...keys: string[]): T | undefined {
+  if (!obj) return undefined;
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null) return obj[k] as T;
+  }
+  return undefined;
+}
+
+function asStringArray(v: unknown): string[] {
+  if (Array.isArray(v)) return v.filter((x): x is string => typeof x === "string");
+  if (typeof v === "string" && v.length > 0) return [v];
+  return [];
+}
+
+export function normalizeDevice(raw: any): Device {
+  const ips = asStringArray(pick(raw, "Addresses", "addresses", "TailscaleIPs", "tailscaleIPs", "Ip", "ip"));
+  const tags = asStringArray(pick(raw, "Tags", "tags"));
+  const identityRaw = pick<Record<string, unknown>>(raw, "Identity", "identity");
+  const identity: DeviceUserIdentity | undefined = identityRaw
+    ? {
+        id: pick<string>(identityRaw, "ID", "id") ?? pick<string>(identityRaw, "UserID", "userId"),
+        loginName: pick<string>(identityRaw, "LoginName", "loginName"),
+        displayName: pick<string>(identityRaw, "DisplayName", "displayName"),
+        profileImageURL: pick<string>(identityRaw, "ProfileImageURL", "profileImageURL"),
+      }
+    : undefined;
+  // Verified (tscli 0.12.0, real tailnet): lowerCamelCase fields; the online
+  // signal exposed by tscli is `connectedToControl` (API-connected bool).
+  const online =
+    pick<boolean>(raw, "connectedToControl", "ConnectedToControl") ??
+    pick<boolean>(raw, "Connected", "connected") ??
+    pick<boolean>(raw, "Online", "online") ??
+    false;
+  const user =
+    identity?.loginName ??
+    pick<string>(raw, "User", "user") ??
+    pick<string>(raw, "Owner", "owner") ??
+    pick<string>(raw, "UserEmail", "userEmail");
+
+  const hostname = pick<string>(raw, "Hostname", "hostname") ?? pick<string>(raw, "Name", "name") ?? "";
+  return {
+    id: pick<string>(raw, "NodeID", "nodeId", "nodeID", "ID", "id") ?? hostname,
+    name: pick<string>(raw, "Name", "name") ?? hostname,
+    hostname,
+    ips,
+    ipv4: ips.find(isIPv4),
+    ipv6: ips.find((x) => !isIPv4(x)),
+    os: pick<string>(raw, "OS", "os"),
+    user,
+    identity,
+    tags,
+    online,
+    lastSeen: pick<string>(raw, "LastSeen", "lastSeen"),
+    advertisesExitNode: pick<boolean>(raw, "AdvertisesExitNode", "advertisesExitNode") ?? false,
+    isExitNodeUser: pick<boolean>(raw, "ExitNode", "exitNode"),
+    advertisedRoutes: asStringArray(pick(raw, "AdvertisedRoutes", "advertisedRoutes")).length
+      ? asStringArray(pick(raw, "AdvertisedRoutes", "advertisedRoutes"))
+      : asStringArray(pick(raw, "AdvertisedRoutes")),
+    enabledRoutes: asStringArray(pick(raw, "EnabledRoutes", "enabledRoutes")),
+    keyExpiry: pick<string>(raw, "KeyExpiry", "keyExpiry"),
+  };
+}
+
+/** Official extension excludes devices carrying this tag (verified from src/lib/tailscale.ts @ aac55db). */
+export const MULLVAD_DEVICE_TAG = "tag:mullvad-exit-node";
+export function isMullvad(d: Device): boolean {
+  return d.tags.includes(MULLVAD_DEVICE_TAG);
+}
+
+export function normalizeService(raw: any): Service {
+  const detailsRaw = pick<any[]>(raw, "details", "Details");
+  const hosts: ServiceHost[] = [];
+  if (Array.isArray(detailsRaw)) {
+    for (const detail of detailsRaw) {
+      const hostsRaw = pick<any[]>(detail, "hosts", "Hosts") ?? [];
+      for (const h of hostsRaw) {
+        const attrs: Record<string, unknown> = (pick<Record<string, unknown>>(h, "attrs", "attributes", "Attributes") ?? {}) as Record<
+          string,
+          unknown
+        >;
+        hosts.push({
+          nodeId: pick<string>(h, "nodeId", "nodeID", "NodeID") ?? pick<string>(h, "id", "ID"),
+          addresses: asStringArray(pick(h, "addresses", "Addresses")),
+          ports: Array.isArray(pick(h, "ports", "Ports")) ? (pick<number[]>(h, "ports", "Ports") as number[]) : [],
+          webHostname: pick<string>(attrs, "tailscale:web:hostname"),
+          webPort: typeof attrs["tailscale:web:port"] === "number" ? (attrs["tailscale:web:port"] as number) : undefined,
+          webTls: attrs["tailscale:web:tls"] === true,
+        });
+      }
+    }
+  }
+  return {
+    id: pick<string>(raw, "id", "ID", "resourceId", "ResourceID") ?? pick<string>(raw, "name", "Name") ?? "",
+    resourceName: pick<string>(raw, "resourceName", "ResourceName", "name", "Name") ?? "",
+    displayName: pick<string>(raw, "displayName", "DisplayName"),
+    description: pick<string>(raw, "description", "Description"),
+    visibility: pick<string>(raw, "visibility", "Visibility"),
+    hosts,
+  };
+}
+
+export function normalizeProfile(raw: any): TailnetProfile {
+  return {
+    name: pick<string>(raw, "name", "Name") ?? "",
+    tailnet: pick<string>(raw, "tailnet", "Tailnet"),
+    active: pick<boolean>(raw, "active", "Active"),
+    authType: pick<string>(raw, "auth-type", "authType", "auth_type"),
+  };
+}
+
+export function normalizeDnsConfiguration(raw: any): DnsConfiguration {
+  // Verified shape (tscli 0.12.0): { "preferences": { "magicDNS": true } }
+  const prefsObj = pick<Record<string, unknown>>(raw, "preferences", "Preferences") ?? {};
+  const magic =
+    pick<Record<string, unknown>>(raw, "magicDNS", "MagicDNS") ?? pick<Record<string, unknown>>(prefsObj, "magicDNS", "MagicDNS") ?? {};
+  const splitRaw = pick<Record<string, unknown>>(raw, "splitDNS", "SplitDNS") ?? {};
+  const splitDNS: Record<string, string[]> = {};
+  for (const [domain, servers] of Object.entries(splitRaw)) {
+    splitDNS[domain] = asStringArray(servers);
+  }
+  return {
+    magicDNSEnabled: pick<boolean>(magic, "enabled", "Enabled") ?? pick<boolean>(raw, "magicDNSEnabled", "MagicDNSEnabled"),
+    magicDNSRoot: pick<string>(magic, "dnsRoot", "DNSRoot") ?? pick<string>(raw, "magicDNSRoot", "MagicDNSRoot"),
+    nameservers: asStringArray(pick(raw, "nameservers", "Nameservers")),
+    searchPaths: asStringArray(pick(raw, "searchPaths", "SearchPaths")),
+    splitDNS,
+  };
+}
+
+export function isIPv4(ip: string): boolean {
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(ip);
+}
+
+// ---------------------------------------------------------------------------
+// Preferences
+// ---------------------------------------------------------------------------
+
+export interface GlobalPreferences {
+  tscliPath?: string;
+  tailnetOverride?: string;
+  /** explicit self-device mapping (COMPARISON §四.4.2: Surge hides CGNAT IPs, names may not match) */
+  selfDeviceName?: string;
+  debugLogging?: boolean;
+  adminConsoleURL?: string;
+  // status (command-level, visible in that command's getPreferenceValues)
+  statusShowHostname?: boolean;
+  statusShowIP?: boolean;
+  statusShowTailnetName?: boolean;
+  // menubar (command-level)
+  menubarShowHostname?: boolean;
+  menubarShowIP?: boolean;
+  menubarShowTailnetName?: boolean;
+  menubarIconStyle?: "tscli_logo" | "status_dot";
+}

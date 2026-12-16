@@ -107,6 +107,7 @@
 ## 7. 约束与依赖
 
 - **运行依赖**：Raycast（macOS）、本地 tscli 二进制、tscli 侧已配置的 API Key/OAuth（`~/.tscli.yaml` 或 `TAILSCALE_API_KEY`/`TAILSCALE_TAILNET` 环境变量）。
+- **授权约束**：所需 scope 逐条声明于 [docs/API-SCOPES.md](API-SCOPES.md)；当前已授 `{auth_keys, devices:core, devices:routes, dns}`，M1 唯一缺口 `services:read`；新增功能 PR 须同步更新该文档（ADR-0006 流程的一部分）。
 - **上游约束**：能力面完全受限于 tscli 命令树（见对照表 §二/§四）；"tscli 能力保持跟踪对齐"是项目长期义务而非一次性动作。
 - **开发工具链**：`@raycast/api` + TypeScript + `npm`（官方同款技术栈，利于对标实现细节比对；开发期 `npm run dev` 走 `ray develop`）。
 
@@ -122,11 +123,11 @@
 | R6 | 图标/命名与官方扩展商标冲突（Store 发布时） | 中 | 自制美术资产；name 用 `tscli`（非 `tailscale`），title 避免混淆表述 |
 | R7 | Surge 场景语义被误解（用户期望 Connect/Disconnect 存在） | 低 | 对照表 + doctor 指引 + 项目 README"关键差异速览" |
 
-## 9. 开放问题（待用户确认）
+## 9. 开放问题（已确认，2026-12-16）
 
-| # | 问题 | 当前默认 |
+| # | 问题 | **决议** |
 |---|---|---|
-| Q1 | 交付形态：**单个全功能 TS Extension**（ADR-0002）是否符合"一组 Raycast Extension"的预期？ | 是；管理增量若过大，M3 时评估拆出第二扩展 `tscli-admin` |
-| Q2 | 对标缺失项（Connect/Disconnect/Netcheck 等 5 项 ❌）是否需要**占位命令**（触发即显示"本机由 Surge 托管，请到 Surge 操作"）？ | 不占位，只收录在对照表；若要占位属低成本改动 |
-| Q3 | 是否计划发布到 Raycast Store，还是仅个人安装（`ray develop`/私有 npm）？ | 假设个人使用优先；影响 M4 合规工作量 |
-| Q4 | Widgets 两条是否随 M1 抢跑（Raycast Widget 能力以当前版本实测为准）？ | 按 M2；若 M1 验证顺利可提前 |
+| Q1 | 交付形态：单个全功能 TS Extension（ADR-0002）是否符合"一组 Raycast Extension"的预期？ | ✅ 按默认：单扩展；管理增量过大时 M3 评估拆分 `tscli-admin` |
+| Q2 | 对标缺失项（Connect/Disconnect/Netcheck 等 5 项 ❌）是否需要占位命令？ | ✅ 按默认：不占位，只收录对照表（doctor 内含 Surge 指引项） |
+| Q3 | 发布 Raycast Store 还是个人安装？ | ✅ 按默认：个人使用优先（`ray develop`）；M4 再议发布 |
+| Q4 | Widgets 是否随 M1 抢跑？ | ✅ 按默认：M2；M1 完成后视验证情况可提前 |

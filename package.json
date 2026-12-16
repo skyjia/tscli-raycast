@@ -1,0 +1,209 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "tscli",
+  "title": "Tailscale (Tscli)",
+  "description": "Manage Tailscale from the API side via tscli: list tailnet devices and copy IPs, browse services and exit nodes, switch tailnets, run doctor. Works when the local tailscale CLI is unavailable (e.g. Surge-managed connections).",
+  "icon": "command-icon.png",
+  "author": "skyjia",
+  "owner": "skyjia",
+  "access": "public",
+  "categories": ["Developer Tools", "System"],
+  "license": "MIT",
+  "platforms": ["macOS"],
+  "preferences": [
+    {
+      "name": "tscliPath",
+      "type": "textfield",
+      "required": false,
+      "title": "tscli Path",
+      "description": "Path to the tscli binary. Leave empty to find it automatically.",
+      "placeholder": "/opt/homebrew/bin/tscli"
+    },
+    {
+      "name": "tailnetOverride",
+      "type": "textfield",
+      "required": false,
+      "title": "Tailnet Override",
+      "description": "Always scope API calls to this tailnet (maps to tscli -n). Leave empty to use the tailnet selected in 'Switch Tailnet', falling back to your tscli config."
+    },
+    {
+      "name": "selfDeviceName",
+      "type": "textfield",
+      "required": false,
+      "title": "Self Device Name",
+      "description": "This machine's Tailscale device name (label or FQDN) for Status/Menu Bar. Auto-detected via tailnet IP or name match if empty; set this explicitly when auto-detection is ambiguous (e.g. Surge-managed tunnels hide local IPs).",
+      "placeholder": "dev-a"
+    },
+    {
+      "name": "debugLogging",
+      "type": "checkbox",
+      "required": false,
+      "title": "Debug Logging",
+      "label": "Enable tscli --debug diagnostics",
+      "description": "Dump tscli HTTP requests/responses and adapter diagnostics to the extension console.",
+      "default": false
+    },
+    {
+      "name": "adminConsoleURL",
+      "type": "textfield",
+      "required": false,
+      "title": "Admin Console URL",
+      "description": "URL to the Tailscale Admin Console.",
+      "default": "https://login.tailscale.com/admin/machines",
+      "placeholder": "https://login.tailscale.com/admin/machines"
+    }
+  ],
+  "commands": [
+    {
+      "name": "devices",
+      "title": "All Devices",
+      "subtitle": "Tailscale (tscli)",
+      "description": "View every device in your tailnet (via tscli / Tailscale API)",
+      "mode": "view"
+    },
+    {
+      "name": "my-devices",
+      "title": "My Devices",
+      "subtitle": "Tailscale (tscli)",
+      "description": "View devices owned by the same tailnet user as this machine",
+      "mode": "view"
+    },
+    {
+      "name": "services",
+      "title": "Services",
+      "description": "View the services available in your tailnet",
+      "mode": "view"
+    },
+    {
+      "name": "switch-tailnet",
+      "title": "Switch Tailnet",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Switch the tailnet this extension operates on (tscli profiles)",
+      "mode": "view"
+    },
+    {
+      "name": "exit-nodes",
+      "title": "Exit Nodes",
+      "subtitle": "Tailscale (tscli)",
+      "description": "View exit nodes advertised in your tailnet (read-only; enabling happens in your client/Surge)",
+      "mode": "view"
+    },
+    {
+      "name": "admin-console",
+      "title": "Admin Console",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Open the Tailscale Admin Console",
+      "mode": "no-view",
+      "preferences": []
+    },
+    {
+      "name": "status",
+      "title": "Status",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Show this device's API-side status as the command's subtitle (LastSeen-based, not local daemon state)",
+      "mode": "no-view",
+      "interval": "1m",
+      "preferences": [
+        {
+          "name": "statusShowHostname",
+          "type": "checkbox",
+          "required": false,
+          "title": "Status Display",
+          "label": "Show Hostname",
+          "description": "Show the device hostname in the menu bar subtitle",
+          "default": true
+        },
+        {
+          "name": "statusShowIP",
+          "type": "checkbox",
+          "required": false,
+          "label": "Show IP Address",
+          "description": "Show the Tailscale IP address in the menu bar subtitle",
+          "default": true
+        },
+        {
+          "name": "statusShowTailnetName",
+          "type": "checkbox",
+          "required": false,
+          "label": "Show Tailnet Name",
+          "description": "Show your tailnet name in the menu bar subtitle",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "doctor",
+      "title": "Run Doctor",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Check tscli installation, credentials, tailnet reachability and self-device resolution",
+      "mode": "view"
+    },
+    {
+      "name": "menubar",
+      "title": "Menu Bar Tailscale (Tscli)",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Show tailnet status in the menu bar with your devices, exit nodes and tailnet switcher",
+      "mode": "menu-bar",
+      "interval": "1m",
+      "preferences": [
+        {
+          "name": "menubarShowHostname",
+          "type": "checkbox",
+          "required": false,
+          "title": "Menu Bar Display",
+          "label": "Show Hostname",
+          "description": "Show your device hostname next to the menu bar icon",
+          "default": false
+        },
+        {
+          "name": "menubarShowIP",
+          "type": "checkbox",
+          "required": false,
+          "label": "Show IP Address",
+          "description": "Show your Tailscale IP next to the menu bar icon",
+          "default": false
+        },
+        {
+          "name": "menubarShowTailnetName",
+          "type": "checkbox",
+          "required": false,
+          "label": "Show Tailnet Name",
+          "description": "Show your tailnet name next to the menu bar icon",
+          "default": true
+        },
+        {
+          "name": "menubarIconStyle",
+          "type": "dropdown",
+          "required": false,
+          "title": "Menu Bar Icon",
+          "description": "Choose the icon to show in the menu bar",
+          "default": "tscli_logo",
+          "data": [
+            { "title": "tscli Logo (template)", "value": "tscli_logo" },
+            { "title": "Status Dot", "value": "status_dot" }
+          ]
+        }
+      ]
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.17.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "22.10.0",
+    "@types/react": "19.3.0",
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "icons": "node scripts/make-icons.mjs",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}

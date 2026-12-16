@@ -1,0 +1,146 @@
+import { Clipboard, Color, Icon, Image, LaunchType, MenuBarExtra, launchCommand, open, showHUD } from "@raycast/api";
+import { usePromise } from "@raycast/utils";
+import { getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice } from "./api/tscli";
+import { deviceLabel, primaryIp, relTime, sortDevices } from "./lib/format";
+import { isMullvad } from "./types";
+
+interface MenuState {
+  online: boolean;
+  hostname?: string;
+  ip?: string;
+  tailnet?: string;
+  selfFound: boolean;
+  myDevices: string[];
+  otherDevices: string[];
+  exitNodes: string[];
+  mullvadCount: number;
+  lastSeen?: string;
+  error?: string;
+}
+
+async function loadMenuState(): Promise<MenuState> {
+  try {
+    const [devices, self, tailnet] = await Promise.all([listDevices(), resolveSelfDevice(), getStoredActiveTailnet()]);
+    const visible = devices.filter((d) => !isMullvad(d));
+    const mullvadCount = devices.length - visible.length;
+    const selfDevice = self.device;
+    const mine = selfDevice?.user ? visible.filter((d) => d.user === selfDevice.user) : visible.filter((d) => d.id === selfDevice?.id);
+    const others = visible.filter((d) => !mine.includes(d));
+    const sorted = (xs: typeof visible) => sortDevices(xs).slice(0, 12);
+    return {
+      online: selfDevice?.online ?? false,
+      selfFound: !!selfDevice,
+      hostname: selfDevice ? deviceLabel(selfDevice) : undefined,
+      ip: selfDevice ? primaryIp(selfDevice) : undefined,
+      tailnet: tailnet ?? "tscli default",
+      myDevices: sorted(mine).map(deviceLabel),
+      otherDevices: sorted(others).map(deviceLabel),
+      exitNodes: sorted(visible.filter((d) => d.advertisesExitNode)).map(deviceLabel),
+      mullvadCount,
+      lastSeen: selfDevice?.lastSeen,
+    };
+  } catch (e: any) {
+    return {
+      online: false,
+      selfFound: false,
+      tailnet: "unknown",
+      myDevices: [],
+      otherDevices: [],
+      exitNodes: [],
+      mullvadCount: 0,
+      error: String(e?.message ?? e).split("\n")[0],
+    };
+  }
+}
+
+function menuIcons(online: boolean): Image.ImageLike {
+  const style = prefs().menubarIconStyle ?? "tscli_logo";
+  if (style === "status_dot") return online ? "menubar-connected.png" : "menubar-offline.png";
+  return "menubar.png";
+}
+
+/**
+ * COMPARISON #14 — Menu Bar (🟡: API-sourced state, ≥1m refresh, no local
+ * connect/disconnect actions — ADR-0004).
+ */
+export default function MenuBar() {
+  const { data: state } = usePromise(() => loadMenuState(), []);
+  const p = prefs();
+  const s: MenuState = state ?? {
+    online: false,
+    selfFound: false,
+    tailnet: "…",
+    myDevices: [],
+    otherDevices: [],
+    exitNodes: [],
+    mullvadCount: 0,
+  };
+
+  const titleParts: string[] = [];
+  if (p.menubarShowHostname !== false && s.hostname) titleParts.push(s.hostname);
+  if (p.menubarShowIP && s.ip) titleParts.push(s.ip);
+  if (p.menubarShowTailnetName !== false && s.tailnet) titleParts.push(s.tailnet);
+
+  const copyDevice = async (name: string) => {
+    const d = (await listDevices()).find((x) => deviceLabel(x) === name);
+    const ip = d ? primaryIp(d) : undefined;
+    if (ip) {
+      await Clipboard.copy(ip);
+      await showHUD(`Copied ${ip}`);
+    } else {
+      await showHUD("No IP found for device");
+    }
+  };
+
+  const deviceRows = (names: string[], section: string) => (
+    <MenuBarExtra.Section title={section}>
+      {names.length === 0 && <MenuBarExtra.Item title="none" />}
+      {names.map((n) => (
+        <MenuBarExtra.Item key={n} title={n} icon={Icon.Circle} onAction={() => copyDevice(n)} tooltip="Copy primary IP" />
+      ))}
+    </MenuBarExtra.Section>
+  );
+
+  return (
+    <MenuBarExtra icon={menuIcons(s.online)} title={titleParts.join(" · ")} tooltip={`Tailscale via tscli · ${s.tailnet}`}>
+      <MenuBarExtra.Section title="Status">
+        <MenuBarExtra.Item
+          title={s.error ? "API error" : s.selfFound ? (s.online ? "Online (API)" : "Offline / last seen") : "Self device not resolved"}
+          subtitle={s.error ?? (s.online ? "connected per API" : s.lastSeen ? `last seen ${relTime(s.lastSeen)}` : "no API record match")}
+          icon={{
+            source: s.error ? Icon.ExclamationMark : s.online ? Icon.CircleFilled : Icon.Circle,
+            tintColor: s.error ? Color.Red : s.online ? Color.Green : Color.SecondaryText,
+          }}
+        />
+        <MenuBarExtra.Item title={`Tailnet: ${s.tailnet}`} icon={Icon.Network} />
+      </MenuBarExtra.Section>
+
+      {deviceRows(s.myDevices, `My Devices · ${s.myDevices.length}`)}
+      {deviceRows(s.otherDevices, `Other Devices · ${s.otherDevices.length}${s.mullvadCount ? ` (mullvad ${s.mullvadCount} hidden)` : ""}`)}
+      {deviceRows(s.exitNodes, "Exit Nodes (view only)")}
+
+      <MenuBarExtra.Section title="Actions">
+        <MenuBarExtra.Item
+          title="Switch Tailnet…"
+          icon={Icon.ArrowLeftRight}
+          onAction={() => launchCommand({ name: "switch-tailnet", type: LaunchType.UserInitiated })}
+        />
+        <MenuBarExtra.Item
+          title="Run Doctor"
+          icon={Icon.Wrench}
+          onAction={() => launchCommand({ name: "doctor", type: LaunchType.UserInitiated })}
+        />
+        <MenuBarExtra.Item
+          title="Open Admin Console"
+          icon={Icon.Globe}
+          onAction={() => open(p.adminConsoleURL?.trim() || "https://login.tailscale.com/admin/machines")}
+        />
+        <MenuBarExtra.Item
+          title="Exit Node / Connect: use Surge or Tailscale client"
+          icon={Icon.Info}
+          tooltip="Intentionally not provided via API (ADR-0004)"
+        />
+      </MenuBarExtra.Section>
+    </MenuBarExtra>
+  );
+}

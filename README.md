@@ -33,6 +33,7 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 |---|---|
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 需求分析：目标/非目标、功能与非功能需求、约束、里程碑、风险 |
 | [docs/COMPARISON.md](docs/COMPARISON.md) | **功能对照表**：官方扩展 ↔ 本项目 ↔ tscli 能力，逐条实现状态 |
+| [docs/API-SCOPES.md](docs/API-SCOPES.md) | **API scope 声明**：每个功能所需的 Tailscale OAuth scope ID、当前授权状态与缺口行动项 |
 | [docs/adr/](docs/adr/) | 架构决策记录（ADR），共 6 条，索引见 [ADR README](docs/adr/README.md) |
 
 ## 基线（Baseline）
@@ -44,26 +45,31 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 - Tailscale API 基线：以 tscli 所封装的 API 为准
 - 确定日期：2026-12-16
 
-## 规划目录结构
+## 目录结构
 
-当前仓库处于 **M0 文档基线阶段**，以下为 M1 编码阶段的目标结构（详见 [ADR-0002](docs/adr/0002-deliverable-form.md)）：
+当前进度：**M1 骨架完成**（`npx tsc --noEmit` 与 `npx ray build` 均通过；tscli 真实数据核对进行中）。
 
 ```
 tscli-raycast-scripts/
-├── README.md
+├── README.md / CHANGELOG.md
 ├── docs/
 │   ├── REQUIREMENTS.md
 │   ├── COMPARISON.md
 │   └── adr/
-├── package.json          # M1 引入：单扩展 manifest（name: "tscli"）
-├── assets/               # M1 引入：图标等（不使用官方扩展美术资产，避免商标问题）
+├── package.json              # 单扩展 manifest（name: "tscli"，见 ADR-0002）
+├── assets/                   # 原创图标（scripts/make-icons.mjs 生成，不用官方美术资产）
+├── scripts/
+│   └── make-icons.mjs        # 零依赖 PNG 生成器（npm run icons）
 └── src/
-    ├── commands/         # 每个 Raycast 命令一个入口
+    ├── <command>.tsx         # 9 个命令入口（ray build 约定：直接放 src/ 下）
     ├── api/
-    │   └── tscli.ts      # 唯一 tscli 适配层（spawn + JSON 解析 + 错误模型）
-    ├── components/       # 列表/详情视图组件
-    └── types.ts          # Device/User/Service 等类型（对齐 tscli -o json）
+    │   └── tscli.ts          # 唯一 tscli 适配层（spawn/JSON/缓存/错误模型/tailnet 上下文）
+    ├── components/           # DeviceListView、ErrorList
+    ├── lib/format.ts         # 排序、相对时间、MagicDNS/服务 URL 构造
+    └── types.ts              # Device/Service/Profile 域模型（防御性 normalize）
 ```
+
+开发命令：`npm install` → `npm run icons`（重生成图标）→ `npm run dev`（ray develop 挂到本机 Raycast 实测）。
 
 ## 使用前提（M1 后）
 

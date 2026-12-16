@@ -110,7 +110,9 @@
 
 > 统计口径：命令 14 项 + Widget 2 项 + 动作 6 项 + 偏好 8 项 = 30 个对照点；其中官方 22 个点（含 5 个 ❌）。
 
-## 四、跟踪对齐待办（进入 ADR-0006 机制）
+## 四、跟踪对齐待办与实测回填（进入 ADR-0006 机制）
+
+### 4.1 待办触发器
 
 | 观察点 | 当前基线事实 | 触发动作 |
 |---|---|---|
@@ -118,4 +120,17 @@
 | tscli 新增本地连接控制类能力 | v0.12.0 无（纯 API 定位） | 若有 → #8/#9/#10/#11 重估 |
 | tscli 新增 exit-node 启用端点封装 | v0.12.0 无（API 本身无此端点） | 若有 → #5 升级为 ✅ |
 | 官方扩展新增/变更命令、widget、偏好 | aac55db 为 14+2+8 | 每次官方变更 → 本表增行并定状态 |
-| device JSON 字段（IPv6/MagicDNS/Mullvad 过滤依据） | 待真实 tailnet 数据核实 | M1 首个迭代内回填备注 |
+
+### 4.2 已实测回填（2026-12-16，真实 tailnet `<your-tailnet>.ts.net`）
+
+| 观察点 | 实测结论 | 对实现的影响 |
+|---|---|---|
+| device JSON 字段风格 | **lowerCamelCase**：`name`(FQDN)/`hostname`/`addresses`/`user`/`lastSeen`/`connectedToControl`/`os`/`nodeId`… | 适配层 normalizeDevice 以 camel 为主候选；在线信号=`connectedToControl`（无 CLI 的 `Online` 字段） |
+| `advertisesExitNode` / `tags` 字段 | **`list devices [--all]` 输出中不存在**（单设备 `get device --all` 待复核） | #1 Mullvad 过滤与 #5 exit-node 列表的数据源存疑 → 见触发器新增项 |
+| MagicDNS 名 | device `name` 本身即 FQDN（`dev-a.<your-tailnet>.ts.net`） | A3 直接取 `name`（含点即 FQDN），dnsRoot 推导仅作兜底 |
+| self 设备解析 | 本机 hostname/ComputerName 与 API name/hostname **均不匹配**（hostname 全 tailnet 同值 "dev-hostname-uniform"） | 新增启发式：本机 `networkInterfaces` 的 100.64/10 地址 ∩ device `addresses`（已实现，待真机验证）；失败则按 FQDN 前缀模糊匹配 |
+| `list tailnets` | 404——org 级 scope 不适用 tailnet OAuth 凭据 | ADR-0005 会话模型不受影响；`apiReachability` 自动降级 tailnet 级探测（已实现）；详见 [API-SCOPES §三](API-SCOPES.md) |
+| `get dns configuration` | 返回 `{preferences:{magicDNS:true}}` | normalizeDnsConfiguration 已按此形状修正 |
+| `config profiles list` | 返回 `{active-tailnet, tailnets:[{name,tailnet,active,auth-type}]}` | listProfiles 已修正解析；#4 名称来源改为 profiles（本地，无需 scope） |
+| `list services` | 404 not found（当前未授 `services:read`；亦可能特性未启用） | 待补授后复测：403→scope、404 仍现→特性未启用；#3 维持 🟡 |
+| **触发器新增**：tscli 输出暴露 `advertisesExitNode`/`tags` | v0.12.0 实测缺失（list 视图） | 若单设备视图也缺失 → #5 与 #1 过滤降级为 ❌/⚪，并向上游提 issue |

@@ -1,0 +1,479 @@
+/**
+ * tscli adapter — the single data channel for the whole extension (ADR-0003).
+ *
+ * Every Tailscale data/operation MUST go through a spawned local `tscli`
+ * process with `-o json`. No direct HTTP calls here or in commands.
+ *
+ * Responsibilities:
+ *  1. argv-array spawn (no shell string interpolation)          (FR-C1)
+ *  2. `-o json` + session tailnet (`-n`) injection               (ADR-0005)
+ *  3. error classification with copyable diagnostics             (A6, R4)
+ *  4. in-memory cache + in-flight dedup for polling              (NFR-1/2)
+ *  5. binary path preference + discovery                         (FR-C2, P1)
+ */
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { hostname as osHostname, homedir, networkInterfaces } from "node:os";
+import * as raycastApi from "@raycast/api";
+import { promisify } from "node:util";
+import {
+  Device,
+  DnsConfiguration,
+  GlobalPreferences,
+  Service,
+  TailnetProfile,
+  normalizeDevice,
+  normalizeDnsConfiguration,
+  normalizeProfile,
+  normalizeService,
+} from "../types";
+
+const execFileAsync = promisify(execFile);
+
+export const MIN_TSCLI_VERSION = { major: 0, minor: 12, patch: 0 };
+const EXEC_TIMEOUT_MS = 25_000;
+const MAX_BUFFER_BYTES = 32 * 1024 * 1024;
+
+export type TscliErrorKind = "binary-missing" | "auth" | "not-found" | "rate-limit" | "network" | "parse" | "version" | "unknown";
+
+export class TscliError extends Error {
+  readonly kind: TscliErrorKind;
+  readonly args: string[];
+  readonly stderr?: string;
+  readonly hint?: string;
+
+  constructor(kind: TscliErrorKind, message: string, args: string[], stderr?: string, hint?: string) {
+    super(message);
+    this.name = "TscliError";
+    this.kind = kind;
+    this.args = args;
+    this.stderr = stderr;
+    this.hint = hint;
+  }
+
+  /** Copyable diagnostic text for the error views (COMPARISON A6). */
+  toDiagnostic(): string {
+    return [
+      `tscli ${this.args.join(" ")}`,
+      `kind=${this.kind}`,
+      this.message,
+      this.stderr ? `stderr:\n${this.stderr}` : "",
+      this.hint ? `hint: ${this.hint}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Preferences & storage
+// ---------------------------------------------------------------------------
+
+export function prefs(): GlobalPreferences {
+  try {
+    return raycastApi.getPreferenceValues<GlobalPreferences>();
+  } catch {
+    return {};
+  }
+}
+
+function debugLog(...parts: unknown[]): void {
+  if (prefs().debugLogging) {
+    console.log("[tscli-adapter]", ...parts);
+  }
+}
+
+const ACTIVE_TAILNET_KEY = "activeTailnet";
+
+/** Extension-scoped persistence of the selected tailnet (ADR-0005: never touches ~/.tscli.yaml). */
+export async function getStoredActiveTailnet(): Promise<string | undefined> {
+  try {
+    const v = await raycastApi.LocalStorage.getItem(ACTIVE_TAILNET_KEY);
+    return typeof v === "string" && v.length > 0 ? v : undefined;
+  } catch (e) {
+    debugLog("localStorage read failed", e);
+    return undefined;
+  }
+}
+
+export async function setStoredActiveTailnet(tailnet: string | null): Promise<boolean> {
+  try {
+    await raycastApi.LocalStorage.setItem(ACTIVE_TAILNET_KEY, tailnet ?? "");
+    return true;
+  } catch (e) {
+    debugLog("localStorage write failed", e);
+    return false;
+  }
+}
+
+/** Effective tailnet scope for calls: preference override > stored selection > tscli default (ADR-0005). */
+export async function resolveActiveTailnet(): Promise<string | undefined> {
+  const override = prefs().tailnetOverride?.trim();
+  if (override) return override;
+  return await getStoredActiveTailnet();
+}
+
+// ---------------------------------------------------------------------------
+// Binary discovery (FR-C2)
+// ---------------------------------------------------------------------------
+
+let cachedBinPath: string | undefined;
+
+async function discoverTscli(): Promise<string> {
+  const fromPref = prefs().tscliPath?.trim();
+  if (fromPref) {
+    if (existsSync(fromPref)) return fromPref;
+    throw new TscliError(
+      "binary-missing",
+      `tscli not found at configured path "${fromPref}"`,
+      ["--version"],
+      undefined,
+      "Fix the tscli Path preference or clear it to auto-detect.",
+    );
+  }
+  if (cachedBinPath && existsSync(cachedBinPath)) return cachedBinPath;
+  const candidates = ["/opt/homebrew/bin/tscli", "/usr/local/bin/tscli", `${homedir()}/.local/bin/tscli`, `${homedir()}/go/bin/tscli`];
+  try {
+    const { stdout } = await execFileAsync("/usr/bin/which", ["tscli"], { timeout: 5_000 });
+    const p = stdout.trim();
+    if (p) candidates.unshift(p);
+  } catch {
+    /* PATH lookup failed; fall through to fixed candidates */
+  }
+  for (const c of candidates) {
+    if (existsSync(c)) {
+      cachedBinPath = c;
+      return c;
+    }
+  }
+  throw new TscliError(
+    "binary-missing",
+    "tscli is not installed or not discoverable",
+    ["--version"],
+    undefined,
+    "Install with `brew install tscli` (>= 0.12.0), then set the path in extension preferences if it is not on PATH.",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Execution core
+// ---------------------------------------------------------------------------
+
+function classifyExit(args: string[], code: number | null, stderr: string, stdout: string): TscliError {
+  const s = `${stderr}\n${stdout}`.toLowerCase();
+  const detail = (stderr || stdout || "").trim().split("\n").slice(-3).join("\n");
+  if (/insufficient.?scope|required scope|missing scope/.test(s)) {
+    return new TscliError(
+      "auth",
+      `API credential lacks a required scope (exit ${code})`,
+      args,
+      detail,
+      "See docs/API-SCOPES.md: current grant set and per-feature scope mapping (grant the missing scope on the OAuth client / API key).",
+    );
+  }
+  if (/(401|unauthorized|invalid.?api.?key|apikey|auth)/.test(s) || /exit code 1\b.*auth/i.test(s)) {
+    return new TscliError(
+      "auth",
+      `tscli reported an authentication problem (exit ${code})`,
+      args,
+      detail,
+      "Check TAILSCALE_API_KEY or run `tscli config setup` in a terminal.",
+    );
+  }
+  if (/(403|forbidden)/.test(s)) {
+    return new TscliError(
+      "auth",
+      `tscli API key lacks permission for this call (exit ${code})`,
+      args,
+      detail,
+      "Review the API key's ACL scopes in the Tailscale admin console.",
+    );
+  }
+  if (/(404|not found|no such)/.test(s)) {
+    return new TscliError("not-found", `resource not found (exit ${code})`, args, detail);
+  }
+  if (/(429|rate.?limit|too many requests)/.test(s)) {
+    return new TscliError(
+      "rate-limit",
+      `Tailscale API rate limit hit (exit ${code}) — retry shortly`,
+      args,
+      detail,
+      "Increase polling gaps; status/menubar already cache and dedupe.",
+    );
+  }
+  if (/(no such host|dial tcp|connection refused|i\/o timeout|network|context deadline|tls|x509)/.test(s)) {
+    return new TscliError(
+      "network",
+      `network/API connectivity failure (exit ${code})`,
+      args,
+      detail,
+      "Verify internet access and TAILSCALE base URL; this command needs the Tailscale SaaS API.",
+    );
+  }
+  return new TscliError("unknown", `tscli failed (exit ${code})`, args, detail);
+}
+
+async function runRaw(args: string[], wantJson: boolean): Promise<string> {
+  const bin = await discoverTscli();
+  const argv = [...args];
+  if (wantJson && !argv.includes("-o") && !argv.includes("--output")) argv.push("-o", "json");
+  const tailnet = wantJson ? await resolveActiveTailnet() : undefined;
+  if (tailnet && !argv.includes("-n") && !argv.includes("--tailnet")) argv.push("-n", tailnet);
+  debugLog("exec", bin, argv.join(" "));
+  try {
+    const { stdout } = await execFileAsync(bin, argv, { timeout: EXEC_TIMEOUT_MS, maxBuffer: MAX_BUFFER_BYTES, env: process.env });
+    return stdout;
+  } catch (e: any) {
+    if (e?.code === "ENOENT") {
+      cachedBinPath = undefined;
+      throw new TscliError(
+        "binary-missing",
+        `failed to execute "${bin}"`,
+        args,
+        String(e?.message ?? e),
+        "The configured tscli binary disappeared; re-run doctor.",
+      );
+    }
+    const stderr: string = e?.stderr ?? "";
+    const stdout: string = e?.stdout ?? "";
+    if (e?.killed || /ETIMEDOUT/.test(String(e?.message))) {
+      throw new TscliError("network", `tscli timed out after ${EXEC_TIMEOUT_MS / 1000}s`, args, stderr);
+    }
+    throw classifyExit(args, typeof e?.code === "number" ? e.code : null, stderr, stdout);
+  }
+}
+
+export async function runJson<T = unknown>(args: string[]): Promise<T> {
+  const out = await runRaw(args, true);
+  try {
+    return JSON.parse(out) as T;
+  } catch (e) {
+    throw new TscliError(
+      "parse",
+      "could not parse tscli JSON output",
+      args,
+      `${out.slice(0, 400)}\n${String(e)}`,
+      "tscli output shape may have changed — check the version and update this extension's adapter.",
+    );
+  }
+}
+
+export async function runText(args: string[]): Promise<string> {
+  return await runRaw(args, false);
+}
+
+// ---------------------------------------------------------------------------
+// Cache & in-flight dedup (NFR-1)
+// ---------------------------------------------------------------------------
+
+const cache = new Map<string, { at: number; value: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+
+async function cachedJson<T>(args: string[], ttlMs?: number, force?: boolean): Promise<T> {
+  const tailnet = (await resolveActiveTailnet()) ?? "default";
+  const key = `${tailnet}|${args.join(" ")}`;
+  const hit = cache.get(key);
+  if (!force && ttlMs && hit && Date.now() - hit.at < ttlMs) return hit.value as T;
+  const existing = inflight.get(key);
+  if (existing) return (await existing) as T;
+  const p = runJson<T>(args)
+    .then(
+      (v) => {
+        if (ttlMs) cache.set(key, { at: Date.now(), value: v });
+        return v;
+      },
+      (e) => {
+        if (ttlMs && hit) {
+          // serve stale on transient failure so the menu bar keeps something (NFR-2)
+          debugLog("serving stale cache for", key, e);
+          return hit.value as T;
+        }
+        throw e;
+      },
+    )
+    .finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+
+export function invalidateCache(): void {
+  cache.clear();
+}
+
+// ---------------------------------------------------------------------------
+// Typed API surface (commands may only import from here)
+// ---------------------------------------------------------------------------
+
+const LIST_TTL_MS = 15_000;
+
+export async function listDevices(opts: { force?: boolean } = {}): Promise<Device[]> {
+  const raw = await cachedJson<any>(["list", "devices", "--all"], LIST_TTL_MS, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.devices ?? raw?.Devices ?? []);
+  return arr.map(normalizeDevice);
+}
+
+export async function getDevice(opts: { name?: string; ip?: string; id?: string }): Promise<Device | undefined> {
+  const args = ["get", "device"];
+  if (opts.id) args.push("--device", opts.id);
+  if (opts.name) args.push("--name", opts.name);
+  if (opts.ip) args.push("--ip", opts.ip);
+  const raw = await runJson<any>(args);
+  const one = Array.isArray(raw) ? raw[0] : raw;
+  return one ? normalizeDevice(one) : undefined;
+}
+
+export async function listServices(opts: { force?: boolean } = {}): Promise<Service[]> {
+  // Verified (0.12.0): `list services devices` requires --service (per-service hosts only);
+  // the list entry point is `list services` → GET /tailnet/{t}/services.
+  // 404 here = Tailnet Services feature not enabled (or `services:read` missing, see docs/API-SCOPES.md).
+  const raw = await cachedJson<any>(["list", "services"], LIST_TTL_MS, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.services ?? raw?.Services ?? []);
+  return arr.map(normalizeService);
+}
+
+export async function listProfiles(opts: { force?: boolean } = {}): Promise<TailnetProfile[]> {
+  // Verified shape (tscli 0.12.0): { "active-tailnet": string, tailnets: [{active, "auth-type", name, tailnet}] }
+  const raw = await cachedJson<any>(["config", "profiles", "list"], 10 * 60_000, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.tailnets ?? raw?.profiles ?? []);
+  return arr.map(normalizeProfile);
+}
+
+export async function listTailnets(opts: { force?: boolean } = {}): Promise<string[]> {
+  const raw = await cachedJson<any>(["list", "tailnets"], 10 * 60_000, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.tailnets ?? raw?.Tailnets ?? []);
+  return arr.map((t: any) => (typeof t === "string" ? t : (t?.name ?? t?.Name ?? t?.displayName ?? t?.DisplayName ?? ""))).filter(Boolean);
+}
+
+export async function getDnsConfiguration(opts: { force?: boolean } = {}): Promise<DnsConfiguration> {
+  const raw = await cachedJson<any>(["get", "dns", "configuration"], 60_000, opts.force);
+  return normalizeDnsConfiguration(Array.isArray(raw) ? raw[0] : raw);
+}
+
+export interface SelfResolution {
+  device?: Device;
+  /** local name candidates tried, for doctor/diagnostics */
+  candidates: string[];
+}
+
+async function localNameCandidates(): Promise<string[]> {
+  const out: string[] = [];
+  const hn = osHostname();
+  out.push(hn, hn.replace(/\.local$/i, ""));
+  try {
+    const { stdout } = await execFileAsync("/usr/sbin/scutil", ["--get", "ComputerName"], { timeout: 3_000 });
+    const cn = stdout.trim();
+    if (cn) out.push(cn);
+  } catch {
+    /* scutil unavailable; candidates already include os.hostname() */
+  }
+  return [...new Set(out.filter(Boolean))];
+}
+
+/** Local CGNAT (100.64.0.0/10) IPv4s on this machine — the strongest API-side self signal. */
+function localTailscaleIPs(): string[] {
+  const out: string[] = [];
+  const ifaces = networkInterfaces() as unknown as Record<string, Array<{ family: string | number; address: string }> | undefined>;
+  for (const addrs of Object.values(ifaces)) {
+    for (const a of addrs ?? []) {
+      if ((a.family === "IPv4" || a.family === 4) && a.address.startsWith("100.")) out.push(a.address);
+    }
+  }
+  return out;
+}
+
+function normName(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9.]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Resolve "this machine" in the tailnet (🟡 heuristic per COMPARISON #2/#7).
+ * Verified reality: device `hostname` may be uniform across the tailnet and
+ * local computer names may not match API names, so the priority order is:
+ *   1) local 100.64/10 interface address ∩ device addresses (definitive)
+ *   2) exact case-insensitive name / FQDN-first-label match
+ *   3) normalized substring match on either side
+ * Never claims local-daemon truth.
+ */
+export async function resolveSelfDevice(): Promise<SelfResolution> {
+  const devices = await listDevices();
+
+  // 0) explicit user mapping wins (preference `selfDeviceName`)
+  const explicit = prefs().selfDeviceName?.trim();
+  if (explicit) {
+    const n = normName(explicit);
+    const hit = devices.find((d) => [d.name, d.name.split(".")[0], d.hostname].filter(Boolean).map(normName).includes(n));
+    if (hit) return { device: hit, candidates: [`pref:${explicit}`, ...(await localNameCandidates())] };
+  }
+
+  const candidates = await localNameCandidates();
+  const localIPs = localTailscaleIPs();
+  candidates.push(...localIPs.map((ip) => `ip:${ip}`));
+
+  // 1) local CGNAT interface IP ∩ device addresses (definitive when the tunnel is host-visible;
+  //    verified NOT visible under Surge-managed tails — preference 0) is the fallback there)
+  const byIp = devices.find((d) => d.ips.some((ip) => localIPs.includes(ip)));
+  if (byIp) return { device: byIp, candidates };
+
+  const labels = (d: Device) => [d.name, d.name.split(".")[0], d.hostname].filter(Boolean).map(normName);
+  for (const cand of candidates) {
+    const n = normName(cand);
+    if (n.includes(":")) continue;
+    const exact = devices.find((d) => labels(d).includes(n));
+    if (exact) return { device: exact, candidates };
+  }
+  for (const cand of candidates) {
+    const n = normName(cand);
+    if (n.includes(":") || n.length < 4) continue;
+    const fuzzy = devices.find((d) => labels(d).some((l) => (l.includes(n) && n.length >= 6) || (n.includes(l) && l.length >= 6)));
+    if (fuzzy) return { device: fuzzy, candidates };
+  }
+  return { device: undefined, candidates };
+}
+
+/**
+ * Read-only credential/reachability probe used by doctor (no cache).
+ * Verified reality: tailnet-scoped OAuth keys 404 on the org endpoint, so we
+ * fall back to a tailnet-level probe (get settings / list devices).
+ */
+export async function apiReachability(): Promise<{ tailnets: string[]; raw: any[]; scoped: boolean }> {
+  try {
+    const raw = await runJson<any>(["list", "tailnets"]);
+    const arr = Array.isArray(raw) ? raw : (raw?.tailnets ?? raw?.Tailnets ?? []);
+    const names = arr
+      .map((t: any) => (typeof t === "string" ? t : (t?.name ?? t?.Name ?? t?.displayName ?? t?.DisplayName ?? "")))
+      .filter(Boolean);
+    return { tailnets: names, raw: arr, scoped: false };
+  } catch (e) {
+    if (!(e instanceof TscliError) || e.kind !== "not-found") throw e;
+  }
+  const active = await resolveActiveTailnet();
+  let lastErr: unknown;
+  for (const probe of [
+    ["get", "settings"],
+    ["list", "devices"],
+  ] as string[][]) {
+    try {
+      const raw = await runJson<any>(probe);
+      return { tailnets: [active ?? "(tscli default tailnet)"], raw: [raw], scoped: true };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+export async function tscliVersion(): Promise<string> {
+  const out = await runText(["version"]);
+  const m = out.match(/(\d+\.\d+\.\d+)/);
+  if (!m) throw new TscliError("version", `unrecognized tscli version output: ${out.trim().slice(0, 120)}`, ["version"]);
+  return m[1];
+}
+
+export function compareSemver(a: string, b: { major: number; minor: number; patch: number }): number {
+  const [ma, mi, pa] = a.split(".").map((x) => parseInt(x, 10) || 0);
+  return ma - b.major || mi - b.minor || pa - b.patch;
+}
