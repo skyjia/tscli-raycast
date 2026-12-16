@@ -1,0 +1,121 @@
+# 功能对照表：Raycast 官方 Tailscale 扩展 ↔ 本项目 ↔ tscli
+
+> **本表是项目的权威活文档（living document）。** 任何功能新增、状态变化、基线升级都必须先更新本表，再改代码。
+>
+> - 官方基线：`raycast/extensions` commit `aac55db85d95e345886a7f5b331f9f36ff1fbcc3` → `extensions/tailscale`
+> - tscli 基线：`v0.12.0`（本机实测 `--help` 命令树）
+> - 更新日期：2026-12-16
+
+## 图例
+
+| 标记 | 含义 |
+|---|---|
+| ✅ 全部实现 | 功能目标一致，体验等价（数据来源不同不算差异） |
+| 🟡 部分实现 | 功能保留，但能力/实时性/判定依据弱化，差异在备注说明 |
+| 🔁 替代实现 | 目标近似但语义或机制不同，以替代形态提供 |
+| ❌ 未实现 | API 路线不可达或暂不排期，注明原因 |
+| ➕ 本项目新增 | 官方扩展没有、由 tscli 解锁的能力 |
+| ⚪ 不需要 | 官方有而本项目无必要的对应项（如 CLI 缓冲区参数） |
+
+---
+
+## 一、官方扩展功能逐条对照
+
+### 1. 命令（package.json `commands`，共 14 项）
+
+| # | 官方命令（title / name） | 官方底层 | 本项目命令（拟） | 本项目底层（tscli / 其他） | 状态 | 备注 |
+|---|---|---|---|---|---|---|
+| 1 | All Devices `devices` | 本地 CLI | `devices` | `tscli list devices --all -o json` | ✅ | 复刻"排除 Mullvad exit node"过滤：依据 `--all` 返回的 `AdvertisesExitNode`/`Tags` 字段（实现时以真实数据验证） |
+| 2 | My Devices `my-devices` | 本地 CLI | `my-devices` | `tscli list devices` + 归属过滤 | 🟡 | "我的"判定改为启发式：本机 hostname → `tscli get device --name` 解析出所属 User，再按该 User 过滤；无本地会话概念 |
+| 3 | Services `services` | 本地 CLI | `services` | `tscli list services devices -o json` | 🟡 | 依赖 tailnet 启用 Services 特性；保留 Open in Browser 动作（`http://<svc-ip>:<port>`）；HTTPS 证书语义以浏览器为准 |
+| 4 | Switch Account `account-switcher` | 本地 App 多账号 | `switch-tailnet` | `tscli config profiles list` + 全局 `-n/--tailnet` | 🔁 | 语义替换：本机登录账号切换 → tailnet/API 上下文切换。仅在扩展内记住选中的 tailnet，**不回写** `config profiles set-active`（见 [ADR-0005](adr/0005-credentials-and-tailnet-context.md)） |
+| 5 | Exit Node `exit` | `tailscale set --exit-node=…` | `exit-nodes`（查看） | `tscli list devices --all` 过滤 `AdvertisesExitNode` | 🟡 | **仅查看/复制节点 IP、打开 Admin**。"启用/关闭 exit node（含 LAN access）"是本地守护进程动作，API 不可达 → 该子能力 ❌ |
+| 6 | Admin Console `admin` | 打开 URL | `admin-console` | `open https://login.tailscale.com/admin/…`（URL 可配） | ✅ | 本项目面向 Tailscale SaaS；官方针对 self-hosted 控制服务器的 URL 偏好保留可调 |
+| 7 | Status `status`（菜单栏副标题，1m 刷新） | `tailscale status --json` | `status` | `tscli get device --name $(hostname)` + `get settings`/`list tailnets` | 🟡 | 可展示：tailnet 名、主机名、IP、API 侧在线（`Connected`/`LastSeen` 分钟级滞后）。不可展示：本地守护进程 connected/disconnected 实时态（Surge 场景无此概念） |
+| 8 | Connect `connect` | `tailscale up` | — | — | ❌ | 本地守护进程动作。替代路径：由 Surge（或本机连接管理者）UI 完成，不在本项目范围 |
+| 9 | Disconnect `disconnect` | `tailscale down` | — | — | ❌ | 同上 |
+| 10 | Toggle Connection `toggle` | up/down 组合 | — | — | ❌ | 同上 |
+| 11 | Toggle Tailscale DNS `toggle-dns` | `--accept-dns` | — | — | ❌ | 本机网卡 DNS 接管开关，非 API 能力。注意与 ➕ `MagicDNS`（tailnet 级，`tscli set dns preferences`）语义不同，后者作为新增功能提供 |
+| 12 | Netcheck `netcheck` | `tailscale netcheck`（含 DERP 详情） | — | — | ❌ | NAT/UDP 探测只能在本地网络面执行。若未来 tscli 提供 DERP map / 连通性诊断类命令，重新评估（跟踪机制见 [ADR-0006](adr/0006-tracking-alignment-baseline.md)） |
+| 13 | Run Doctor `doctor` | 检查/安装 CLI + 守护进程状态 | `doctor` | 见下行 | 🔁 | 替代诊断面（面向 tscli 环境）：① tscli 存在与版本（`tscli version`）；② 配置有效（`tscli config show`）；③ API 可达与凭据有效（`tscli list tailnets`）；④ 本机设备可解析（hostname → device）；⑤ Raycast 偏好 `tscliPath` 校验；⑥ Surge 托管场景的指引文案 |
+| 14 | Menu Bar Tailscale `menubar` | 本地 CLI 聚合 | `menubar` | 组合 1/5/7 的 API 数据 | 🟡 | 提供：状态、设备计数/列表、exit nodes、tailnet 切换、打开 Admin。**去掉** connect/disconnect 快捷项。刷新频率由 10s 放宽（API 限流考虑，见 ADR-0004） |
+
+### 2. 小组件（package.json `widgets`，共 2 项）
+
+| # | 官方 Widget | 本项目 Widget（拟） | 本项目底层 | 状态 | 备注 |
+|---|---|---|---|---|---|
+| W1 | Tailscale Status `connection-status` | `connection-status` | 同命令 7 | 🟡 | 缺"本地是否连接"实时态与 exit-node 使用态；其余字段等价 |
+| W2 | Tailscale Devices `tailnet-devices` | `tailnet-devices` | 同命令 1 | ✅ | 在线优先排序（按 API `Connected`/`LastSeen`） |
+
+### 3. 列表/详情动作（README "Actions"）
+
+| # | 官方动作 | 本项目 | 本项目底层 | 状态 | 备注 |
+|---|---|---|---|---|---|
+| A1 | Copy IPv4 | `copy-ipv4` | device JSON `Addresses[0]` | ✅ | |
+| A2 | Copy IPv6 | `copy-ipv6` | device JSON `Addresses`（IPv6 项，需 `--all`/多地址字段验证） | ✅ | 实现时以真实输出核对字段 |
+| A3 | Copy MagicDNS | `copy-magicdns` | `{name}.{tailnet-magicdns-domain}`；域名取 `tscli get dns configuration` | 🟡 | 由 hostname+DNS 配置拼装，而非 CLI 直接回显；需验证与官方一致性 |
+| A4 | Run Doctor（错误页跳转） | 同 | 同命令 13 | 🔁 | 语义 = 本项目 doctor |
+| A5 | Try Again / Check Again | 同 | 重新执行查询 | ✅ | |
+| A6 | Copy Error | 同 | 统一错误模型 | ✅ | 错误需含 tscli stderr 摘要，便于排查 |
+
+### 4. 偏好项（package.json `preferences`）
+
+| # | 官方偏好 | 本项目偏好（拟） | 状态 | 备注 |
+|---|---|---|---|---|
+| P1 | Tailscale CLI Path `tailscalePath` | `tscliPath`（默认自动发现 `which tscli`，兜底 `/opt/homebrew/bin/tscli`） | ✅ | |
+| P2 | CLI 输出缓冲区大小 `tailscaleExecMaxBuffersMB` | — | ⚪ | tscli JSON 输出精简且可控（列表用 `--all` 开关），无此必要 |
+| P3 | Debug Logging `verboseLogging` | `debugLogging`（透传 `--debug` / `TSCLI_DEBUG=1`，输出到 Raycast console） | ✅ | |
+| P4 | Admin Console URL `adminConsoleURL` | 保留 | ✅ | |
+| P5 | Show Hostname / IP / Tailnet Name（status 与 menubar 各自一组） | 保留同名三项 × 两处 | ✅ | |
+| P6 | Menu Bar Icon `iconStyle`（4 种） | 保留（美术资产**必须自制**，不得复用官方图标，见风险 R6） | ✅ | |
+| P7 | —（官方无） | `tailnetOverride`（固定/记住当前 tailnet，映射全局 `-n`） | ➕ | ADR-0005 |
+| P8 | —（官方无） | `menuBarRefreshInterval`（默认 1m，下限可调；官方为固定 10s） | 🟡 | 为 API 限流而放宽，属对标降级项 |
+
+---
+
+## 二、本项目新增功能（tscli 增量能力，官方扩展无对应）
+
+> 排期见 [REQUIREMENTS.md §6 里程碑](REQUIREMENTS.md)。破坏性操作（delete/set）一律二次确认。
+
+| # | 功能域 | 本项目命令（拟） | tscli 底层 | 优先级 | 备注 |
+|---|---|---|---|---|---|
+| N1 | 设备详情与管理 | `device-detail`（只读） | `tscli get device --name/--ip/--device -o json --all` | P1 | 含 ClientConnectivity、AdvertisedRoutes/EnabledRoutes 等 |
+| N2 | 设备管理（写） | `device-rename` / `device-tags` / `device-routes` / `device-authorize` / `device-expiry` / `device-ip` / `device-key` | `tscli set device …` | P2 | 受 API Key 权限约束；authorize 对应 tailnet 设备准入 |
+| N3 | 设备删除 | `delete-device` / `delete-devices-bulk` | `tscli delete device` / `tscli delete devices`（批量删断线设备） | P2 | 高危，强确认（输入设备名） |
+| N4 | 子网路由 | `subnet-routes` | `tscli list routes` | P1 | 配合 N2 routes 开关 |
+| N5 | Auth Keys | `list-keys` / `create-key` / `get-key` / `delete-key` | `tscli list/get/create/delete key` | P2 | create 默认 ephemeral+最小 scope 并展示风险提示；输出敏感需提示复制语义 |
+| N6 | 用户与邀请 | `list-users` / `user-detail` / `delete-user(s)` / `list-invites` / `create-invite` / `set-invite` | `tscli list/get/delete/set users·invites`、`get/set contact` | P2 | 删用户高危 |
+| N7 | DNS（tailnet 级） | `dns-overview` / `dns-nameservers` / `dns-search-paths` / `dns-split` / `dns-magicdns-toggle` | `tscli get/set dns …`、`tscli list nameservers` | P1 | MagicDNS 开关与官方 ❌ 的 accept-dns 是不同层（tailnet vs 本机） |
+| N8 | Policy / ACL | `policy-view`（HUJSON/JSON 高亮） / `policy-edit` | `tscli get policy` / `tscli set policy` | P1（读）/ P3（写） | 写为整文件替换，风险高，编辑前自动留档 |
+| N9 | Tailnet 管理与设置 | `tailnets-list` / `tailnet-settings-view·edit` / `contacts-view·edit` | `tscli list tailnets`、`get/set settings`、`get/set contact` | P1（读）/ P3（写） | |
+| N10 | Webhooks | `webhooks-list·get·create·update·delete·rotate` | `tscli list/get/create/set/delete webhook …` | P3 | |
+| N11 | OAuth Apps | `oauth-apps-list·get·create·update·delete` + token | `tscli list/get/create/set/delete oauth-app(s)`、`create token` | P3 | |
+| N12 | Posture Integrations | `posture-list·get·create·update·delete` + device posture attributes | `tscli */posture-integration(s)`、`set device posture/attributes` | P3 | |
+| N13 | Logs（审计日志配置） | `logs-config-view·edit·delete` | `tscli get/list/set/delete logs` | P3 | 是日志**投递配置**管理，非查日志 |
+| N14 | Services 详情 | `service-detail` | `tscli get service` | P1 | 与对标命令 #3 合并实现 |
+| N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 风险 > 收益；留在 Admin Console |
+| N16 | profiles 管理 | `profiles-view`（只读展示） | `tscli config profiles list` / `config show` | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
+| N17 | tscli agent/completion 子树 | — | — | 不适用 | 与 Raycast 场景无关 |
+
+## 三、汇总统计
+
+| 状态 | 数量 | 条目 |
+|---|---|---|
+| ✅ 全部实现 | 10 | #1、#6、A1、A2、A5、A6、P1、P3、P4、P5、P6（11 项，A2 待数据核实，暂按✅管理） |
+| 🟡 部分实现 | 8 | #2、#3、#5（查看部分）、#7、#14、W1、P8、A3 |
+| 🔁 替代实现 | 3 | #4（profiles）、#13（doctor）、A4 |
+| ❌ 未实现 | 5 | #8、#9、#10、#11、#12，及 #5 的"启用节点"子能力 |
+| ⚪ 不需要 | 1 | P2 |
+| ➕ 新增功能域 | 14 | N1–N14、N16（N15/N17 不排期/不适用） |
+
+> 统计口径：命令 14 项 + Widget 2 项 + 动作 6 项 + 偏好 8 项 = 30 个对照点；其中官方 22 个点（含 5 个 ❌）。
+
+## 四、跟踪对齐待办（进入 ADR-0006 机制）
+
+| 观察点 | 当前基线事实 | 触发动作 |
+|---|---|---|
+| tscli 新增 DERP/netcheck 类能力 | v0.12.0 无 | 若有 → #12 重估为 🟡/✅ |
+| tscli 新增本地连接控制类能力 | v0.12.0 无（纯 API 定位） | 若有 → #8/#9/#10/#11 重估 |
+| tscli 新增 exit-node 启用端点封装 | v0.12.0 无（API 本身无此端点） | 若有 → #5 升级为 ✅ |
+| 官方扩展新增/变更命令、widget、偏好 | aac55db 为 14+2+8 | 每次官方变更 → 本表增行并定状态 |
+| device JSON 字段（IPv6/MagicDNS/Mullvad 过滤依据） | 待真实 tailnet 数据核实 | M1 首个迭代内回填备注 |

@@ -1,0 +1,132 @@
+# 需求分析（Requirements）
+
+> 版本：v1.0（M0 基线）　日期：2026-12-16
+> 上游文档：[README.md](../README.md)　功能基线：[docs/COMPARISON.md](COMPARISON.md)　决策依据：[docs/adr/](adr/)
+
+## 1. 问题陈述
+
+**主场景（本项目存在的理由）**：用户 Mac 上的 Tailscale 连接由 **Surge** 托管，系统中不存在可用的官方 `tailscale` CLI 会话。Raycast 官方 Tailscale 扩展（全部命令基于 spawn `tailscale` CLI 实现，见其 package.json 偏好 `tailscalePath` 与输出缓冲设置）在此环境下无法工作。
+
+**解法**：改用 [tscli](https://github.com/jaxxstorm/tscli)（Tailscale HTTP API 的 CLI 封装）作为唯一数据/操作通道，开发一组 Raycast 命令来封装本地 `tscli` 调用，功能清单对标官方扩展（commit `aac55db`），并纳入官方扩展不具备的 API 管理增量能力。
+
+**核心矛盾（需求分析的主线）**：官方扩展 ≈「本地连接面 + 只读设备视图」；tscli ≈「API 管理面」。二者定位差异导致：
+
+- 本地连接面能力（connect/disconnect/toggle/toggle-dns/netcheck/exit-node 启用/本地实时状态）**API 路线不可达** → 接受缺失，显式标注（ADR-0004）；
+- API 管理面能力（ACL/DNS/keys/users/webhooks…）**官方扩展没有** → 本项目增量价值（ADR-0002）。
+
+## 2. 目标与非目标
+
+### 2.1 目标（Goals）
+
+| # | 目标 | 验收口径 |
+|---|---|---|
+| G1 | 对标官方扩展：可对标部分（✅/🟡/🔁 共 17 个功能点）全部落地 | COMPARISON.md 第一、三节无遗留"未排期" |
+| G2 | 维护逐条功能对照表作为活文档，双向跟踪（官方 ↔ 本项目、tscli ↔ 本项目） | 对照表含基线 commit/版本与待办触发器 |
+| G3 | 在 Surge 托管环境下开箱可用：唯一前提是 tscli 已配置凭据 | doctor 命令能在凭据缺失/失效时给出可执行指引 |
+| G4 | 分期落地 tscli 管理增量（N1–N14、N16） | 里程碑 M2/M3 |
+| G5 | 项目可持续演进：tscli 升级时能机械化盘点差异 | ADR-0006 的跟踪流程 |
+
+### 2.2 非目标（Non-Goals）
+
+- ❌ 不尝试恢复/替代本地连接面控制（不驱动 Surge、不装 tailscaled、不做 netcheck 的本地探针复刻）；
+- ❌ 不绕过 tscli 直接调用 Tailscale HTTP API（保持"能力跟踪对齐 tscli"的单通道约束）；
+- ❌ 不在扩展内存储或代管 API Key（复用 tscli 配置体系）；
+- ❌ 不提供 `create/delete tailnet` 等超高危操作（N15 不排期）；
+- ❌ 不以发布到 Raycast Store 为 M0–M3 的前置条件（发布属 M4 议题，含命名/图标合规评审）。
+
+## 3. 用户与使用场景
+
+| 角色 | 场景 | 高频命令 |
+|---|---|---|
+| 日常运维者（主用户） | 快速查看 tailnet 设备在线情况、复制 IP/MagicDNS、确认自己连到哪个 tailnet | devices / my-devices / status / menubar |
+| Tailnet 管理员 | 生成临时 Auth Key、查改 DNS/Split/ACL、管理已退役设备 | keys / dns / policy / device 管理 |
+| 排障者（环境自检） | 换机/换网络后验证 tscli 凭据与连通性；理解"为什么没有 Connect 命令" | doctor / admin-console |
+
+环境约束：macOS + Raycast；tscli ≥ 0.12.0；Tailnet 为 Tailscale SaaS（tscli 的 `TSCLI_BASE_URL` 理论支持 loopback 兼容端点，本项目不承诺、仅记录观察）。
+
+## 4. 功能需求（FR）
+
+> 逐条状态与底层映射以 [COMPARISON.md](COMPARISON.md) 为准，此处仅列需求项与优先级。
+
+### FR-A 对标组（M1，P0）
+
+- FR-A1 `devices`：列出 tailnet 全部设备（排除 Mullvad exit node 语义），含在线/离线、OS、IP；行内动作 Copy IPv4/IPv6/MagicDNS、Open Admin。（✅）
+- FR-A2 `my-devices`：按"本机 hostname → 所属用户"过滤的设备列表。（🟡）
+- FR-A3 `services`：tailnet services 列表 + Open in Browser。（🟡）
+- FR-A4 `switch-tailnet`：列出 tscli profiles 中的 tailnet，切换扩展会话的 active tailnet（内存态，不回写 CLI 全局配置）。（🔁）
+- FR-A5 `exit-nodes`：列出可用作 exit node 的设备；**仅查看与复制**，无启用动作。（🟡）
+- FR-A6 `admin-console`：打开可配置的 Admin URL。（✅）
+- FR-A7 `status`：菜单栏命令，1m 间隔刷新，展示 tailnet/主机名/IP/API 在线态，字段受偏好控制。（🟡）
+- FR-A8 `doctor`：tscli 环境六项自检（见对照表 #13），失败项给出修复指引。（🔁）
+- FR-A9 `menubar`：菜单栏扩展项（状态/设备/exit nodes/tailnet 切换/打开 Admin）。（🟡）
+- FR-A10 小组件：`tailnet-devices`（✅）、`connection-status`（🟡）。（M1 末或 M2 初交付，Raycast Widget API 可用性验证后）
+- FR-A11 通用错误视图：Try Again / Copy Error / 跳转 doctor。（✅）
+
+**明确不做**（官方有、本项目 ❌）：`connect`、`disconnect`、`toggle`、`toggle-dns`、`netcheck`（对照表 #8–#12）。
+
+### FR-B 管理增量组（M2/M3，P1–P3）
+
+- FR-B1 设备详情与只读清单：`device-detail`、`subnet-routes`（N1/N4，P1）
+- FR-B2 DNS 视图与编辑：`dns-overview/nameservers/search-paths/split/magicdns-toggle`（N7，P1；编辑操作 P2）
+- FR-B3 只读 Admin 视图：`tailnets-list`、`tailnet-settings-view`、`contacts-view`、`profiles-view`（N9/N16，P1）
+- FR-B4 Auth Keys：list/get/delete（P1 只读）→ create（P2，默认 ephemeral + 风险确认）（N5）
+- FR-B5 Policy/ACL：`policy-view`（P1）→ `policy-edit`（P3，编辑前留档）（N8）
+- FR-B6 设备写操作与删除：rename/tags/routes/authorize/expiry/ip/key + delete（P2，全部二次确认；批量删除需输入设备名确认）（N2/N3）
+- FR-B7 用户/邀请：users list/detail/delete、invites（P2）
+- FR-B8 Webhooks/OAuth Apps/Posture/Logs 配置：P3（N10–N13）
+
+### FR-C 横切需求
+
+- FR-C1 所有 tscli 调用统一经 `src/api/tscli.ts` 适配层：参数化构造（禁拼接注入）、`-o json` 解析、stderr/exit code → 统一错误模型（含"未安装 tscli / 无凭据 / 网络失败 / 权限不足"分类）。（架构约束，ADR-0003）
+- FR-C2 `tscliPath` 偏好 + 自动发现（`which tscli` → `/opt/homebrew/bin/tscli` → `/usr/local/bin/tscli`）。
+- FR-C3 破坏性操作（delete/set 类）必须二次确认，文案含影响面与可逆性说明。
+- FR-C4 敏感值（API Key 不出现在任何命令输出/日志中；`config show` 类输出渲染时脱敏）。
+
+## 5. 非功能需求（NFR）
+
+| # | 需求 | 说明 |
+|---|---|---|
+| NFR-1 | API 配额与节流 | 官方 menubar 为 10s 轮询；本项目基于 SaaS API，**默认 ≥60s** 且并发去重（同请求在途复用）。列表类命令一次调用取全量（tscli 列表接口返回整 tailnet 数据），避免 N+1 调用 |
+| NFR-2 | 时延与缓存 | API 跨网调用典型 300ms–2s：列表类使用 `usePagedData`/loading 态；status/menubar 可缓存最近成功结果并标注"stale 时间" |
+| NFR-3 | 实时性语义透明 | 凡与官方"本地实时态"存在语义差的数据（`LastSeen` 分钟级、无 daemon 状态），必须在 UI 上可感知（badge/tooltip/文档），不静默降级（ADR-0004） |
+| NFR-4 | 兼容矩阵 | macOS（Raycast 唯一平台，与官方一致）；tscli ≥ 0.12.0 语法基线；JSON 字段以 `tscli … -o json` 实测为准（`--all` 决定字段丰富度） |
+| NFR-5 | 无遥测、凭据零存储 | 扩展不写任何凭据到 Raycast preferences；状态类偏好仅存 tailnet 名、路径、显示开关 |
+| NFR-6 | 版本兼容告警 | doctor 与适配层在 `tscli version < 0.12.0` 或 JSON 解析失败时给出"升级 tscli"提示，不静默出错 |
+| NFR-7 | 可维护性 | 命令入口薄（取数 + 渲染），业务全在适配层与组件层；对照表更新纳入每个 PR 的 checklist（ADR-0006） |
+
+## 6. 里程碑
+
+| 里程碑 | 内容 | 出口条件 |
+|---|---|---|
+| **M0（当前）** | 项目初始化：README / 需求分析 / 对照表 / ADR / git 仓库 | 本文档 + 6 篇 ADR 评审通过 |
+| **M1** | 扩展骨架 + FR-A 全部（对标组）+ FR-C1/C2；用真实 tailnet 数据回填对照表 §四的字段核实项 | 14 命令清单中可实现的 9 个 + menubar + 错误视图可用；对照表状态全部核实 |
+| **M2** | FR-B1–B4 + Widgets（FR-A10） | P1 只读管理面全量；小组件过 Raycast Widget 规范 |
+| **M3** | FR-B5–B8（P2/P3 写操作，含二次确认体系） | 破坏性操作全部带确认与留档机制 |
+| **M4** | 打磨与（可选）发布：图标/命名合规、README 使用文档、版本号与 CHANGELOG 流程 | 若发布 Store：以个人 owner 名，避开官方美术资产 |
+
+## 7. 约束与依赖
+
+- **运行依赖**：Raycast（macOS）、本地 tscli 二进制、tscli 侧已配置的 API Key/OAuth（`~/.tscli.yaml` 或 `TAILSCALE_API_KEY`/`TAILSCALE_TAILNET` 环境变量）。
+- **上游约束**：能力面完全受限于 tscli 命令树（见对照表 §二/§四）；"tscli 能力保持跟踪对齐"是项目长期义务而非一次性动作。
+- **开发工具链**：`@raycast/api` + TypeScript + `npm`（官方同款技术栈，利于对标实现细节比对；开发期 `npm run dev` 走 `ray develop`）。
+
+## 8. 风险登记
+
+| # | 风险 | 等级 | 缓解 |
+|---|---|---|---|
+| R1 | API 限流/配额导致 menubar/status 频繁轮询被封 | 中 | NFR-1 节流 + 缓存 + stale 标注；间隔可调 |
+| R2 | `LastSeen` 滞后使"在线"判断与直觉不符 | 中 | NFR-3 显式标注；文案用"API 视角"措辞 |
+| R3 | tscli JSON 字段随版本变动 | 中 | 适配层集中解析 + NFR-6 版本告警 + 对照表 §四触发器 |
+| R4 | 用户环境未配置 tscli 凭据，扩展首用即错 | 高 | doctor 前置引导；所有错误分类给出配置指引 |
+| R5 | 破坏性管理操作误用（delete key/device/user） | 中 | FR-C3 二次确认 + 默认只读视图优先（P1→P2 分期） |
+| R6 | 图标/命名与官方扩展商标冲突（Store 发布时） | 中 | 自制美术资产；name 用 `tscli`（非 `tailscale`），title 避免混淆表述 |
+| R7 | Surge 场景语义被误解（用户期望 Connect/Disconnect 存在） | 低 | 对照表 + doctor 指引 + 项目 README"关键差异速览" |
+
+## 9. 开放问题（待用户确认）
+
+| # | 问题 | 当前默认 |
+|---|---|---|
+| Q1 | 交付形态：**单个全功能 TS Extension**（ADR-0002）是否符合"一组 Raycast Extension"的预期？ | 是；管理增量若过大，M3 时评估拆出第二扩展 `tscli-admin` |
+| Q2 | 对标缺失项（Connect/Disconnect/Netcheck 等 5 项 ❌）是否需要**占位命令**（触发即显示"本机由 Surge 托管，请到 Surge 操作"）？ | 不占位，只收录在对照表；若要占位属低成本改动 |
+| Q3 | 是否计划发布到 Raycast Store，还是仅个人安装（`ray develop`/私有 npm）？ | 假设个人使用优先；影响 M4 合规工作量 |
+| Q4 | Widgets 两条是否随 M1 抢跑（Raycast Widget 能力以当前版本实测为准）？ | 按 M2；若 M1 验证顺利可提前 |
