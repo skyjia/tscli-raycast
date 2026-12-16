@@ -47,6 +47,18 @@ declare namespace Preferences {
 }
   /** Preferences accessible in the `doctor` command */
   export type Doctor = ExtensionPreferences & {}
+  /** Preferences accessible in the `device-detail` command */
+  export type DeviceDetail = ExtensionPreferences & {}
+  /** Preferences accessible in the `subnet-routes` command */
+  export type SubnetRoutes = ExtensionPreferences & {}
+  /** Preferences accessible in the `dns` command */
+  export type Dns = ExtensionPreferences & {}
+  /** Preferences accessible in the `keys` command */
+  export type Keys = ExtensionPreferences & {}
+  /** Preferences accessible in the `policy-view` command */
+  export type PolicyView = ExtensionPreferences & {}
+  /** Preferences accessible in the `tailnet-info` command */
+  export type TailnetInfo = ExtensionPreferences & {}
   /** Preferences accessible in the `menubar` command */
   export type Menubar = ExtensionPreferences & {
   /** Menu Bar Display - Show your device hostname next to the menu bar icon */
@@ -58,6 +70,13 @@ declare namespace Preferences {
   /** Menu Bar Icon - Choose the icon to show in the menu bar */
   "menubarIconStyle": "tscli_logo" | "status_dot"
 }
+}
+
+declare namespace Preferences {
+  namespace Widgets {
+    export type WidgetStatus = ExtensionPreferences & {}
+    export type WidgetDevices = ExtensionPreferences & {}
+  }
 }
 
 declare namespace Arguments {
@@ -77,6 +96,18 @@ declare namespace Arguments {
   export type Status = {}
   /** Arguments passed to the `doctor` command */
   export type Doctor = {}
+  /** Arguments passed to the `device-detail` command */
+  export type DeviceDetail = {}
+  /** Arguments passed to the `subnet-routes` command */
+  export type SubnetRoutes = {}
+  /** Arguments passed to the `dns` command */
+  export type Dns = {}
+  /** Arguments passed to the `keys` command */
+  export type Keys = {}
+  /** Arguments passed to the `policy-view` command */
+  export type PolicyView = {}
+  /** Arguments passed to the `tailnet-info` command */
+  export type TailnetInfo = {}
   /** Arguments passed to the `menubar` command */
   export type Menubar = {}
 }

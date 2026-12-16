@@ -26,7 +26,10 @@ npm run icons        # regenerate assets/*.png via scripts/make-icons.mjs (zero-
 
 No test framework. Verification = `tsc` + `ray build` + real-data probes against the live tailnet using read-only `tscli … -o json` commands (see "Ground truth" below), plus manual acceptance in Raycast via `npm run dev`.
 
-Known lint state: one expected error `Invalid owner "<raycast-org>"` — the Raycast org slug 404s on raycast.com until the org exists; do not "fix" by changing owner to something else.
+Adapter smoke test outside Raycast: bundle with an @raycast/api stub —
+`npx esbuild src/api/tscli.ts --bundle --platform=node --format=cjs --alias:@raycast/api=/tmp/raycast-stub.cjs --outfile=/tmp/tscli-adapter.cjs` then `require()` it in node (stub exports `{ getPreferenceValues: () => ({}), LocalStorage: <getItem/setItem shim> }`). This is the standard way to validate new adapter functions against the real tailnet before touching the UI.
+
+Known lint state: one expected error `Invalid owner "skyjia"` — `ray lint` validates owner only against `/api/v1/organizations/<handle>`, which 404s for personal accounts by design. Publishing uses the personal Raycast account `skyjia` (GitHub-linked) via `ray publish`; do not switch owner to an org to silence this, and do not treat it as a blocker.
 
 ## Architecture
 
@@ -50,7 +53,8 @@ Learned the hard way against the real tailnet; re-verify with probes when tscli 
 
 ## Raycast platform gotchas (this repo's toolchain: @raycast/api 2.17.1, Node ≥ 22.22.2)
 
-- Command entries must be `src/<command-name>.tsx` — `ray build` does **not** look in `src/commands/`. Manifest command `name` = file name.
+- Command entries must be `src/<command-name>.tsx` — `ray build` does **not** look in `src/commands/`. Manifest command `name` = file name. **Widget entries must be `src/widgets/<name>.tsx`** (discovered via build error `Missing widget entry point: src/widgets/<name>`); widget manifest objects allow only `name/title/description/icon/interval/preferences` (interval = `\d+(s|m|h|d)`). `Widget.List.Item` requires an `id` prop; `Action.LaunchCommand` and `Form.name` do not exist; `Widget` props: `isLoading` required, no Push/Form actions.
+- `owner` in package.json is **optional** — omit it for personal publishing (a set owner is validated against `/api/v1/organizations/<x>`, which 404s for personal accounts; `ray publish` attributes to the authenticated GitHub-linked account automatically).
 - Top-level `preferences` in package.json must be an **array** of objects (not a map); manifest `icon` paths are resolved relative to `assets/` (so `"icon": "command-icon.png"`).
 - `usePromise` from `@raycast/utils` exposes `revalidate()` / `mutate()` — there is no `refresh`.
 - `List.Item` has no `onAction` prop — wire selection via `ActionPanel` actions. Custom images: `Image.Asset = string` (plain filenames under `assets/` work); menu bar uses `MenuBarExtra` (Section/Item/Submenu) and works with `mode: "menu-bar"`.

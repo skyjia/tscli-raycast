@@ -17,15 +17,21 @@ import { hostname as osHostname, homedir, networkInterfaces } from "node:os";
 import * as raycastApi from "@raycast/api";
 import { promisify } from "node:util";
 import {
+  AccessKey,
   Device,
+  DeviceRoute,
   DnsConfiguration,
   GlobalPreferences,
   Service,
+  Tailnet,
   TailnetProfile,
   normalizeDevice,
   normalizeDnsConfiguration,
+  normalizeKey,
   normalizeProfile,
+  normalizeRoutes,
   normalizeService,
+  pick,
 } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -217,7 +223,7 @@ async function runRaw(args: string[], wantJson: boolean): Promise<string> {
   const bin = await discoverTscli();
   const argv = [...args];
   if (wantJson && !argv.includes("-o") && !argv.includes("--output")) argv.push("-o", "json");
-  const tailnet = wantJson ? await resolveActiveTailnet() : undefined;
+  const tailnet = await resolveActiveTailnet();
   if (tailnet && !argv.includes("-n") && !argv.includes("--tailnet")) argv.push("-n", tailnet);
   debugLog("exec", bin, argv.join(" "));
   try {
@@ -533,4 +539,146 @@ export async function tscliVersion(): Promise<string> {
 export function compareSemver(a: string, b: { major: number; minor: number; patch: number }): number {
   const [ma, mi, pa] = a.split(".").map((x) => parseInt(x, 10) || 0);
   return ma - b.major || mi - b.minor || pa - b.patch;
+}
+
+// ---------------------------------------------------------------------------
+// M2 management surface (scopes per docs/API-SCOPES.md §五)
+// ---------------------------------------------------------------------------
+
+/** `list routes` requires --device (verified). Returns per-device advertised/enabled sets. */
+export async function listRoutesForDevice(nodeId: string, opts: { force?: boolean } = {}): Promise<DeviceRoute[]> {
+  const raw = await cachedJson<any>(["list", "routes", "--device", nodeId], LIST_TTL_MS, opts.force);
+  const one = Array.isArray(raw) ? raw[0] : raw;
+  return normalizeRoutes(
+    asStringArr(pick(one, "advertisedRoutes", "AdvertisedRoutes")),
+    asStringArr(pick(one, "enabledRoutes", "EnabledRoutes")),
+  );
+}
+
+/** `get device --device <id> --all` — richer than the list view (clientConnectivity, routes, posture status). */
+export async function getDeviceByNodeId(nodeId: string): Promise<Device | undefined> {
+  const raw = await runJson<any>(["get", "device", "--device", nodeId, "--all"]);
+  const one = Array.isArray(raw) ? raw[0] : raw;
+  return one ? normalizeDevice(one) : undefined;
+}
+
+export async function getDevicePosture(
+  nodeId: string,
+): Promise<{ attributes: Record<string, unknown>; expiries?: Record<string, unknown> } | undefined> {
+  const raw = await runJson<any>(["get", "device", "posture", "--device", nodeId]);
+  const one = Array.isArray(raw) ? raw[0] : raw;
+  if (!one) return undefined;
+  return {
+    attributes: (pick<Record<string, unknown>>(one, "attributes", "Attributes") ?? {}) as Record<string, unknown>,
+    expiries: pick(one, "expiries", "Expiries"),
+  };
+}
+
+/** `list keys -o json` returns `null` when empty (verified). */
+export async function listAccessKeys(opts: { force?: boolean } = {}): Promise<AccessKey[]> {
+  const raw = await cachedJson<any>(["list", "keys"], LIST_TTL_MS, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.keys ?? raw?.Keys ?? []);
+  return (arr ?? []).map(normalizeKey);
+}
+
+export async function createAccessKey(o: {
+  description: string;
+  expiry?: string;
+  ephemeral?: boolean;
+  reusable?: boolean;
+  preauthorized?: boolean;
+  tags?: string[];
+}): Promise<{ secret?: string; id?: string }> {
+  const args = ["create", "key", "--type", "authkey", "--description", o.description];
+  if (o.expiry) args.push("--expiry", o.expiry);
+  if (o.ephemeral) args.push("--ephemeral");
+  if (o.reusable) args.push("--reusable");
+  if (o.preauthorized) args.push("--preauthorized");
+  for (const t of o.tags ?? []) args.push("--tags", t);
+  const raw = await runJson<any>(args);
+  const one = Array.isArray(raw) ? raw[0] : raw;
+  // The full secret is shown once; tscli may surface it as key/secret/id.
+  return {
+    secret: pick<string>(one, "secret", "key", "keyPrefix") ?? (typeof one === "string" ? one : undefined),
+    id: pick<string>(one, "id"),
+  };
+}
+
+export async function revokeAccessKey(keyId: string): Promise<unknown> {
+  return await runJson(["delete", "key", "--key", keyId]);
+}
+
+export interface DnsDetails {
+  magicDNS?: boolean;
+  nameservers: string[];
+  searchPaths: string[];
+  splitDNS: Record<string, string[]>;
+}
+
+/** Aggregates the four verified DNS read endpoints (each returns a small wrapper object). */
+export async function getDnsDetails(opts: { force?: boolean } = {}): Promise<DnsDetails> {
+  const [prefs, ns, sp, split] = await Promise.all([
+    cachedJson<any>(["get", "dns", "preferences"], 60_000, opts.force),
+    cachedJson<any>(["get", "dns", "nameservers"], 60_000, opts.force),
+    cachedJson<any>(["get", "dns", "searchpaths"], 60_000, opts.force),
+    cachedJson<any>(["get", "dns", "split-dns"], 60_000, opts.force),
+  ]);
+  const splitMap: Record<string, string[]> = {};
+  for (const [domain, servers] of Object.entries((split ?? {}) as Record<string, unknown>)) splitMap[domain] = asStringArr(servers);
+  return {
+    magicDNS: pick<boolean>(prefs, "magicDNS", "MagicDNS"),
+    nameservers: asStringArr(pick(ns, "dns", "nameservers", "Nameservers")),
+    searchPaths: asStringArr(pick(sp, "searchPaths", "SearchPaths")),
+    splitDNS: splitMap,
+  };
+}
+
+export async function setMagicDns(enabled: boolean): Promise<unknown> {
+  invalidateCache();
+  return await runJson(["set", "dns", "preferences", "--magicdns", String(enabled)]);
+}
+
+/** Repeatable -N; pass [] to clear (empty -N "" per verified help). */
+export async function setDnsNameservers(list: string[]): Promise<unknown> {
+  invalidateCache();
+  const args = ["set", "dns", "nameservers"];
+  if (list.length === 0) args.push("-N", "");
+  else for (const n of list) args.push("-N", n);
+  return await runJson(args);
+}
+
+export async function setDnsSearchPaths(list: string[]): Promise<unknown> {
+  invalidateCache();
+  const args = ["set", "dns", "searchpaths"];
+  if (list.length === 0) args.push("-s", "");
+  else for (const s of list) args.push("-s", s);
+  return await runJson(args);
+}
+
+/** `get settings` — verified minimal ({aclsExternallyManagedOn} visible under current scopes). Return raw KV. */
+export async function getTailnetSettings(): Promise<Record<string, unknown>> {
+  const raw = await runJson<any>(["get", "settings"]);
+  return (Array.isArray(raw) ? raw[0] : raw) ?? {};
+}
+
+/** `get policy` returns HuJSON **text** (verified), not JSON. */
+export async function getPolicyText(): Promise<string> {
+  return await runText(["get", "policy"]);
+}
+
+/** Org tailnet listing (works with org-level tailnets:read, verified 200). */
+export async function listOrgTailnets(opts: { force?: boolean } = {}): Promise<Tailnet[]> {
+  const raw = await cachedJson<any>(["list", "tailnets"], 10 * 60_000, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.tailnets ?? []);
+  return arr.map((t: any) => ({
+    name: pick<string>(t, "name", "Name") ?? pick<string>(t, "tailnet", "Tailnet"),
+    displayName: pick<string>(t, "displayName", "DisplayName"),
+    id: pick<string>(t, "id", "ID"),
+    orgId: pick<string>(t, "orgId", "OrgId"),
+    createdAt: pick<string>(t, "createdAt", "CreatedAt"),
+  }));
+}
+
+function asStringArr(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 }

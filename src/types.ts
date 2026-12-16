@@ -38,6 +38,11 @@ export interface Device {
   advertisedRoutes?: string[];
   enabledRoutes?: string[];
   keyExpiry?: string;
+  connectedToControl?: boolean;
+  keyExpiryDisabled?: boolean;
+  clientConnectivity?: Record<string, unknown>;
+  /** untouched tscli record, for rich detail views (posture/routes/ssh/etc.) */
+  raw?: any;
 }
 
 export interface ServiceHost {
@@ -70,9 +75,57 @@ export interface TailnetProfile {
 }
 
 export interface Tailnet {
-  name: string;
+  name?: string;
   id?: string;
+  displayName?: string;
+  orgId?: string;
+  createdAt?: string;
   [k: string]: unknown;
+}
+
+/** tscli auth-key record (defensive; verified list output is `null` when empty). */
+export interface AccessKey {
+  id: string;
+  keyPrefix?: string;
+  description?: string;
+  created?: string;
+  expires?: string;
+  lastUsed?: string;
+  /** capabilities.device (authkey) markers, best-effort */
+  ephemeral?: boolean;
+  preauthorized?: boolean;
+  reusable?: boolean;
+  tags?: string[];
+  mode?: string; // authkey | oauthclient | federated when tscli surfaces it
+}
+
+export function normalizeKey(raw: any): AccessKey {
+  const caps = pick<Record<string, unknown>>(raw, "capabilities", "Capabilities") ?? {};
+  const dev = pick<Record<string, unknown>>(caps, "devices", "Devices") ?? {};
+  const create = pick<Record<string, unknown>>(dev, "create", "Create") ?? {};
+  return {
+    id: pick<string>(raw, "id", "ID") ?? "",
+    keyPrefix: pick<string>(raw, "keyPrefix", "KeyPrefix", "key", "Key"),
+    description: pick<string>(raw, "description", "Description"),
+    created: pick<string>(raw, "created", "Created"),
+    expires: pick<string>(raw, "expiresAt", "expires", "Expires", "ExpiresAt"),
+    lastUsed: pick<string>(raw, "lastUsed", "LastUsed"),
+    ephemeral: pick<boolean>(create, "ephemeral", "Ephemeral"),
+    preauthorized: pick<boolean>(create, "preAuthorized", "preauthorized", "PreAuthorized"),
+    reusable: pick<boolean>(create, "reusable", "Reusable"),
+    tags: asStringArray(pick(create, "tags", "Tags")),
+    mode: pick<string>(raw, "mode", "Mode", "type", "Type"),
+  };
+}
+
+export interface DeviceRoute {
+  prefix: string;
+  enabled: boolean;
+}
+
+export function normalizeRoutes(advertised?: string[], enabled?: string[]): DeviceRoute[] {
+  const set = new Set([...(advertised ?? []), ...(enabled ?? [])]);
+  return [...set].map((prefix) => ({ prefix, enabled: (enabled ?? []).includes(prefix) })).sort((a, b) => a.prefix.localeCompare(b.prefix));
 }
 
 export interface DnsConfiguration {
@@ -142,11 +195,13 @@ export function normalizeDevice(raw: any): Device {
     lastSeen: pick<string>(raw, "LastSeen", "lastSeen"),
     advertisesExitNode: pick<boolean>(raw, "AdvertisesExitNode", "advertisesExitNode") ?? false,
     isExitNodeUser: pick<boolean>(raw, "ExitNode", "exitNode"),
-    advertisedRoutes: asStringArray(pick(raw, "AdvertisedRoutes", "advertisedRoutes")).length
-      ? asStringArray(pick(raw, "AdvertisedRoutes", "advertisedRoutes"))
-      : asStringArray(pick(raw, "AdvertisedRoutes")),
+    advertisedRoutes: asStringArray(pick(raw, "AdvertisedRoutes", "advertisedRoutes")),
     enabledRoutes: asStringArray(pick(raw, "EnabledRoutes", "enabledRoutes")),
-    keyExpiry: pick<string>(raw, "KeyExpiry", "keyExpiry"),
+    keyExpiry: pick<string>(raw, "KeyExpiry", "keyExpiry", "expires", "Expires"),
+    connectedToControl: pick<boolean>(raw, "connectedToControl", "ConnectedToControl"),
+    keyExpiryDisabled: pick<boolean>(raw, "keyExpiryDisabled", "KeyExpiryDisabled"),
+    clientConnectivity: pick<Record<string, unknown>>(raw, "clientConnectivity", "ClientConnectivity"),
+    raw,
   };
 }
 

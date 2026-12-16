@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Added — M2 管理面 + Widgets（2026-12-17）
+- 新命令 6 个（`src/<name>.tsx`）：`device-detail`（富详情：单设备 --all + posture 属性 + 子网路由）、`subnet-routes`（逐设备并发取路由并分组）、`dns`（MagicDNS 开关 + nameservers/search paths 编辑，split-dns 编辑留 M3）、`keys`（auth keys 列表/创建表单/撤销确认，默认 ephemeral）、`policy-view`（HuJSON 只读 Detail）、`tailnet-info`（org tailnets + settings 只读）。
+- Widgets 2 个（`src/widgets/`，manifest `interval: 5m`）：`widget-status`（🟡 W1）、`widget-devices`（✅ W2）。
+- 适配层新增 M2 surface：keys/routes/posture/dns 读写/settings/policy 文本/org tailnets；`normalizeDevice` 保留 `raw` + `connectedToControl/keyExpiryDisabled/clientConnectivity`。
+- 真机只读冒烟全部通过（keys=[], dns={magicDNS:true…}, settings={aclsExternallyManagedOn:false}, policy 2329B HuJSON, posture attributes OK, org tailnets 1）。
+- 破坏性操作均走确认 Form（FR-C3）：revoke key、DNS 写；policy 写明确延后 M3（需留档机制）。
+
 ### Added — M1 扩展骨架（2026-12-16）
 - Raycast Extension `tscli`（title "Tailscale (tscli)"），9 个命令：`devices` / `my-devices` / `services` / `switch-tailnet` / `exit-nodes` / `admin-console` / `status`(1m) / `doctor` / `menubar`(MenuBarExtra, 1m)。
 - `src/api/tscli.ts`：唯一 tscli 子进程适配层（argv 数组 spawn、`-o json`、`-n` 注入、LRU-free TTL 缓存 + 在途去重 + stale 回落、8 类错误模型、tscliPath 自动发现）。

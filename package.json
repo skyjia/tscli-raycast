@@ -5,7 +5,6 @@
   "description": "Manage Tailscale from the API side via tscli: list tailnet devices and copy IPs, browse services and exit nodes, switch tailnets, run doctor. Works when the local tailscale CLI is unavailable (e.g. Surge-managed connections).",
   "icon": "command-icon.png",
   "author": "skyjia",
-  "owner": "<raycast-org>",
   "access": "public",
   "categories": ["Developer Tools", "System"],
   "license": "MIT",
@@ -139,6 +138,48 @@
       "mode": "view"
     },
     {
+      "name": "device-detail",
+      "title": "Device Detail",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Rich per-device view: full record, subnet routes, posture attributes",
+      "mode": "view"
+    },
+    {
+      "name": "subnet-routes",
+      "title": "Subnet Routes",
+      "subtitle": "Tailscale (tscli)",
+      "description": "View advertised and enabled subnet routes across devices",
+      "mode": "view"
+    },
+    {
+      "name": "dns",
+      "title": "DNS Settings",
+      "subtitle": "Tailscale (tscli)",
+      "description": "View and edit tailnet DNS: MagicDNS, nameservers, search paths, split DNS",
+      "mode": "view"
+    },
+    {
+      "name": "keys",
+      "title": "Access Keys",
+      "subtitle": "Tailscale (tscli)",
+      "description": "List, create, and revoke tailnet auth keys (ephemeral by default)",
+      "mode": "view"
+    },
+    {
+      "name": "policy-view",
+      "title": "Policy / ACL",
+      "subtitle": "Tailscale (tscli)",
+      "description": "View the tailnet policy (ACL) file as HuJSON (read-only)",
+      "mode": "view"
+    },
+    {
+      "name": "tailnet-info",
+      "title": "Tailnet Info",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Show org tailnets and current tailnet settings (read-only)",
+      "mode": "view"
+    },
+    {
       "name": "menubar",
       "title": "Menu Bar Tailscale (Tscli)",
       "subtitle": "Tailscale (tscli)",
@@ -184,6 +225,20 @@
           ]
         }
       ]
+    }
+  ],
+  "widgets": [
+    {
+      "name": "widget-status",
+      "title": "Tailscale Status",
+      "description": "This device's API-side Tailscale status: online flag, IP, tailnet, LastSeen freshness.",
+      "interval": "5m"
+    },
+    {
+      "name": "widget-devices",
+      "title": "Tailnet Devices",
+      "description": "Your tailnet devices, online first, with their Tailscale IPs and copy actions.",
+      "interval": "5m"
     }
   ],
   "dependencies": {

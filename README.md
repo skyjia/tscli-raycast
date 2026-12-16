@@ -47,7 +47,7 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 
 ## 目录结构
 
-当前进度：**M1 骨架完成**（`npx tsc --noEmit` 与 `npx ray build` 均通过；tscli 真实数据核对进行中）。
+当前进度：**M2 已交付待真机验收**（15 命令 + 2 widgets；`tsc`/`ray build`/`ray lint` 全绿，适配层已用真实 tailnet 只读冒烟）。M1 已通过真机验收。
 
 ```
 tscli-raycast-scripts/
@@ -61,7 +61,8 @@ tscli-raycast-scripts/
 ├── scripts/
 │   └── make-icons.mjs        # 零依赖 PNG 生成器（npm run icons）
 └── src/
-    ├── <command>.tsx         # 9 个命令入口（ray build 约定：直接放 src/ 下）
+    ├── <command>.tsx         # 15 个命令入口（ray build 约定：直接放 src/ 下）
+    ├── widgets/              # 2 个小组件（入口必须在 src/widgets/ 下）
     ├── api/
     │   └── tscli.ts          # 唯一 tscli 适配层（spawn/JSON/缓存/错误模型/tailnet 上下文）
     ├── components/           # DeviceListView、ErrorList

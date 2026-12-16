@@ -77,25 +77,27 @@
 
 > 排期见 [REQUIREMENTS.md §6 里程碑](REQUIREMENTS.md)。破坏性操作（delete/set）一律二次确认。
 
-| # | 功能域 | 本项目命令（拟） | tscli 底层 | 优先级 | 备注 |
-|---|---|---|---|---|---|
-| N1 | 设备详情与管理 | `device-detail`（只读） | `tscli get device --name/--ip/--device -o json --all` | P1 | 含 ClientConnectivity、AdvertisedRoutes/EnabledRoutes 等 |
-| N2 | 设备管理（写） | `device-rename` / `device-tags` / `device-routes` / `device-authorize` / `device-expiry` / `device-ip` / `device-key` | `tscli set device …` | P2 | 受 API Key 权限约束；authorize 对应 tailnet 设备准入 |
-| N3 | 设备删除 | `delete-device` / `delete-devices-bulk` | `tscli delete device` / `tscli delete devices`（批量删断线设备） | P2 | 高危，强确认（输入设备名） |
-| N4 | 子网路由 | `subnet-routes` | `tscli list routes` | P1 | 配合 N2 routes 开关 |
-| N5 | Auth Keys | `list-keys` / `create-key` / `get-key` / `delete-key` | `tscli list/get/create/delete key` | P2 | create 默认 ephemeral+最小 scope 并展示风险提示；输出敏感需提示复制语义 |
-| N6 | 用户与邀请 | `list-users` / `user-detail` / `delete-user(s)` / `list-invites` / `create-invite` / `set-invite` | `tscli list/get/delete/set users·invites`、`get/set contact` | P2 | 删用户高危 |
-| N7 | DNS（tailnet 级） | `dns-overview` / `dns-nameservers` / `dns-search-paths` / `dns-split` / `dns-magicdns-toggle` | `tscli get/set dns …`、`tscli list nameservers` | P1 | MagicDNS 开关与官方 ❌ 的 accept-dns 是不同层（tailnet vs 本机） |
-| N8 | Policy / ACL | `policy-view`（HUJSON/JSON 高亮） / `policy-edit` | `tscli get policy` / `tscli set policy` | P1（读）/ P3（写） | 写为整文件替换，风险高，编辑前自动留档 |
-| N9 | Tailnet 管理与设置 | `tailnets-list` / `tailnet-settings-view·edit` / `contacts-view·edit` | `tscli list tailnets`、`get/set settings`、`get/set contact` | P1（读）/ P3（写） | |
-| N10 | Webhooks | `webhooks-list·get·create·update·delete·rotate` | `tscli list/get/create/set/delete webhook …` | P3 | |
-| N11 | OAuth Apps | `oauth-apps-list·get·create·update·delete` + token | `tscli list/get/create/set/delete oauth-app(s)`、`create token` | P3 | |
-| N12 | Posture Integrations | `posture-list·get·create·update·delete` + device posture attributes | `tscli */posture-integration(s)`、`set device posture/attributes` | P3 | |
-| N13 | Logs（审计日志配置） | `logs-config-view·edit·delete` | `tscli get/list/set/delete logs` | P3 | 是日志**投递配置**管理，非查日志 |
-| N14 | Services 详情 | `service-detail` | `tscli get service` | P1 | 与对标命令 #3 合并实现 |
-| N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 风险 > 收益；留在 Admin Console |
-| N16 | profiles 管理 | `profiles-view`（只读展示） | `tscli config profiles list` / `config show` | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
-| N17 | tscli agent/completion 子树 | — | — | 不适用 | 与 Raycast 场景无关 |
+> 交付状态列为 M2 起新增（✅ M2 = 已随 M2 交付并真机冒烟；其余未标注 = 未排期实现）。
+
+| # | 功能域 | 本项目命令（拟） | tscli 底层 | 优先级 | 交付 | 备注 |
+|---|---|---|---|---|---|---|
+| N1 | 设备详情与管理 | `device-detail`（只读） | `tscli get device --name/--ip/--device -o json --all` | P1 | ✅ M2 | 含 ClientConnectivity、AdvertisedRoutes/EnabledRoutes 等；posture 属性并入详情 |
+| N2 | 设备管理（写） | `device-rename` / `device-tags` / `device-routes` / `device-authorize` / `device-expiry` / `device-ip` / `device-key` | `tscli set device …` | M3 | P2 | 受 API Key 权限约束；authorize 对应 tailnet 设备准入 |
+| N3 | 设备删除 | `delete-device` / `delete-devices-bulk` | `tscli delete device` / `tscli delete devices`（批量删断线设备） | M3 | P2 | 高危，强确认（输入设备名） |
+| N4 | 子网路由 | `subnet-routes` | `tscli list routes` | ✅ M2 | P1 | 配合 N2 routes 开关 |
+| N5 | Auth Keys | `keys`（单命令：list+create form+revoke 确认） | `tscli list/get/create/delete key` | ✅ M2 | P2 | create 默认 ephemeral+最小 scope 并展示风险提示；输出敏感需提示复制语义 |
+| N6 | 用户与邀请 | `list-users` / `user-detail` / `delete-user(s)` / `list-invites` / `create-invite` / `set-invite` | `tscli list/get/delete/set users·invites`、`get/set contact` | M3 | P2 | 删用户高危 |
+| N7 | DNS（tailnet 级） | `dns`（overview + MagicDNS 开关 + nameservers/search paths 编辑；split-dns 编辑留 M3） | `tscli get/set dns …`、`tscli list nameservers` | ✅ M2 | P1 | MagicDNS 开关与官方 ❌ 的 accept-dns 是不同层（tailnet vs 本机） |
+| N8 | Policy / ACL | `policy-view`（HUJSON/JSON 高亮） / `policy-edit` | `tscli get policy` / `tscli set policy` | ✅ M2 (读) | P1（读）/ P3（写） | 写为整文件替换，风险高，编辑前自动留档 |
+| N9 | Tailnet 管理与设置 | `tailnet-info`（org tailnets + settings 只读；edit/contacts 未做，contacts 缺 account_settings:read） | `tscli list tailnets`、`get/set settings`、`get/set contact` | ✅ M2 (读) | P1（读）/ P3（写） |  |
+| N10 | Webhooks | `webhooks-list·get·create·update·delete·rotate` | `tscli list/get/create/set/delete webhook …` | M3 | P3 |  |
+| N11 | OAuth Apps | `oauth-apps-list·get·create·update·delete` + token | `tscli list/get/create/set/delete oauth-app(s)`、`create token` | M3 | P3 |  |
+| N12 | Posture Integrations | `posture-list·get·create·update·delete` + device posture attributes | `tscli */posture-integration(s)`、`set device posture/attributes` | M3 | P3 |  |
+| N13 | Logs（审计日志配置） | `logs-config-view·edit·delete` | `tscli get/list/set/delete logs` | M3 | P3 | 是日志**投递配置**管理，非查日志 |
+| N14 | Services 详情 | 并入 `services` 行内 Detail | `tscli get service` | ✅ M2 | P1 | 与对标命令 #3 合并实现 |
+| N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 不排期 | 风险 > 收益；留在 Admin Console |
+| N16 | profiles 管理 | 并入 `switch-tailnet` 列表（auth-type 标注） | `tscli config profiles list` / `config show` | ✅ M2 | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
+| N17 | tscli agent/completion 子树 | — | — | 不适用 | 不适用 | 与 Raycast 场景无关 |
 
 ## 三、汇总统计
 

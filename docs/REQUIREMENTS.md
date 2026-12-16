@@ -99,15 +99,15 @@
 | 里程碑 | 内容 | 出口条件 |
 |---|---|---|
 | **M0（当前）** | 项目初始化：README / 需求分析 / 对照表 / ADR / git 仓库 | 本文档 + 6 篇 ADR 评审通过 |
-| **M1** | 扩展骨架 + FR-A 全部（对标组）+ FR-C1/C2；用真实 tailnet 数据回填对照表 §四的字段核实项 | 14 命令清单中可实现的 9 个 + menubar + 错误视图可用；对照表状态全部核实 |
-| **M2** | FR-B1–B4 + Widgets（FR-A10） | P1 只读管理面全量；小组件过 Raycast Widget 规范 |
+| **M1** ✅（12-16 交付，12-17 真机验收通过） | 扩展骨架 + FR-A 全部（对标组）+ FR-C1/C2；用真实 tailnet 数据回填对照表 §四的字段核实项 | 14 命令清单中可实现的 9 个 + menubar + 错误视图可用；对照表状态全部核实 |
+| **M2** 🚧（12-17 代码完成 + 真机只读冒烟，待真机验收） | FR-B1–B4 + Widgets（FR-A10）+ policy-view/tailnet-info（P1 读）；contacts-view 因 `account_settings:read` 未授顺延 | P1 只读管理面全量；小组件入 Raycast 小组件面板 |
 | **M3** | FR-B5–B8（P2/P3 写操作，含二次确认体系） | 破坏性操作全部带确认与留档机制 |
 | **M4** | 打磨与（可选）发布：图标/命名合规、README 使用文档、版本号与 CHANGELOG 流程 | 若发布 Store：以个人 owner 名，避开官方美术资产 |
 
 ## 7. 约束与依赖
 
 - **运行依赖**：Raycast（macOS）、本地 tscli 二进制、tscli 侧已配置的 API Key/OAuth（`~/.tscli.yaml` 或 `TAILSCALE_API_KEY`/`TAILSCALE_TAILNET` 环境变量）。
-- **授权约束**：所需 scope 逐条声明于 [docs/API-SCOPES.md](API-SCOPES.md)；当前已授 `{auth_keys, devices:core, devices:routes, dns}`，M1 唯一缺口 `services:read`；新增功能 PR 须同步更新该文档（ADR-0006 流程的一部分）。
+- **授权约束**：所需 scope 逐条声明于 [docs/API-SCOPES.md](API-SCOPES.md)；当前已授 9 项并全部验证生效（`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`）；contacts 相关功能需 `account_settings:read`（有意未授，M3 再议）；新增功能 PR 须同步更新该文档（ADR-0006 流程的一部分）。
 - **上游约束**：能力面完全受限于 tscli 命令树（见对照表 §二/§四）；"tscli 能力保持跟踪对齐"是项目长期义务而非一次性动作。
 - **开发工具链**：`@raycast/api` + TypeScript + `npm`（官方同款技术栈，利于对标实现细节比对；开发期 `npm run dev` 走 `ray develop`）。
 
