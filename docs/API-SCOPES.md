@@ -118,6 +118,8 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 
 **结论（2026-12-16 三轮定版）**：**M1 全命令 scope 面已齐**（含 services 与跨 tailnet 发现）；M2 的 N1–N5、N7、N8 权限就绪，仅 M3 类端点按最小授权原则有意未开。当前完整授权集：`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`。
 
+**实测约束（2026-12-17，keys 写路径）**：本 OAuth 凭据创建的是 **tailnet-owned** auth key，无 tags 直接 **400 `tailnet-owned auth key must have tags set`**；tags 必须落在客户端预选 tag 集内（`devices:core` 仅覆盖预选 tag 的绑定，见 §一）。因此 `keys` 命令创建表单对 Tags 做必填前置校验（空 tags 不再发请求）。400 的归类见 `classifyExit` 的 `bad-request`（勿误判为 auth）。
+
 **发布主体**：`package.json` 已**省略** `owner` 字段（Raycast 未加入组织时该字段可不填；`ray publish` 自动归属到已关联 GitHub 的认证个人账号）。历史上曾尝试填写 org/个人 handle 作为 owner，均因 `ray lint` 仅查 `/api/v1/organizations/<handle>`（个人账号必然 404）而放弃——属校验子项限制，非配置错误。
 
 ## 六、跟踪对齐

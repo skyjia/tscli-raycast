@@ -35,7 +35,7 @@ Known lint state: 0 errors. `owner` is deliberately **omitted** from package.jso
 
 **Single data channel (ADR-0003, hard rule):** every Tailscale read/write goes through `src/api/tscli.ts`, which spawns the local `tscli` binary with `-o json`. Never call the Tailscale HTTP API from extension code, even if tscli lacks a capability — capability gaps are recorded in COMPARISON.md as ❌, not worked around. Commands may only import from the adapter, never `child_process` directly.
 
-The adapter owns: argv-array spawn (no shell interpolation), `-n <tailnet>` injection, TTL cache + in-flight dedup + stale-serving (menu bar polling, NFR-1), the `TscliError` classification model (`binary-missing|auth|not-found|rate-limit|network|parse|version|unknown`, with `toDiagnostic()` feeding the Copy Error / doctor views), and binary discovery (pref `tscliPath` → `which` → `/opt/homebrew/bin` → …). Minimum tscli version `0.12.0` (baseline; bump via ADR-0006 process).
+The adapter owns: argv-array spawn (no shell interpolation), `-n <tailnet>` injection, TTL cache + in-flight dedup + stale-serving (menu bar polling, NFR-1), the `TscliError` classification model (`binary-missing|auth|bad-request|not-found|rate-limit|network|parse|version|unknown`, with `toDiagnostic()` feeding the Copy Error / doctor views), and binary discovery (pref `tscliPath` → `which` → `/opt/homebrew/bin` → …). Minimum tscli version `0.12.0` (baseline; bump via ADR-0006 process).
 
 **Extension state** lives in Raycast `LocalStorage`, not in preferences and never in `~/.tscli.yaml` (ADR-0005): keys `activeTailnet` (switch-tailnet) and `selfDeviceId` (self binding). Credentials are entirely tscli's business (env / `~/.tscli.yaml`); the extension never stores or reads key values.
 
@@ -50,6 +50,8 @@ Learned the hard way against the real tailnet; re-verify with probes when tscli 
 - `get dns configuration` → `{preferences:{magicDNS:true}}`; `config profiles list` → `{active-tailnet, tailnets:[{name,tailnet,active,auth-type}]}`; `list services` → `{vipServices:[…]}`; `get policy` returns **HuJSON text**, not JSON (use `runText`).
 - `get device --name` matches the (uniform, useless) hostname field — prefer matching client-side over `list devices`.
 - **Insufficient scope returns 404 `{"message":"not found"}`, never 403**, for tailnet-level OAuth credentials. Diagnose by control experiment: a granted endpoint returns 200, an ungranted one 404; do not conclude "feature disabled" from a single 404. Org-level `tailnets:read` works fine on this tailnet OAuth client once granted.
+- Auth key creation with the tailnet credential returns **400 `tailnet-owned auth key must have tags set`** when `tags` is empty (verified live); the tag must be preselected on the OAuth client — tagged create/revoke closes the loop in real-machine acceptance, not yet adapter-probed. tscli's error text embeds "auth-key", which a loose `/auth/` classification pattern misreads as a credential failure; 400 detection must precede auth patterns.
+- `Toast.show` does not exist in `@raycast/api` — the function is **`showToast(options)`** (`Toast` is only the Style/Props namespace). Form error handlers must `await showToast(...)` so the pushed form stays open with the failure visible.
 
 ## Raycast platform gotchas (this repo's toolchain: @raycast/api 2.17.1, Node ≥ 22.22.2)
 

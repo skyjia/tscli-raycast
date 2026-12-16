@@ -1,4 +1,4 @@
-import { Action, ActionPanel, Detail, Form, Icon, List, popToRoot, showHUD } from "@raycast/api";
+import { Action, ActionPanel, Detail, Form, Icon, List, Toast, showToast, popToRoot, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useState } from "react";
 import { createAccessKey, listAccessKeys, revokeAccessKey } from "./api/tscli";
@@ -30,19 +30,36 @@ function CreateKeyForm({ onCreated }: { onCreated: (secret?: string) => void }) 
           <Action.SubmitForm
             title="Create"
             onSubmit={async (v: CreateKeyValues) => {
-              const res = await createAccessKey({
-                description: v.description,
-                expiry: v.expiry || "720h",
-                ephemeral: v.ephemeral,
-                preauthorized: v.preauthorized,
-                reusable: v.reusable,
-                tags: v.tags
+              try {
+                const tags = (v.tags ?? "")
                   .split(/[,\s]+/)
                   .map((t) => t.trim())
-                  .filter(Boolean),
-              });
-              onCreated(res.secret);
-              popToRoot();
+                  .filter(Boolean);
+                if (tags.length === 0) {
+                  // verified API rule: tailnet-owned keys are created with a
+                  // tailnet-level credential and MUST carry ≥1 tag (400 otherwise)
+                  await showToast({
+                    style: Toast.Style.Failure,
+                    title: "Tags required",
+                    message: "Tailnet-owned auth keys need at least one tag (must be allowed on the OAuth client), e.g. tag:ci.",
+                  });
+                  return;
+                }
+                const res = await createAccessKey({
+                  description: v.description,
+                  expiry: v.expiry || "720h",
+                  ephemeral: v.ephemeral,
+                  preauthorized: v.preauthorized,
+                  reusable: v.reusable,
+                  tags,
+                });
+                onCreated(res.secret);
+                popToRoot();
+              } catch (e) {
+                // never fail silently — surface the adapter error and keep the form open
+                const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
+                await showToast({ style: Toast.Style.Failure, title: "tscli failed", message: msg.slice(0, 200) });
+              }
             }}
           />
         </ActionPanel>
@@ -54,7 +71,12 @@ function CreateKeyForm({ onCreated }: { onCreated: (secret?: string) => void }) 
       <Form.Checkbox id="ephemeral" label="Ephemeral (device removed on logout)" defaultValue={true} />
       <Form.Checkbox id="reusable" label="Reusable" defaultValue={false} />
       <Form.Checkbox id="preauthorized" label="Preauthorized (skip device approval)" defaultValue={false} />
-      <Form.TextField id="tags" title="Tags" info="Space/comma separated, e.g. tag:ci (must be allowed by the key scope)" defaultValue="" />
+      <Form.TextField
+        id="tags"
+        title="Tags"
+        info="Required — space/comma separated, e.g. tag:ci. Keys from a tailnet credential must carry ≥1 tag that is preselected on the OAuth client."
+        defaultValue=""
+      />
     </Form>
   );
 }
@@ -68,10 +90,15 @@ function RevokeKeyForm({ k, onRevoked }: { k: AccessKey; onRevoked: () => void }
             title="Confirm Revoke"
             style={Action.Style.Destructive}
             onSubmit={async () => {
-              await revokeAccessKey(k.id);
-              await showHUD(`Revoked key ${k.id}`);
-              onRevoked();
-              popToRoot();
+              try {
+                await revokeAccessKey(k.id);
+                await showHUD(`Revoked key ${k.id}`);
+                onRevoked();
+                popToRoot();
+              } catch (e) {
+                const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
+                await showToast({ style: Toast.Style.Failure, title: "tscli failed", message: msg.slice(0, 200) });
+              }
             }}
           />
         </ActionPanel>

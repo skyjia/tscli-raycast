@@ -40,7 +40,8 @@ export const MIN_TSCLI_VERSION = { major: 0, minor: 12, patch: 0 };
 const EXEC_TIMEOUT_MS = 25_000;
 const MAX_BUFFER_BYTES = 32 * 1024 * 1024;
 
-export type TscliErrorKind = "binary-missing" | "auth" | "not-found" | "rate-limit" | "network" | "parse" | "version" | "unknown";
+export type TscliErrorKind =
+  "binary-missing" | "auth" | "bad-request" | "not-found" | "rate-limit" | "network" | "parse" | "version" | "unknown";
 
 export class TscliError extends Error {
   readonly kind: TscliErrorKind;
@@ -177,7 +178,20 @@ function classifyExit(args: string[], code: number | null, stderr: string, stdou
       "See docs/API-SCOPES.md: current grant set and per-feature scope mapping (grant the missing scope on the OAuth client / API key).",
     );
   }
-  if (/(401|unauthorized|invalid.?api.?key|apikey|auth)/.test(s) || /exit code 1\b.*auth/i.test(s)) {
+  // 400 = the API rejected our parameters (verified: tailnet-owned auth keys
+  // without tags → `must have tags set (400)`). MUST be tested before the auth
+  // patterns — tscli echoes subcommand names like "auth-key" in its error text,
+  // and a loose /auth/ test there misclassified 400s as credential failures.
+  if (/\(400\)|bad request/.test(s)) {
+    return new TscliError(
+      "bad-request",
+      `Tailscale API rejected the request parameters (exit ${code})`,
+      args,
+      detail,
+      "Fix the inputs — e.g. tailnet-owned auth keys must carry at least one tag allowed on the OAuth client (docs/API-SCOPES.md).",
+    );
+  }
+  if (/(401|unauthorized|invalid.?api.?key|missing api key|not authenticated|authentication failed|auth failure)/.test(s)) {
     return new TscliError(
       "auth",
       `tscli reported an authentication problem (exit ${code})`,

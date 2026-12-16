@@ -1,4 +1,4 @@
-import { Action, ActionPanel, Form, Icon, List, popToRoot, showHUD } from "@raycast/api";
+import { Action, ActionPanel, Form, Icon, List, Toast, showToast, popToRoot, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { DnsDetails, getDnsDetails, setDnsNameservers, setDnsSearchPaths, setMagicDns } from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
@@ -26,11 +26,16 @@ function NameserversForm({ current, onSaved }: { current: string[]; onSaved: () 
           <Action.SubmitForm
             title="Save Nameservers"
             onSubmit={async (v: { servers: string }) => {
-              const list = splitList(v.servers);
-              await setDnsNameservers(list);
-              await showHUD(`Saved ${list.length} nameserver(s)`);
-              onSaved();
-              popToRoot();
+              try {
+                const list = splitList(v.servers ?? "");
+                await setDnsNameservers(list);
+                await showHUD(`Saved ${list.length} nameserver(s)`);
+                onSaved();
+                popToRoot();
+              } catch (e) {
+                const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
+                await showToast({ style: Toast.Style.Failure, title: "tscli failed", message: msg.slice(0, 200) });
+              }
             }}
           />
         </ActionPanel>
@@ -54,11 +59,16 @@ function SearchPathsForm({ current, onSaved }: { current: string[]; onSaved: () 
           <Action.SubmitForm
             title="Save Search Paths"
             onSubmit={async (v: { paths: string }) => {
-              const list = splitList(v.paths);
-              await setDnsSearchPaths(list);
-              await showHUD(`Saved ${list.length} search path(s)`);
-              onSaved();
-              popToRoot();
+              try {
+                const list = splitList(v.paths ?? "");
+                await setDnsSearchPaths(list);
+                await showHUD(`Saved ${list.length} search path(s)`);
+                onSaved();
+                popToRoot();
+              } catch (e) {
+                const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
+                await showToast({ style: Toast.Style.Failure, title: "tscli failed", message: msg.slice(0, 200) });
+              }
             }}
           />
         </ActionPanel>
@@ -89,9 +99,14 @@ export default function Dns() {
                 title={d.magicDNS ? "Disable MagicDNS" : "Enable MagicDNS"}
                 icon={Icon.Globe}
                 onAction={async () => {
-                  await setMagicDns(!d.magicDNS);
-                  await showHUD(d.magicDNS ? "MagicDNS disabled" : "MagicDNS enabled");
-                  refresh();
+                  try {
+                    await setMagicDns(!d.magicDNS);
+                    await showHUD(d.magicDNS ? "MagicDNS disabled" : "MagicDNS enabled");
+                    refresh();
+                  } catch (e) {
+                    const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
+                    await showToast({ style: Toast.Style.Failure, title: "tscli failed", message: msg.slice(0, 200) });
+                  }
                 }}
               />
             </ActionPanel>

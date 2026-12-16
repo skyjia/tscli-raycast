@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed — 真机验收三轮反馈（2026-12-17，Create 提交无反应）
+- **根因（adapter 探针实测）**：本 tailnet 凭据创建 tailnet-owned key，**无 tags 必 400**（`tailnet-owned auth key must have tags set`）；且 `classifyExit` 的宽松 `/auth/` 正则命中 tscli 错误文本里的 "auth-key" 字样，把 400 误报为 auth 失败（附误导性 key 提示）。
+- 修复：错误模型新增 **`bad-request`** kind（400 优先于 auth 模式匹配）；`keys` 创建表单 **Tags 必填前置校验**（空则 Failure toast，不发请求）；5 个 mutation 处理器（keys create/revoke、dns 两表单、MagicDNS 开关）全部 try/catch + `showToast`（本版本无 `Toast.show`，函数名是 `showToast`），**任何写失败都可见且表单不关闭**。
+- 冒烟：无 tags 的 400 已实测复现；带 tag 创建 + revoke 闭环待 Raycast 真机验收复测（若 tag 不在客户端预选集内，将显示为明确的 bad-request toast）。
+
 ### Fixed/Changed — 真机验收二轮反馈（2026-12-17）
 - **`refreshInterval` 全局偏好**（10s/30s/1m/5m/10m/30m/1h，默认 1m）：后台 API 刷新节奏改为用户可调（NFR-1，P8 🟡→✅）。实现为适配层缓存 TTL 门控——`listDevices`/`resolveSelfDevice` 新增 `ttlMs`，Status/Menu Bar/Widgets 以 `backgroundTtlMs()` 调用（唤醒间隔不变，间隔内零 API 调用）；Menu Bar 进程常驻另加 `useEffect` 自轮询，可跑赢 1m 平台 tick。前台视图仍用 15s 短 TTL + Refresh 强制刷新。
 - **Create auth key / Revoke key / Edit nameservers / Edit search paths 无响应**：根因是 `Action.onAction` 返回 JSX `<Form>`（Raycast 丢弃返回值，静默无效），4 处统一改为 `Action.Push target={<Form/>}` + 提交后 `popToRoot()`（keys.tsx ×2、dns.tsx ×2）。

@@ -4,6 +4,7 @@ import { TscliError } from "../api/tscli";
 const KIND_ICON: Record<string, Image.ImageLike> = {
   "binary-missing": Icon.Terminal,
   auth: Icon.Key,
+  "bad-request": Icon.Xmark,
   "not-found": Icon.MagnifyingGlass,
   "rate-limit": Icon.Clock,
   network: Icon.ArrowRight,
@@ -15,6 +16,7 @@ const KIND_ICON: Record<string, Image.ImageLike> = {
 const KIND_HINT: Record<string, string> = {
   "binary-missing": "Install tscli (brew install tscli) or set the tscli Path preference.",
   auth: "Configure credentials for tscli (env TAILSCALE_API_KEY or `tscli config setup`), then retry.",
+  "bad-request": "The API rejected the request parameters — adjust the form inputs (e.g. tailnet-owned auth keys require tags).",
   "rate-limit": "Wait a moment and retry; menu bar/status polling is already throttled.",
   network: "Check internet connectivity to the Tailscale API.",
   parse: "tscli output shape changed — update the adapter (see docs/COMPARISON.md §四).",
