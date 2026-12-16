@@ -72,7 +72,7 @@ function CreateKeyForm({ onCreated }: { onCreated: (secret?: string) => void }) 
       <Form.TextField id="expiry" title="Expiry" info="Duration like 24h / 720h (default 720h)" defaultValue="720h" />
       <Form.Dropdown id="ownerMode" title="Owner">
         <Form.Dropdown.Item value="tag" title="Tag-owned (tailnet) — requires tags" />
-        <Form.Dropdown.Item value="user" title="User-owned (no tags) — needs a user-scoped tscli credential" />
+        <Form.Dropdown.Item value="user" title="User-owned (no tags) — needs a full-access API key credential (trust credentials can't)" />
       </Form.Dropdown>
       <Form.Checkbox id="ephemeral" label="Ephemeral (device removed on logout)" defaultValue={true} />
       <Form.Checkbox id="reusable" label="Reusable" defaultValue={false} />

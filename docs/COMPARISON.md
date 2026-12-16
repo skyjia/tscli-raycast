@@ -85,7 +85,7 @@
 | N2 | 设备管理（写） | `device-rename` / `device-tags` / `device-routes` / `device-authorize` / `device-expiry` / `device-ip` / `device-key` | `tscli set device …` | M3 | P2 | 受 API Key 权限约束；authorize 对应 tailnet 设备准入 |
 | N3 | 设备删除 | `delete-device` / `delete-devices-bulk` | `tscli delete device` / `tscli delete devices`（批量删断线设备） | M3 | P2 | 高危，强确认（输入设备名） |
 | N4 | 子网路由 | `subnet-routes` | `tscli list routes` | ✅ M2 | P1 | 配合 N2 routes 开关 |
-| N5 | Auth Keys | `keys`（单命令：list+create form+revoke 确认） | `tscli list/get/create/delete key` | 🟡 M2 | P2 | create 默认 ephemeral+最小 scope 并展示风险提示；输出敏感需提示复制语义。归属双模式（Owner 下拉，默认 tag-owned）：tag-owned 需 tags ⊆ 客户端预选集（400 实测）；user-owned 依赖 tscli 配 user 级 API key——0.12 无 `--user`，本环境不可达（上游缺口，issue 候选） |
+| N5 | Auth Keys | `keys`（单命令：list+create form+revoke 确认） | `tscli list/get/create/delete key` | ✅ M2 | P2 | create 默认 ephemeral+最小 scope 并展示风险提示；输出敏感需提示复制语义。归属双模式（Owner 下拉，默认 tag-owned）取决于 tscli 所配认证方式（tailscale-api#authentication 两种均兼容）：trust credentials（本环境）只能建 tag-owned，需 tags ⊆ 客户端预选集（400 实测）；完整授权 API key 可不带 tags 建 user-owned。tscli 0.12 缺 `--user` 仅阻塞"指定他人为属主"（issue 候选），不影响凭据属主默认路径 |
 | N6 | 用户与邀请 | `list-users` / `user-detail` / `delete-user(s)` / `list-invites` / `create-invite` / `set-invite` | `tscli list/get/delete/set users·invites`、`get/set contact` | M3 | P2 | 删用户高危 |
 | N7 | DNS（tailnet 级） | `dns`（overview + MagicDNS 开关 + nameservers/search paths 编辑；split-dns 编辑留 M3） | `tscli get/set dns …`、`tscli list nameservers` | ✅ M2 | P1 | MagicDNS 开关与官方 ❌ 的 accept-dns 是不同层（tailnet vs 本机） |
 | N8 | Policy / ACL | `policy-view`（HUJSON/JSON 高亮） / `policy-edit` | `tscli get policy` / `tscli set policy` | ✅ M2 (读) | P1（读）/ P3（写） | 写为整文件替换，风险高，编辑前自动留档 |

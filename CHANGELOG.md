@@ -7,7 +7,8 @@
 ### Fixed — 真机验收三轮反馈（2026-12-17，Create 提交无反应）
 - **根因（adapter 探针实测）**：本 tailnet 凭据创建 tailnet-owned key，**无 tags 必 400**（`tailnet-owned auth key must have tags set`）；且 `classifyExit` 的宽松 `/auth/` 正则命中 tscli 错误文本里的 "auth-key" 字样，把 400 误报为 auth 失败（附误导性 key 提示）。
 - 修复：错误模型新增 **`bad-request`** kind（400 优先于 auth 模式匹配）；`keys` 创建表单 **Tags 必填前置校验**（空则 Failure toast，不发请求）；5 个 mutation 处理器（keys create/revoke、dns 两表单、MagicDNS 开关）全部 try/catch + `showToast`（本版本无 `Toast.show`，函数名是 `showToast`），**任何写失败都可见且表单不关闭**。
-- **归属双模式兼容**（用户提供官方语义）：auth key 分 user-owned（无 tags，跟人）与 tailnet/tag-owned（≥1 tag，跟 tag ACL）。表单新增 Owner 下拉（默认 tag-owned，符合本机现状）：tag 模式校验 tags 非空；user 模式忽略 tags——注意 tscli 0.12 无 `--user`，user-owned 仅在 tscli 配 user 级 API key 时才通（上游缺口，记入 N5 🟡/API-SCOPES §五）。
+- **归属双模式兼容**（用户提供官方语义）：auth key 分 user-owned（无 tags，跟人）与 tailnet/tag-owned（≥1 tag，跟 tag ACL）。表单新增 Owner 下拉（默认 tag-owned，符合本机现状）：tag 模式校验 tags 非空；user 模式忽略 tags。
+- **复核更正**（同日）：两种归属的根源是 **API 认证方式**（[tailscale-api#authentication](https://tailscale.com/docs/reference/tailscale-api#authentication)：完整授权 API key 有用户属主 → 默认可建 user-owned；trust credentials/OAuth 客户端无用户属主 → 只能建 tag-owned，本环境用后者）。此前把 user-owned 不可达归因于 "tscli 缺 `--user`" 有误——缺 `--user` 只阻塞"指定他人为属主"。兼容要求（两种认证均可用）由 Owner 下拉表达，N5 恢复 ✅；CLAUDE.md/API-SCOPES §五/COMPARISON N5 同步更正。
 - 冒烟：真机 UI 已验证 Create 成功路径；适配器探针复现两类 400（空 tags；`tag:mullvad-exit-node` 不在客户端预选集 → `invalid or not permitted`），`bad-request` 归类现场生效。
 
 ### Fixed/Changed — 真机验收二轮反馈（2026-12-17）

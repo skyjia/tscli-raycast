@@ -616,10 +616,13 @@ export async function listAccessKeys(opts: { force?: boolean } = {}): Promise<Ac
 }
 
 /**
- * Auth key creation. Ownership semantics (docs/API-SCOPES.md §五): tags present →
- * tailnet/tag-owned; tags empty → user-owned ONLY when tscli is configured with a
- * user-scoped API key (tscli 0.12.0 exposes no `--user`, so a tailnet OAuth client
- * rejects empty tags with 400 "tailnet-owned auth key must have tags set").
+ * Auth key creation. Which owners are creatable depends on the API auth method
+ * tscli is configured with (docs/API-SCOPES.md §五): a full-access API key has a
+ * creator user, so tags-empty creation yields a user-owned key; trust credentials
+ * (OAuth client) have no user owner, so they reject empty tags with 400
+ * "tailnet-owned auth key must have tags set" and only allow tags preselected on
+ * the client. (tscli 0.12.0 lacks `--user`; that only blocks naming a *different*
+ * owner user, not the credential-owner default.)
  */
 export async function createAccessKey(o: {
   description: string;
