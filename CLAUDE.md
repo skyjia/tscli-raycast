@@ -62,6 +62,8 @@ Learned the hard way against the real tailnet; re-verify with probes when tscli 
 - Polling intervals are fixed in the manifest per command (status 1m, menubar 1m — deliberately looser than the official 10s for API quota reasons, NFR-1).
 - Manifest validation (owner/org, categories enum) hits live raycast.com APIs during `ray lint`; ESLint config is flat-config `eslint.config.js` consuming `@raycast/eslint-config`.
 
+**Privacy rule for docs**: never commit real identifiers (tailnet DNS name, account emails, device lists from live probes). Docs use placeholders `<your-tailnet>.ts.net` / `<user-relay-email>`. Canonical remote: `https://github.com/skyjia/tscli-raycast-scripts` (private until stable; personal publish, owner field omitted).
+
 ## Deliberate non-goals (do not "fix")
 
 Connect/Disconnect/Toggle Connection/Toggle-DNS/Netcheck and exit-node *activation* are impossible via the Tailscale API and intentionally absent (ADR-0004) — not placeholder'd, not faked. Widgets (`connection-status`, `tailnet-devices`) are M2-scope. Publishing to the Raycast Store is deferred (M4); `access: "public"` in the manifest is a store-listing field, irrelevant to private installs.

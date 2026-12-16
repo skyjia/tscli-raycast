@@ -2,6 +2,9 @@
 
 > 基于 Raycast + tscli（Tailscale API CLI）的 Tailscale 管理扩展集合，对标 Raycast 官方 Tailscale 扩展。
 
+**仓库**：<https://github.com/skyjia/tscli-raycast-scripts>（私有开发中，稳定后转 public）。
+Raycast 个人发布链路依赖该 GitHub 关联账号（owner `skyjia`，manifest 已省略 `owner` 字段，见 [CLAUDE.md](CLAUDE.md)）。文档中出现的 `<your-tailnet>.ts.net` / `<user-relay-email>` 为刻意脱敏的占位符，真实值仅存在于本机 `~/.tscli.yaml` 与实测记录，不入仓库。
+
 ## 项目背景
 
 Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac55db85d95e345886a7f5b331f9f36ff1fbcc3/extensions/tailscale) 的底层实现是 **spawn 本机 `tailscale` 命令行工具**（读取本地 `tailscaled` / Tailscale for Mac 守护进程）。这要求本机必须运行官方 Tailscale 客户端且 CLI 可用。
