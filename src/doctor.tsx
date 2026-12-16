@@ -89,24 +89,27 @@ async function runChecks(): Promise<Check[]> {
     return checks;
   }
 
-  // 3) self device resolution (status / my-devices / magicDNS depend on it)
+  // 3) self device resolution (status / my-devices / magicDNS / exit-node context depend on it)
   try {
     const self = await resolveSelfDevice();
     if (self.device) {
+      const heuristic = self.source === "fuzzy" || self.source === "exact-name";
       checks.push({
         id: "self",
-        title: `Self device resolved: ${deviceLabel(self.device)}`,
+        title: `Self device resolved: ${deviceLabel(self.device)} (via ${self.source ?? "unknown"})`,
         ok: true,
-        detail: `${self.device.ips.join(", ")} · candidates tried: ${self.candidates.join(", ")}`,
+        warn: heuristic,
+        detail: `${self.device.ips.join(", ")} · resolution source: ${self.source}${heuristic ? " — heuristic, verify it is the right machine" : ""} · candidates: ${self.candidates.join(", ")}`,
+        hint: heuristic ? "Confirm in My Devices; use “Set as This Machine” there to make it permanent." : undefined,
       });
     } else {
       checks.push({
         id: "self",
-        title: "This machine not found as a tailnet device",
+        title: "Self device not bound / not matchable",
         ok: false,
         warn: true,
-        detail: `Name candidates tried: ${self.candidates.join(", ")}. The API device Name/Hostname may differ from the local computer name.`,
-        hint: "Align the device name in the admin console; Status/My Devices degrade until then.",
+        detail: `Candidates tried: ${self.candidates.join(", ")}. Renamed devices (admin console) and uniform API hostnames break name matching; under Surge the local 100.x address is not in networkInterfaces, so the IP signal is unavailable.`,
+        hint: "Open My Devices and choose this machine once (“Set as This Machine”) — the binding is stored for all commands. Alternatively set the selfDeviceName preference.",
       });
     }
   } catch (e: any) {

@@ -22,7 +22,7 @@ export default async function StatusCommand() {
       if (p.statusShowHostname !== false) parts.unshift(deviceLabel(device));
       if (p.statusShowIP !== false && primaryIp(device)) parts.push(primaryIp(device) as string);
     } else {
-      parts.push("Self device not found");
+      parts.push("Self device not bound — open My Devices and pick this machine");
     }
     if (p.statusShowTailnetName !== false && tailnet) parts.push(tailnet);
     const stale = device?.online ? "" : device?.lastSeen ? ` · seen ${relTime(device.lastSeen)}` : "";

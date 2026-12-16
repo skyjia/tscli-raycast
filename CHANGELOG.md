@@ -25,5 +25,11 @@
 - manifest：`owner` 改为 Raycast 组织 `<raycast-org>`（org slug 当前在 raycast.com 尚不存在，发布前校验需组织可见；不影响 ray develop）。
 - 三轮：`tailnets:read` 补授验证生效（org 端点 200），修正"组织级 scope 不适用 tailnet OAuth"误判；授权集定版含 9 项（API-SCOPES §五）。
 
+### Fixed — 真机验收轮（2026-12-16，用户 `npm run dev` 反馈）
+- **My Devices / Status 找不到本机**：根因确认为 admin-console 改名（API name `dev-a` vs 本机 "LocalHostAlias"）+ macOS 设备 `hostname` 全 tailnet 同值 + Surge 下 100.x 地址不可见，三重叠加使名称匹配必然失败。
+- 新增 **self-device 绑定**机制（`LocalStorage.selfDeviceId`）：My Devices 未决态内嵌"选择本机"picker；所有设备行新增 "Set as This Machine" 动作；解析优先级 binding > preference > CGNAT IP > 精确名 > 唯一 token 得分（含 OS 族消歧，平局不猜）。
+- 模糊匹配从"子串包含"升级为 token 计分（`skys→sky`），并用 OS 族解决 `dev-a / dev-c` 这类同分对；无法唯一时诚实报未决并引导绑定（NFR-3）。
+- Status/Doctor 文案同步（未绑定时给出明确操作指引；启发式命中时标注 `auto-matched` 待确认）。
+
 ## [0.0.0] — M0（2026-12-16）
 - 项目文档基线：README、需求分析、功能对照表、ADR 0001–0006；git 仓库初始化。

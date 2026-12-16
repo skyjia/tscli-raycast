@@ -354,6 +354,25 @@ export interface SelfResolution {
   device?: Device;
   /** local name candidates tried, for doctor/diagnostics */
   candidates: string[];
+  /** how the match was made — surfaced for honesty (NFR-3) */
+  source?: "binding" | "preference" | "ip" | "exact-name" | "fuzzy" | "none";
+}
+
+const SELF_DEVICE_KEY = "selfDeviceId";
+
+/** Deterministic user-chosen self-device binding (extension-scoped, ADR-0005 pattern). */
+export async function getStoredSelfDevice(): Promise<string | undefined> {
+  try {
+    const v = await raycastApi.LocalStorage.getItem(SELF_DEVICE_KEY);
+    return typeof v === "string" && v.length > 0 ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function setStoredSelfDevice(id: string | null): Promise<void> {
+  await raycastApi.LocalStorage.setItem(SELF_DEVICE_KEY, id ?? "");
+  invalidateCache();
 }
 
 async function localNameCandidates(): Promise<string[]> {
@@ -390,49 +409,86 @@ function normName(s: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+const nameLabels = (d: Device) => [d.name, d.name.split(".")[0], d.hostname].filter(Boolean);
+
+function tokens(s: string): string[] {
+  return normName(s)
+    .split(/[^a-z0-9]+/)
+    .map((t) => (t.length > 3 && t.endsWith("s") ? t.slice(0, -1) : t)) // sky's → sky
+    .filter((t) => t.length >= 2);
+}
+
+function osFamilyMatches(deviceOs: string | undefined): boolean {
+  const plat = process.platform; // darwin on the Raycast host
+  if (!deviceOs) return true;
+  const o = deviceOs.toLowerCase();
+  if (plat === "darwin") return o === "macos" || o === "mac";
+  if (plat === "linux") return o === "linux";
+  return true;
+}
+
 /**
- * Resolve "this machine" in the tailnet (🟡 heuristic per COMPARISON #2/#7).
- * Verified reality: device `hostname` may be uniform across the tailnet and
- * local computer names may not match API names, so the priority order is:
- *   1) local 100.64/10 interface address ∩ device addresses (definitive)
- *   2) exact case-insensitive name / FQDN-first-label match
- *   3) normalized substring match on either side
+ * Resolve "this machine" in the tailnet (🟡 per COMPARISON #2/#7).
+ * Verified reality (2026-12-16): devices renamed in the admin console break name
+ * equality; `hostname` is uniform ("dev-hostname-uniform") and useless; under Surge the
+ * CGNAT address is invisible from networkInterfaces(). Hence an explicit user
+ * BINDING is the primary path; heuristics only fill the gap.
+ * Priority: binding > preference > local CGNAT IP > exact name > unique token-score win.
  * Never claims local-daemon truth.
  */
 export async function resolveSelfDevice(): Promise<SelfResolution> {
   const devices = await listDevices();
+  const candidates = await localNameCandidates();
 
-  // 0) explicit user mapping wins (preference `selfDeviceName`)
+  // 0a) explicit binding (set via My Devices picker / "Set as This Machine")
+  const boundId = await getStoredSelfDevice();
+  if (boundId) {
+    const hit = devices.find(
+      (d) => d.id === boundId || normName(d.name) === normName(boundId) || nameLabels(d).some((l) => normName(l) === normName(boundId)),
+    );
+    if (hit) return { device: hit, candidates, source: "binding" };
+  }
+
+  // 0b) preference fallback (textual)
   const explicit = prefs().selfDeviceName?.trim();
   if (explicit) {
     const n = normName(explicit);
-    const hit = devices.find((d) => [d.name, d.name.split(".")[0], d.hostname].filter(Boolean).map(normName).includes(n));
-    if (hit) return { device: hit, candidates: [`pref:${explicit}`, ...(await localNameCandidates())] };
+    const hit = devices.find((d) => nameLabels(d).map(normName).includes(n));
+    if (hit) return { device: hit, candidates: [`pref:${explicit}`, ...candidates], source: "preference" };
   }
 
-  const candidates = await localNameCandidates();
+  // 1) local CGNAT interface IP ∩ device addresses (definitive when visible; NOT under Surge)
   const localIPs = localTailscaleIPs();
   candidates.push(...localIPs.map((ip) => `ip:${ip}`));
-
-  // 1) local CGNAT interface IP ∩ device addresses (definitive when the tunnel is host-visible;
-  //    verified NOT visible under Surge-managed tails — preference 0) is the fallback there)
   const byIp = devices.find((d) => d.ips.some((ip) => localIPs.includes(ip)));
-  if (byIp) return { device: byIp, candidates };
+  if (byIp) return { device: byIp, candidates, source: "ip" };
 
-  const labels = (d: Device) => [d.name, d.name.split(".")[0], d.hostname].filter(Boolean).map(normName);
-  for (const cand of candidates) {
-    const n = normName(cand);
-    if (n.includes(":")) continue;
-    const exact = devices.find((d) => labels(d).includes(n));
-    if (exact) return { device: exact, candidates };
+  // 2) exact normalized name / FQDN-first-label / hostname
+  const nameCands = candidates.filter((c) => !c.startsWith("ip:")).map(normName);
+  const exact = devices.find((d) =>
+    nameLabels(d)
+      .map(normName)
+      .some((l) => nameCands.includes(l)),
+  );
+  if (exact) return { device: exact, candidates, source: "exact-name" };
+
+  // 3) token-score over name labels: require a UNIQUE winner with ≥2 shared tokens;
+  //    ties are resolved ONLY by OS-family, never guessed (real shape: dev-a vs
+  //    dev-b vs dev-c — token-tied on {sky,pro|}, separated by OS).
+  const scored = devices.map((d) => {
+    const dt = new Set(nameLabels(d).flatMap(tokens));
+    let base = 0;
+    for (const c of nameCands) for (const t of tokens(c)) if (dt.has(t)) base++;
+    return { d, base, osOk: osFamilyMatches(d.os) };
+  });
+  const top = Math.max(0, ...scored.map((s) => s.base));
+  if (top >= 2) {
+    const winners = scored.filter((s) => s.base === top);
+    const sole =
+      winners.length === 1 ? winners[0] : winners.filter((w) => w.osOk).length === 1 ? winners.filter((w) => w.osOk)[0] : undefined;
+    if (sole) return { device: sole.d, candidates, source: "fuzzy" };
   }
-  for (const cand of candidates) {
-    const n = normName(cand);
-    if (n.includes(":") || n.length < 4) continue;
-    const fuzzy = devices.find((d) => labels(d).some((l) => (l.includes(n) && n.length >= 6) || (n.includes(l) && l.length >= 6)));
-    if (fuzzy) return { device: fuzzy, candidates };
-  }
-  return { device: undefined, candidates };
+  return { device: undefined, candidates, source: "none" };
 }
 
 /**

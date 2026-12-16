@@ -1,7 +1,7 @@
-import { Action, ActionPanel, Clipboard, Color, Detail, Icon, Image, launchCommand, LaunchType, List } from "@raycast/api";
+import { Action, ActionPanel, Clipboard, Color, Detail, Icon, Image, launchCommand, LaunchType, List, showHUD } from "@raycast/api";
 import { Device } from "../types";
 import { deviceLabel, deviceStateLabel, deviceSubtitle, magicDnsName, primaryIp } from "../lib/format";
-import { getDnsConfiguration, prefs, resolveActiveTailnet } from "../api/tscli";
+import { getDnsConfiguration, prefs, resolveActiveTailnet, setStoredSelfDevice } from "../api/tscli";
 
 function stateIcon(d: Device): Image.ImageLike {
   return d.online ? { source: Icon.CircleFilled, tintColor: Color.Green } : { source: Icon.Circle, tintColor: Color.SecondaryText };
@@ -88,6 +88,14 @@ function DeviceRow({ d, showOwner }: { d: Device; showOwner?: boolean }) {
               const name = magicDnsName(d, cfg.magicDNSRoot, tailnet);
               if (!name) return;
               await Clipboard.copy(name);
+            }}
+          />
+          <Action
+            title="Set as This Machine"
+            icon={Icon.Person}
+            onAction={async () => {
+              await setStoredSelfDevice(d.id);
+              await showHUD(`${copyName(d)} bound as this machine`);
             }}
           />
           <Action.OpenInBrowser url={adminURL()} title="Open in Admin Console" icon={Icon.Globe} />

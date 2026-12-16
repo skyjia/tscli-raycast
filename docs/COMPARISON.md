@@ -131,7 +131,7 @@
 | `get policy`（补授后） | 200，返回 **HuJSON 文本**（非 JSON） | M2 policy-view 必须走 `runText`；编辑前留档 |
 | `get device posture --device <id>` | 200，`{attributes:{node:os,…}, expiries}` | N2 posture 属性视图数据源确认可用 |
 | MagicDNS 名 | device `name` 本身即 FQDN（`dev-a.<your-tailnet>.ts.net`） | A3 直接取 `name`（含点即 FQDN），dnsRoot 推导仅作兜底 |
-| self 设备解析 | 本机 hostname/ComputerName 与 API name/hostname **均不匹配**（hostname 全 tailnet 同值 "dev-hostname-uniform"） | 新增启发式：本机 `networkInterfaces` 的 100.64/10 地址 ∩ device `addresses`（已实现，待真机验证）；失败则按 FQDN 前缀模糊匹配 |
+| self 设备解析 | 本机 hostname/ComputerName 与 API name/hostname **均不匹配**（用户改名 + macOS hostname 全 tailnet 同值 "dev-hostname-uniform"；真机验收复现：My Devices/Status 空） | **self-device 绑定**为一级路径（`LocalStorage.selfDeviceId`，My Devices picker / 行内 "Set as This Machine"）；启发式降级为兜底：CGNAT IP ∩ addresses（Surge 下不可见）→ 精确名 → token 计分（OS 族消歧，唯一胜者才采纳，平局报未决）。解析来源（binding/pref/ip/name/fuzzy/none）在 doctor 与 My Devices 标题显式披露 |
 | `list tailnets` | 首轮 404（未授）→ 补授 `tailnets:read` 后 **200**：`{tailnets:[{createdAt,displayName,id,orgId}],totalCount}`——修正"组织级 scope 不适用 tailnet OAuth"的误判；条目无 DNS 名（displayName=账号名） | ADR-0005 会话模型不变；`apiReachability` 降级链保留为韧性设计；`switch-tailnet` 主数据源仍是 profiles；详见 [API-SCOPES §三](API-SCOPES.md) |
 | `get dns configuration` | 返回 `{preferences:{magicDNS:true}}` | normalizeDnsConfiguration 已按此形状修正 |
 | `config profiles list` | 返回 `{active-tailnet, tailnets:[{name,tailnet,active,auth-type}]}` | listProfiles 已修正解析；#4 名称来源改为 profiles（本地，无需 scope） |
