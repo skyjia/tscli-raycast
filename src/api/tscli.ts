@@ -327,7 +327,8 @@ export async function listServices(opts: { force?: boolean } = {}): Promise<Serv
   // the list entry point is `list services` → GET /tailnet/{t}/services.
   // 404 here = Tailnet Services feature not enabled (or `services:read` missing, see docs/API-SCOPES.md).
   const raw = await cachedJson<any>(["list", "services"], LIST_TTL_MS, opts.force);
-  const arr = Array.isArray(raw) ? raw : (raw?.services ?? raw?.Services ?? []);
+  // Verified shape (post-scope-grant, empty tailnet services): { "vipServices": [] }
+  const arr = Array.isArray(raw) ? raw : (raw?.vipServices ?? raw?.services ?? raw?.Services ?? []);
   return arr.map(normalizeService);
 }
 

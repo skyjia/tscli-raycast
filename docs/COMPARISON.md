@@ -25,11 +25,11 @@
 
 | # | 官方命令（title / name） | 官方底层 | 本项目命令（拟） | 本项目底层（tscli / 其他） | 状态 | 备注 |
 |---|---|---|---|---|---|---|
-| 1 | All Devices `devices` | 本地 CLI | `devices` | `tscli list devices --all -o json` | ✅ | 复刻"排除 Mullvad exit node"过滤：依据 `--all` 返回的 `AdvertisesExitNode`/`Tags` 字段（实现时以真实数据验证） |
+| 1 | All Devices `devices` | 本地 CLI | `devices` | `tscli list devices --all -o json` | 🟡 | 设备列表本身数据完整 ✅；但"排除 Mullvad exit node"过滤依赖 `tags` 字段——**实测 tscli v0.12.0 不输出 tags**（该 tailnet 明明配置了 tagOwners），过滤逻辑暂为 no-op → 整体降 🟡；上游补字段后回 ✅（§四触发器） |
 | 2 | My Devices `my-devices` | 本地 CLI | `my-devices` | `tscli list devices` + 归属过滤 | 🟡 | "我的"判定改为启发式：本机 hostname → `tscli get device --name` 解析出所属 User，再按该 User 过滤；无本地会话概念 |
 | 3 | Services `services` | 本地 CLI | `services` | `tscli list services devices -o json` | 🟡 | 依赖 tailnet 启用 Services 特性；保留 Open in Browser 动作（`http://<svc-ip>:<port>`）；HTTPS 证书语义以浏览器为准 |
 | 4 | Switch Account `account-switcher` | 本地 App 多账号 | `switch-tailnet` | `tscli config profiles list` + 全局 `-n/--tailnet` | 🔁 | 语义替换：本机登录账号切换 → tailnet/API 上下文切换。仅在扩展内记住选中的 tailnet，**不回写** `config profiles set-active`（见 [ADR-0005](adr/0005-credentials-and-tailnet-context.md)） |
-| 5 | Exit Node `exit` | `tailscale set --exit-node=…` | `exit-nodes`（查看） | `tscli list devices --all` 过滤 `AdvertisesExitNode` | 🟡 | **仅查看/复制节点 IP、打开 Admin**。"启用/关闭 exit node（含 LAN access）"是本地守护进程动作，API 不可达 → 该子能力 ❌ |
+| 5 | Exit Node `exit` | `tailscale set --exit-node=…` | `exit-nodes`（引导空态） | —（见备注） | ❌ | 双重缺口：①"启用/关闭（含 LAN access）"是本地守护进程动作，API 不可达；②**实测确认 tscli v0.12.0 的 `list devices --all` 与 `get device --all` 均不输出 `advertisesExitNode`/`tags` 字段** → 连"列出 tailnet 内 exit node"都无数据源。命令保留为引导空态（指向 Admin Console），上游若暴露字段则重估为 🟡（§四触发器） |
 | 6 | Admin Console `admin` | 打开 URL | `admin-console` | `open https://login.tailscale.com/admin/…`（URL 可配） | ✅ | 本项目面向 Tailscale SaaS；官方针对 self-hosted 控制服务器的 URL 偏好保留可调 |
 | 7 | Status `status`（菜单栏副标题，1m 刷新） | `tailscale status --json` | `status` | `tscli get device --name $(hostname)` + `get settings`/`list tailnets` | 🟡 | 可展示：tailnet 名、主机名、IP、API 侧在线（`Connected`/`LastSeen` 分钟级滞后）。不可展示：本地守护进程 connected/disconnected 实时态（Surge 场景无此概念） |
 | 8 | Connect `connect` | `tailscale up` | — | — | ❌ | 本地守护进程动作。替代路径：由 Surge（或本机连接管理者）UI 完成，不在本项目范围 |
@@ -101,10 +101,10 @@
 
 | 状态 | 数量 | 条目 |
 |---|---|---|
-| ✅ 全部实现 | 10 | #1、#6、A1、A2、A5、A6、P1、P3、P4、P5、P6（11 项，A2 待数据核实，暂按✅管理） |
-| 🟡 部分实现 | 8 | #2、#3、#5（查看部分）、#7、#14、W1、P8、A3 |
+| ✅ 全部实现 | 10 | #6、A1、A2、A5、A6、P1、P3、P4、P5、P6（A2 待数据核实，暂按✅管理） |
+| 🟡 部分实现 | 8 | #1（tags 缺失过滤 no-op）、#2、#3、#7、#14、W1、P8、A3 |
 | 🔁 替代实现 | 3 | #4（profiles）、#13（doctor）、A4 |
-| ❌ 未实现 | 5 | #8、#9、#10、#11、#12，及 #5 的"启用节点"子能力 |
+| ❌ 未实现 | 6 | #5（启用动作 + tscli 字段缺口双因素）、#8、#9、#10、#11、#12 |
 | ⚪ 不需要 | 1 | P2 |
 | ➕ 新增功能域 | 14 | N1–N14、N16（N15/N17 不排期/不适用） |
 
@@ -126,11 +126,14 @@
 | 观察点 | 实测结论 | 对实现的影响 |
 |---|---|---|
 | device JSON 字段风格 | **lowerCamelCase**：`name`(FQDN)/`hostname`/`addresses`/`user`/`lastSeen`/`connectedToControl`/`os`/`nodeId`… | 适配层 normalizeDevice 以 camel 为主候选；在线信号=`connectedToControl`（无 CLI 的 `Online` 字段） |
-| `advertisesExitNode` / `tags` 字段 | **`list devices [--all]` 输出中不存在**（单设备 `get device --all` 待复核） | #1 Mullvad 过滤与 #5 exit-node 列表的数据源存疑 → 见触发器新增项 |
+| `advertisesExitNode` / `tags` 字段 | **确认缺失**：`list devices --all` 与 `get device --device <id> --all` 均不输出（该 tailnet 已在 policy 配置 tagOwners，字段真实存在被 tscli 丢弃）；单设备多出 `advertisedRoutes/enabledRoutes/oauthClientId` | #1 降 🟡、#5 降 ❌；上游 issue 候选（见触发器） |
+| `list services`（补授后） | 200，形状 `{ "vipServices": [] }` | listServices 解析已适配 `vipServices` 候选 |
+| `get policy`（补授后） | 200，返回 **HuJSON 文本**（非 JSON） | M2 policy-view 必须走 `runText`；编辑前留档 |
+| `get device posture --device <id>` | 200，`{attributes:{node:os,…}, expiries}` | N2 posture 属性视图数据源确认可用 |
 | MagicDNS 名 | device `name` 本身即 FQDN（`dev-a.<your-tailnet>.ts.net`） | A3 直接取 `name`（含点即 FQDN），dnsRoot 推导仅作兜底 |
 | self 设备解析 | 本机 hostname/ComputerName 与 API name/hostname **均不匹配**（hostname 全 tailnet 同值 "dev-hostname-uniform"） | 新增启发式：本机 `networkInterfaces` 的 100.64/10 地址 ∩ device `addresses`（已实现，待真机验证）；失败则按 FQDN 前缀模糊匹配 |
-| `list tailnets` | 404——org 级 scope 不适用 tailnet OAuth 凭据 | ADR-0005 会话模型不受影响；`apiReachability` 自动降级 tailnet 级探测（已实现）；详见 [API-SCOPES §三](API-SCOPES.md) |
+| `list tailnets` | 首轮 404（未授）→ 补授 `tailnets:read` 后 **200**：`{tailnets:[{createdAt,displayName,id,orgId}],totalCount}`——修正"组织级 scope 不适用 tailnet OAuth"的误判；条目无 DNS 名（displayName=账号名） | ADR-0005 会话模型不变；`apiReachability` 降级链保留为韧性设计；`switch-tailnet` 主数据源仍是 profiles；详见 [API-SCOPES §三](API-SCOPES.md) |
 | `get dns configuration` | 返回 `{preferences:{magicDNS:true}}` | normalizeDnsConfiguration 已按此形状修正 |
 | `config profiles list` | 返回 `{active-tailnet, tailnets:[{name,tailnet,active,auth-type}]}` | listProfiles 已修正解析；#4 名称来源改为 profiles（本地，无需 scope） |
 | `list services` | 404 not found（当前未授 `services:read`；亦可能特性未启用） | 待补授后复测：403→scope、404 仍现→特性未启用；#3 维持 🟡 |
-| **触发器新增**：tscli 输出暴露 `advertisesExitNode`/`tags` | v0.12.0 实测缺失（list 视图） | 若单设备视图也缺失 → #5 与 #1 过滤降级为 ❌/⚪，并向上游提 issue |
+| **触发器（已定性）**：tscli 输出暴露 `advertisesExitNode`/`tags` | v0.12.0 list 与单设备 --all 视图均缺失（已复核） | 已执行：#1 降 🟡、#5 降 ❌；候选动作：向 tscli 上游提 issue 请求透传该两字段，暴露后本两行回调 ✅/🟡 |

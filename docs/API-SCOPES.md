@@ -3,7 +3,8 @@
 > 本文件声明本项目各功能所需的 **Tailscale API scope ID**，是配置凭据与诊断权限问题的唯一依据。
 > 权威来源：<https://tailscale.com/docs/reference/trust-credentials>（抓取核对日期：2026-12-16）。
 >
-> 约定：读 scope 以 `:read` 结尾；**写 scope 是不带后缀的裸名**（如 `dns`、`devices:core`）。除 `tailnets:read`/`tailnets` 为组织级外，其余均为 tailnet 级。授权不足的典型报错是 `403 insufficient scope`（注意与"功能未启用"的 `404 not found` 区分，见 §四）。
+> 约定：读 scope 以 `:read` 结尾；**写 scope 是不带后缀的裸名**（如 `dns`、`devices:core`）。除 `tailnets:read`/`tailnets` 为组织级外，其余均为 tailnet 级。
+> **重要（实测修正）**：tailnet 级 OAuth 凭据下"缺 scope"表现为 **404 not found** 而非 403——诊断必须用 §四 的对照实验法，不能凭状态码单点定性。
 
 ## 一、M1 已交付命令 → 必需 scope
 
@@ -12,7 +13,7 @@
 | `devices` / `my-devices` / `exit-nodes` | `list devices [--all]` | `devices:core:read` | 本机 self 解析复用同一数据，无需额外 scope |
 | `status`（菜单栏副标题） | `list devices` + `get dns configuration` | `devices:core:read` + `dns:read` | dns:read 用于 MagicDNS 域名推导 |
 | `menubar` | 同上组合 | `devices:core:read`（+ `dns:read`） | 仅启用"Copy MagicDNS"动作时需要 dns:read |
-| `services` | `list services` | `services:read` | 还需 tailnet **启用 Services 特性**（未启用时 API 直接 404，非 scope 问题，见 §四） |
+| `services` | `list services` | `services:read` | 还需 tailnet **启用 Services 特性**；注意 404 无法区分两者（§四对照实验法定性） |
 | `switch-tailnet` | `config profiles list`（本地） | **无** | profiles 读自 `~/.tscli.yaml`，不经 API |
 | `admin-console` | 无（开浏览器） | **无** | |
 | `doctor` | `version` + 可达性探测（`list devices` 兜底） | `devices:core:read` | 探测为只读、幂等 |
@@ -46,22 +47,33 @@ devices:core:read  dns:read  services:read
 
 > 任何 scope 均隐含允许 `GET /api/v2/tailnet/{tailnet}/keys/{keyId}`（查看当前凭据元数据），doctor 未来可用它展示"当前 key 的 scope 列表"。
 
-## 三、`list tailnets` 的 404（组织级 scope）——已实测
+## 三、`list tailnets` 与组织级 scope（2026-12-16 两轮实测修正）
 
-本机实测：`tscli list tailnets` → `GET /organizations/-/tailnets → 404 not found`。
+- 首轮（未授 `tailnets:read`）：`GET /organizations/-/tailnets → 404`——当时误判为"tailnet 级凭据不可用组织级端点"。
+- 二轮（补授后）：**200 OK**。实测形状 `{ tailnets: [{ createdAt, displayName, id, orgId }], totalCount }`。
+- **修正结论：tailnet 级 OAuth client 可以持有并使用组织级 scope**（`tailnets:read`），授予即生效；此前的 404 就是"缺 scope 伪装 404"（§四）的又一实例，而非端点不适用。
+- 注意 `displayName` 是账号显示名（本例为 Apple relay 邮箱），**不含 tailnet DNS 名**；`-n` 可用的真实 tailnet 标识仍应取 profiles（`<your-tailnet>.ts.net`）。`switch-tailnet` 同时展示两个来源。
+- 项目处理保留：`apiReachability()` 对 404 的 tailnet 级降级探测仍然有价值（换 key/收紧授权时不碎）。
 
-- 原因：`tailnets:read` / `tailnets` 是**组织级** scope。若凭据是 tailnet 级 OAuth client（本项目当前即是），该端点不可用——**不是功能 bug**。
-- 项目处理：适配层 `apiReachability()` 在遇到该 404 时自动降级为 tailnet 级探测（`get settings` → `list devices`），`switch-tailnet` 的名称来源改为 profiles 配置（本地，已验证可用）。
-- 若你希望"跨 tailnet 发现"能力：需另行创建**组织级 API 密钥**并授予 `tailnets:read`，或给 OAuth client 增加该 scope。**不作为 M1 必需项。**
+## 四、错误信号语义（2026-12-16 受控实验修正）
 
-## 四、403 与 404 的诊断区分（写入 doctor 文案）
+**原假设"403=缺 scope / 404=特性未启用"已被实测推翻。** 对照实验：对三个**确定未授予** scope 的端点发起调用——
 
-| 现象 | 含义 | 处理 |
-|---|---|---|
-| `403 insufficient scope` | key 缺少本表所列 scope | 按 §一/§二 对照表补授 |
-| `GET /tailnet/{t}/services → 404` | **Tailnet Services 特性未启用**（或有 `services:read` 之外的问题）；scope 缺失通常是 403 | 在 Admin Console → 网络特性中启用 Services；本项目 `services` 命令在未启用时显示引导空态 |
-| `GET /organizations/-/tailnets → 404` | 组织级 scope 不适用于 tailnet 级凭据 | 见 §三，无需处理 |
-| `401` | key 无效/过期 | `tscli config setup` 重新配置 |
+| 对照端点（scope 未授） | 实际返回 |
+|---|---|
+| `GET /users`（无 `users:read`） | **404 not found** |
+| `GET /webhooks`（无 `webhooks:read`） | **404 not found** |
+| `GET /contacts`（无 `account_settings:read`） | **404 not found** |
+| `GET /keys`（有 `auth_keys`） | 200（返回 `null`，数据为空但成功） |
+| `GET /devices`（有 `devices:core`） | 200 |
+
+**结论：tailnet 级 OAuth 凭据下，权限拒绝统一伪装为 `404 {"message":"not found"}`，不会返回 403。** 因此：
+
+- 单看某端点 404 **无法区分**"缺 scope / 特性未启用 / 资源为空"三种成因；
+- 可靠定性方法是**对照实验**：同凭据下已知已授端点应 200、已知未授端点应 404，待测端点落在哪一组即哪一类；
+- `401` 仍是凭据无效/过期的明确信号；`GET /organizations/-/tailnets → 404` 见 §三（组织级不适用，无需处理）。
+
+> 对 services 404 的最终定性（补授验证后执行）：若 scope 确认生效仍 404 → 去 Admin Console 启用 Tailnet Services 特性；`services` 命令在空/不可用时显示引导空态。
 
 ## 五、当前环境授权状态（2026-12-16 用户确认 + 实测）
 
@@ -76,18 +88,37 @@ devices:core:read  dns:read  services:read
 | `dns` | `dns:read` ✅（实测 get dns configuration 正常） | N7 DNS 域读写均已具备 |
 | `auth_keys` | `auth_keys:read` ✅ | N5 Keys 域读写均已具备 |
 
-**缺口对照**：
+**2026-12-16 用户补授**：除 §五 缺口表中"M3 settings/webhooks/oauth-apps/users 等"一行外，其余缺口（`services:read`、`policy_file:read`、`devices:posture_attributes:read`、`devices:posture_attributes`、`tailnets:read`）已全部加入 OAuth client 并验证生效。当前授权集：
+
+```
+auth_keys  devices:core  devices:routes  dns  services:read  policy_file:read
+devices:posture_attributes:read  devices:posture_attributes  tailnets:read
+```
+
+**补授复核（2026-12-16 第二轮，用户修正授权后）**——全部转绿：
+
+| 探测 | 结果 | 判读 |
+|---|---|---|
+| `list services` | **200** `{ "vipServices": [] }` | ✅ `services:read` 生效；tailnet 暂无服务（空列表，非错误）。适配层已按 `vipServices` 形状修正 |
+| `get policy` | **200**，返回 HuJSON 策略文本 | ✅ `policy_file:read`（+捆绑 `devices:posture_attributes:read`/`devices:core:read`）生效。注意：这是文本输出，M2 policy-view 走 runText |
+| `get device posture --device <id>` | **200**，`{attributes:{node:os,…}}` | ✅ posture 读生效 |
+| 对照组 `list users` / `list webhooks` / `get contacts` | 均 404 | ✅ 与"未授组伪装 404"的 §四语义一致，实验自洽 |
+| 第一轮 404 的原因 | — | **首轮授权确实没有落对**（用户确认重新操作后全部生效）——印证 §四对照实验法比单看 404/403 可靠 |
+
+**缺口对照（复核后）**：
 
 | 需求 | scope | 状态 | 行动 |
 |---|---|---|---|
-| M1 `services` 命令 | `services:read`（只读即可） | ❌ 未授予；实测端点返回 404（404 更倾向"特性未启用"，见 §四——补授后若仍 404 则去 Admin Console 启用 Tailnet Services） | **请补授 `services:read`** |
-| M1 `status`/`menubar`/`devices`/`doctor` | devices:core:read + dns:read | ✅ 已覆盖 | 无需动作 |
-| M2 policy-view（N8） | `policy_file:read` **+捆绑** `devices:posture_attributes:read`（devices:core:read 已有） | ❌ 缺 policy_file:read 与 posture 读 | M2 前补授 |
-| M2 设备 posture 属性写（N2 子集） | `devices:posture_attributes` | ❌ 缺 | M2 前补授 |
-| M3 settings/webhooks/oauth-apps/users 等 | `feature_settings*`, `webhooks*`, `oauth_apps*`, `users*`, `account_settings*`, `logs:*`, `log_streaming*`, `networking_settings*` | ❌ 未授 | 按 M3 排期再议，**暂不申请**（最小授权原则） |
-| 跨 tailnet 发现（可选） | `tailnets:read`（组织级） | ❌ tailnet OAuth 不适用（§三） | 需要时单独建组织级密钥；默认不做 |
+| M1 `services` 命令 | `services:read` | ✅ 已生效（200，当前服务列表为空——tailnet 未发布服务时属正常，无需启用特性也能返回空） | 无 |
+| M1 `status`/`menubar`/`devices`/`doctor` | devices:core:read + dns:read | ✅ | 无需动作 |
+| M2 policy-view（N8） | `policy_file:read` + 捆绑读 | ✅ 已生效 | M2 实现时注意 HuJSON 文本形态 |
+| M2 设备 posture 属性读写 | `devices:posture_attributes(:read)` | ✅ 读已生效（写待 M2 实测） | 无 |
+| M3 settings/webhooks/oauth-apps/users 等 | `feature_settings*`, `webhooks*`, `oauth_apps*`, `users*`, `account_settings*`, `logs:*`, `log_streaming*`, `networking_settings*` | ❌ 有意未授（用户决定，404 行为符合预期） | M3 排期时再申请（最小授权原则） |
+| 跨 tailnet 发现 | `tailnets:read`（组织级） | ✅ 已授且生效（org 端点 200；返回 displayName/id，无 DNS 名，见 §三） | 无；后续做"组织内多 tailnet 全景"视图时再消费 id |
 
-**结论**：当前授权集 {auth_keys, devices:core, devices:routes, dns} 已**提前解锁 M2 的大部分写能力**（设备管理/路由/Keys/DNS 编辑）。项目排期上可将 N2/N4/N5/N7 视为"权限就绪，待 UI 实现"；唯一 M1 级缺口是 `services:read`。
+**结论（2026-12-16 三轮定版）**：**M1 全命令 scope 面已齐**（含 services 与跨 tailnet 发现）；M2 的 N1–N5、N7、N8 权限就绪，仅 M3 类端点按最小授权原则有意未开。当前完整授权集：`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`。
+
+**发布主体**：`package.json` `owner: "<raycast-org>"`（Raycast 组织，用户提供），`author: "skyjia"`。
 
 ## 六、跟踪对齐
 

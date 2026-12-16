@@ -5,7 +5,7 @@
   "description": "Manage Tailscale from the API side via tscli: list tailnet devices and copy IPs, browse services and exit nodes, switch tailnets, run doctor. Works when the local tailscale CLI is unavailable (e.g. Surge-managed connections).",
   "icon": "command-icon.png",
   "author": "skyjia",
-  "owner": "skyjia",
+  "owner": "<raycast-org>",
   "access": "public",
   "categories": ["Developer Tools", "System"],
   "license": "MIT",

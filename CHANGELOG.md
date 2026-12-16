@@ -18,5 +18,12 @@
 ### Fixed（对标 @raycast/api 2.17.1 实际 API）
 - `usePromise` 刷新方法为 `revalidate`（非 refresh）；顶层 preferences 必须为数组；`Image.Asset=string` 直接可用；Icon 枚举名按 d.ts 实测修正。
 
+### Added/Fixed — scope 复核轮（2026-12-16）
+- `docs/API-SCOPES.md`：新增受控实验结论——tailnet OAuth 凭据下缺 scope 表现为 **404（非 403）**，诊断改用对照实验法；用户二轮补授后 `services:read`/`policy_file:read`/posture 项全部验证 200 生效。
+- `listServices` 适配真实形状 `{vipServices:[…]}`；policy 确认为 HuJSON 文本（M2 用 runText）。
+- 对照表定版：#1 降 🟡（tscli 缺 tags → Mullvad 过滤 no-op）、#5 降 ❌（tscli 缺 advertisesExitNode，无数据源；命令保留引导空态）；posture 属性读确认可用（N2 数据源）。
+- manifest：`owner` 改为 Raycast 组织 `<raycast-org>`（org slug 当前在 raycast.com 尚不存在，发布前校验需组织可见；不影响 ray develop）。
+- 三轮：`tailnets:read` 补授验证生效（org 端点 200），修正"组织级 scope 不适用 tailnet OAuth"误判；授权集定版含 9 项（API-SCOPES §五）。
+
 ## [0.0.0] — M0（2026-12-16）
 - 项目文档基线：README、需求分析、功能对照表、ADR 0001–0006；git 仓库初始化。
