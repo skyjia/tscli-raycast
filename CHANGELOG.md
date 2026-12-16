@@ -10,7 +10,8 @@
 - **归属双模式兼容**（用户提供官方语义）：auth key 分 user-owned（无 tags，跟人）与 tailnet/tag-owned（≥1 tag，跟 tag ACL）。表单新增 Owner 下拉（默认 tag-owned，符合本机现状）：tag 模式校验 tags 非空；user 模式忽略 tags。
 - **复核更正**（同日）：两种归属的根源是 **API 认证方式**（[tailscale-api#authentication](https://tailscale.com/docs/reference/tailscale-api#authentication)：完整授权 API key 有用户属主 → 默认可建 user-owned；trust credentials/OAuth 客户端无用户属主 → 只能建 tag-owned，本环境用后者）。此前把 user-owned 不可达归因于 "tscli 缺 `--user`" 有误——缺 `--user` 只阻塞"指定他人为属主"。兼容要求（两种认证均可用）由 Owner 下拉表达，N5 恢复 ✅；CLAUDE.md/API-SCOPES §五/COMPARISON N5 同步更正。
 - 冒烟：真机 UI 已验证 Create 成功路径（tag:tscli，经 policy tagOwners 探测确认）；适配器探针复现两类 400（空 tags；`tag:mullvad-exit-node` 不在客户端预选集 → `invalid or not permitted`），`bad-request` 归类现场生效。**create→按 id revoke 闭环已由适配器探针跑通**（响应含 secret+id，映射正确）。
-- 用户裁定（2026-12-17）：keys 功能定位=功能清单对齐/演示，暂无真实用途；**扩展端不做 policy 校验**（tagOwners 引用、grants 覆盖、OAuth client tag 集探测等一律不实现，ACL 归 Admin Console）。OAuth client 的 Tags 配置集由用户后续人工提供，仅备文档。
+- 用户裁定（2026-12-17）：keys 功能定位=功能清单对齐/演示，暂无真实用途；**扩展端不做 policy 校验**（tagOwners 引用、grants 覆盖、OAuth client tag 集探测等一律不实现，ACL 归 Admin Console）。
+- 尾项闭环：用户 Admin Console 人工确认 OAuth client Tags = **{tag:tscli}**（客户端 ID 脱敏不入档）。tag 指派规则（docs/features/tags：全集精确匹配 ∪ tagOwners 许可）与两类 400 实测、成功路径完全互证；本环境可用 tag 恒为 `tag:tscli`（API-SCOPES §五）。
 
 ### Fixed/Changed — 真机验收二轮反馈（2026-12-17）
 - **`refreshInterval` 全局偏好**（10s/30s/1m/5m/10m/30m/1h，默认 1m）：后台 API 刷新节奏改为用户可调（NFR-1，P8 🟡→✅）。实现为适配层缓存 TTL 门控——`listDevices`/`resolveSelfDevice` 新增 `ttlMs`，Status/Menu Bar/Widgets 以 `backgroundTtlMs()` 调用（唤醒间隔不变，间隔内零 API 调用）；Menu Bar 进程常驻另加 `useEffect` 自轮询，可跑赢 1m 平台 tick。前台视图仍用 15s 短 TTL + Refresh 强制刷新。

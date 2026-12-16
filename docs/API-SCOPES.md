@@ -120,6 +120,8 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 
 **实测约束（2026-12-17，keys 写路径）**：Tailscale API 有两种认证方式（[tailscale-api#authentication](https://tailscale.com/docs/reference/tailscale-api#authentication)），本项目要求**两者均兼容**——**完整授权 API key**（有创建者用户属主）与 **trust credentials**（OAuth 客户端，delegated fine-grained control；本环境用后者，授权集见上）。认证方式决定 auth key 的默认可建归属：API key → **user-owned**（不带 tags 即可，设备随该用户离场而失联）；trust credentials 无用户属主，**只能建 tailnet/tag-owned**：空 tags → 400 `tailnet-owned auth key must have tags set`；tag 不在客户端预选集 → 400 `requested tags [...] are invalid or not permitted`（`devices:core` 仅覆盖预选 tag 绑定，见 §一）。`keys` 表单的 Owner 下拉即表达这一凭据相关能力（默认 tag-owned；tag 模式校验 tags 非空，user 模式忽略 tags——配 API key 时才走得通）。tscli 0.12 无 `--user` 只影响"指定他人为属主"，不影响凭据属主默认路径。400 归类见 `classifyExit` 的 `bad-request`（勿误判为 auth）。
 
+**人工确认（2026-12-17，Admin Console → OAuth clients）**：本客户端配置的 Tags = **{`tag:tscli`}**（客户端 ID 等标识不入文档）。对照 [docs/features/tags](https://tailscale.com/docs/features/tags) 的 tag 指派规则即可完整解释实测：请求 `[tag:tscli]` 属"与认证实体 tag 全集精确一致"路径 ✓（policy `tagOwners` 指向用户本人是冗余的第二重）；任何其他 tag（含 `tag:mullvad-exit-node`）既不匹配全集、客户端 tag 亦不 own 之 → 400。故 keys 表单在本环境的可用 tag 恒为 `tag:tscli`。
+
 **发布主体**：`package.json` 已**省略** `owner` 字段（Raycast 未加入组织时该字段可不填；`ray publish` 自动归属到已关联 GitHub 的认证个人账号）。历史上曾尝试填写 org/个人 handle 作为 owner，均因 `ray lint` 仅查 `/api/v1/organizations/<handle>`（个人账号必然 404）而放弃——属校验子项限制，非配置错误。
 
 ## 六、跟踪对齐
