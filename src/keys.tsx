@@ -9,6 +9,7 @@ import { AccessKey } from "./types";
 interface CreateKeyValues {
   description: string;
   expiry: string;
+  ownerMode: string; // "user" | "tag"
   ephemeral: boolean;
   preauthorized: boolean;
   reusable: boolean;
@@ -35,13 +36,12 @@ function CreateKeyForm({ onCreated }: { onCreated: (secret?: string) => void }) 
                   .split(/[,\s]+/)
                   .map((t) => t.trim())
                   .filter(Boolean);
-                if (tags.length === 0) {
-                  // verified API rule: tailnet-owned keys are created with a
-                  // tailnet-level credential and MUST carry ≥1 tag (400 otherwise)
+                if (v.ownerMode === "tag" && tags.length === 0) {
+                  // verified API rule (400): tailnet/tag-owned keys must carry ≥1 tag
                   await showToast({
                     style: Toast.Style.Failure,
-                    title: "Tags required",
-                    message: "Tailnet-owned auth keys need at least one tag (must be allowed on the OAuth client), e.g. tag:ci.",
+                    title: "Tags required for tag-owned keys",
+                    message: "Set at least one tag (must be allowed on the OAuth client), e.g. tag:ci — or switch Owner to user-owned.",
                   });
                   return;
                 }
@@ -51,7 +51,9 @@ function CreateKeyForm({ onCreated }: { onCreated: (secret?: string) => void }) 
                   ephemeral: v.ephemeral,
                   preauthorized: v.preauthorized,
                   reusable: v.reusable,
-                  tags,
+                  // user-owned = send no tags (tscli 0.12 has no --user; ownership
+                  // then follows the credential tscli is configured with)
+                  tags: v.ownerMode === "user" ? [] : tags,
                 });
                 onCreated(res.secret);
                 popToRoot();
@@ -68,13 +70,17 @@ function CreateKeyForm({ onCreated }: { onCreated: (secret?: string) => void }) 
       <Form.Description text="The secret is shown once. Prefer ephemeral keys for one-shot device joins." />
       <Form.TextField id="description" title="Description" info="Short label, ≤50 chars" defaultValue="raycast ephemeral" />
       <Form.TextField id="expiry" title="Expiry" info="Duration like 24h / 720h (default 720h)" defaultValue="720h" />
+      <Form.Dropdown id="ownerMode" title="Owner">
+        <Form.Dropdown.Item value="tag" title="Tag-owned (tailnet) — requires tags" />
+        <Form.Dropdown.Item value="user" title="User-owned (no tags) — needs a user-scoped tscli credential" />
+      </Form.Dropdown>
       <Form.Checkbox id="ephemeral" label="Ephemeral (device removed on logout)" defaultValue={true} />
       <Form.Checkbox id="reusable" label="Reusable" defaultValue={false} />
       <Form.Checkbox id="preauthorized" label="Preauthorized (skip device approval)" defaultValue={false} />
       <Form.TextField
         id="tags"
         title="Tags"
-        info="Required — space/comma separated, e.g. tag:ci. Keys from a tailnet credential must carry ≥1 tag that is preselected on the OAuth client."
+        info="For tag-owned keys: space/comma separated, e.g. tag:ci (must be preselected on the OAuth client). Ignored for user-owned keys."
         defaultValue=""
       />
     </Form>
