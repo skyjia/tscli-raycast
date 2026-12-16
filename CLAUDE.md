@@ -29,7 +29,7 @@ No test framework. Verification = `tsc` + `ray build` + real-data probes against
 Adapter smoke test outside Raycast: bundle with an @raycast/api stub —
 `npx esbuild src/api/tscli.ts --bundle --platform=node --format=cjs --alias:@raycast/api=/tmp/raycast-stub.cjs --outfile=/tmp/tscli-adapter.cjs` then `require()` it in node (stub exports `{ getPreferenceValues: () => ({}), LocalStorage: <getItem/setItem shim> }`). This is the standard way to validate new adapter functions against the real tailnet before touching the UI.
 
-Known lint state: one expected error `Invalid owner "skyjia"` — `ray lint` validates owner only against `/api/v1/organizations/<handle>`, which 404s for personal accounts by design. Publishing uses the personal Raycast account `skyjia` (GitHub-linked) via `ray publish`; do not switch owner to an org to silence this, and do not treat it as a blocker.
+Known lint state: 0 errors. `owner` is deliberately **omitted** from package.json — `ray lint` validates a set owner only against `/api/v1/organizations/<handle>`, which 404s for personal accounts, and an unset owner is valid. Publishing uses the personal Raycast account (GitHub-linked) via `ray publish`, which attributes automatically; do not add an owner field to "fix" anything.
 
 ## Architecture
 

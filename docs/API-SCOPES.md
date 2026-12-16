@@ -118,7 +118,7 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 
 **结论（2026-12-16 三轮定版）**：**M1 全命令 scope 面已齐**（含 services 与跨 tailnet 发现）；M2 的 N1–N5、N7、N8 权限就绪，仅 M3 类端点按最小授权原则有意未开。当前完整授权集：`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`。
 
-**发布主体**：`package.json` `owner: "skyjia"`（个人 Raycast 账号，已关联 GitHub；2026-12-17 决定弃用 <raycast-org> 组织）。注意 `ray lint` 的 owner 校验仅查 organizations API，对个人账号必然 404——属校验子项限制，非配置错误，`ray publish` 走认证账号正常发布。
+**发布主体**：`package.json` 已**省略** `owner` 字段（Raycast 未加入组织时该字段可不填；`ray publish` 自动归属到已关联 GitHub 的认证个人账号）。历史上曾尝试填写 org/个人 handle 作为 owner，均因 `ray lint` 仅查 `/api/v1/organizations/<handle>`（个人账号必然 404）而放弃——属校验子项限制，非配置错误。
 
 ## 六、跟踪对齐
 
