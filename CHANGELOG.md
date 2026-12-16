@@ -4,7 +4,11 @@
 
 ## [Unreleased]
 
-## [Unreleased]
+### Fixed/Changed — 真机验收二轮反馈（2026-12-17）
+- **`refreshInterval` 全局偏好**（10s/30s/1m/5m/10m/30m/1h，默认 1m）：后台 API 刷新节奏改为用户可调（NFR-1，P8 🟡→✅）。实现为适配层缓存 TTL 门控——`listDevices`/`resolveSelfDevice` 新增 `ttlMs`，Status/Menu Bar/Widgets 以 `backgroundTtlMs()` 调用（唤醒间隔不变，间隔内零 API 调用）；Menu Bar 进程常驻另加 `useEffect` 自轮询，可跑赢 1m 平台 tick。前台视图仍用 15s 短 TTL + Refresh 强制刷新。
+- **Create auth key / Revoke key / Edit nameservers / Edit search paths 无响应**：根因是 `Action.onAction` 返回 JSX `<Form>`（Raycast 丢弃返回值，静默无效），4 处统一改为 `Action.Push target={<Form/>}` + 提交后 `popToRoot()`（keys.tsx ×2、dns.tsx ×2）。
+- **Widgets async 警告**（`<DevicesWidget> is an async Client Component`）：两个 widget 由 async 默认导出改为同步组件 + `usePromise`，`isLoading` 由 hook 驱动；数据加载逻辑不变。
+- 文档同步：CLAUDE.md（widget 同步规则、onAction/Form 陷阱、轮询机制新表述）、COMPARISON #7/#14/P8、REQUIREMENTS FR-A7/NFR-1/R1。
 
 ### Added — M2 管理面 + Widgets（2026-12-17）
 - 新命令 6 个（`src/<name>.tsx`）：`device-detail`（富详情：单设备 --all + posture 属性 + 子网路由）、`subnet-routes`（逐设备并发取路由并分组）、`dns`（MagicDNS 开关 + nameservers/search paths 编辑，split-dns 编辑留 M3）、`keys`（auth keys 列表/创建表单/撤销确认，默认 ephemeral）、`policy-view`（HuJSON 只读 Detail）、`tailnet-info`（org tailnets + settings 只读）。

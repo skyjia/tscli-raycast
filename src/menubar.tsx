@@ -1,6 +1,7 @@
 import { Clipboard, Color, Icon, Image, LaunchType, MenuBarExtra, launchCommand, open, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
-import { getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice } from "./api/tscli";
+import { useEffect } from "react";
+import { backgroundTtlMs, getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice } from "./api/tscli";
 import { deviceLabel, primaryIp, relTime, sortDevices } from "./lib/format";
 import { isMullvad } from "./types";
 
@@ -20,7 +21,8 @@ interface MenuState {
 
 async function loadMenuState(): Promise<MenuState> {
   try {
-    const [devices, self, tailnet] = await Promise.all([listDevices(), resolveSelfDevice(), getStoredActiveTailnet()]);
+    const ttlMs = backgroundTtlMs();
+    const [devices, self, tailnet] = await Promise.all([listDevices({ ttlMs }), resolveSelfDevice({ ttlMs }), getStoredActiveTailnet()]);
     const visible = devices.filter((d) => !isMullvad(d));
     const mullvadCount = devices.length - visible.length;
     const selfDevice = self.device;
@@ -60,12 +62,21 @@ function menuIcons(online: boolean): Image.ImageLike {
 }
 
 /**
- * COMPARISON #14 — Menu Bar (🟡: API-sourced state, ≥1m refresh, no local
- * connect/disconnect actions — ADR-0004).
+ * COMPARISON #14 — Menu Bar (🟡: API-sourced state, refresh cadence = the
+ * `refreshInterval` preference, no local connect/disconnect actions — ADR-0004).
  */
 export default function MenuBar() {
-  const { data: state } = usePromise(() => loadMenuState(), []);
+  const { data: state, revalidate } = usePromise(() => loadMenuState(), []);
   const p = prefs();
+
+  // The menu-bar process stays alive, so we self-poll at the `refreshInterval`
+  // preference rate (can be faster than the 1m manifest watchdog tick, which only
+  // re-runs the command when the process was recycled). Cache TTL keeps API calls
+  // at exactly the chosen cadence either way — docs/COMPARISON.md NFR-1.
+  useEffect(() => {
+    const id = setInterval(() => revalidate(), Math.max(5_000, backgroundTtlMs()));
+    return () => clearInterval(id);
+  }, [revalidate]);
   const s: MenuState = state ?? {
     online: false,
     selfFound: false,

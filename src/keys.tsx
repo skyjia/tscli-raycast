@@ -1,4 +1,4 @@
-import { Action, ActionPanel, Detail, Form, Icon, List, showHUD } from "@raycast/api";
+import { Action, ActionPanel, Detail, Form, Icon, List, popToRoot, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useState } from "react";
 import { createAccessKey, listAccessKeys, revokeAccessKey } from "./api/tscli";
@@ -6,11 +6,84 @@ import { ErrorList } from "./components/ErrorList";
 import { relTime } from "./lib/format";
 import { AccessKey } from "./types";
 
+interface CreateKeyValues {
+  description: string;
+  expiry: string;
+  ephemeral: boolean;
+  preauthorized: boolean;
+  reusable: boolean;
+  tags: string;
+}
+
 /**
  * N5 — Tailnet access (auth) keys. `auth_keys` read+write is granted.
  * Create is deliberately minimal: description + expiry + ephemeral (default),
  * with an explicit security note; preauthorized/reusable are opt-in.
+ * Forms open via `Action.Push` — `Action.onAction` returning a JSX <Form> is a
+ * silent no-op (Raycast only calls it as a handler).
  */
+function CreateKeyForm({ onCreated }: { onCreated: (secret?: string) => void }) {
+  return (
+    <Form
+      actions={
+        <ActionPanel>
+          <Action.SubmitForm
+            title="Create"
+            onSubmit={async (v: CreateKeyValues) => {
+              const res = await createAccessKey({
+                description: v.description,
+                expiry: v.expiry || "720h",
+                ephemeral: v.ephemeral,
+                preauthorized: v.preauthorized,
+                reusable: v.reusable,
+                tags: v.tags
+                  .split(/[,\s]+/)
+                  .map((t) => t.trim())
+                  .filter(Boolean),
+              });
+              onCreated(res.secret);
+              popToRoot();
+            }}
+          />
+        </ActionPanel>
+      }
+    >
+      <Form.Description text="The secret is shown once. Prefer ephemeral keys for one-shot device joins." />
+      <Form.TextField id="description" title="Description" info="Short label, ≤50 chars" defaultValue="raycast ephemeral" />
+      <Form.TextField id="expiry" title="Expiry" info="Duration like 24h / 720h (default 720h)" defaultValue="720h" />
+      <Form.Checkbox id="ephemeral" label="Ephemeral (device removed on logout)" defaultValue={true} />
+      <Form.Checkbox id="reusable" label="Reusable" defaultValue={false} />
+      <Form.Checkbox id="preauthorized" label="Preauthorized (skip device approval)" defaultValue={false} />
+      <Form.TextField id="tags" title="Tags" info="Space/comma separated, e.g. tag:ci (must be allowed by the key scope)" defaultValue="" />
+    </Form>
+  );
+}
+
+function RevokeKeyForm({ k, onRevoked }: { k: AccessKey; onRevoked: () => void }) {
+  return (
+    <Form
+      actions={
+        <ActionPanel>
+          <Action.SubmitForm
+            title="Confirm Revoke"
+            style={Action.Style.Destructive}
+            onSubmit={async () => {
+              await revokeAccessKey(k.id);
+              await showHUD(`Revoked key ${k.id}`);
+              onRevoked();
+              popToRoot();
+            }}
+          />
+        </ActionPanel>
+      }
+    >
+      <Form.Description
+        text={`Revoke auth key ${k.keyPrefix ?? k.id}? Devices that already joined with it are unaffected, but it can no longer authenticate new devices. This cannot be undone.`}
+      />
+    </Form>
+  );
+}
+
 export default function Keys() {
   const { data, isLoading, error, revalidate } = usePromise(() => listAccessKeys(), []);
   const [justCreated, setJustCreated] = useState<string | undefined>();
@@ -46,60 +119,25 @@ export default function Keys() {
         <List.Item
           title="Create auth key…"
           icon={Icon.Plus}
+          keywords={["create", "add", "new"]}
           actions={
             <ActionPanel>
-              <Action
+              <Action.Push
                 title="Create Auth Key"
-                onAction={() => (
-                  <Form
-                    actions={
-                      <ActionPanel>
-                        <Action.SubmitForm
-                          title="Create"
-                          onSubmit={async (v: {
-                            description: string;
-                            expiry: string;
-                            ephemeral: boolean;
-                            preauthorized: boolean;
-                            reusable: boolean;
-                            tags: string;
-                          }) => {
-                            const res = await createAccessKey({
-                              description: v.description,
-                              expiry: v.expiry || "720h",
-                              ephemeral: v.ephemeral,
-                              preauthorized: v.preauthorized,
-                              reusable: v.reusable,
-                              tags: v.tags
-                                .split(/[,\s]+/)
-                                .map((t) => t.trim())
-                                .filter(Boolean),
-                            });
-                            if (res.secret) {
-                              setJustCreated(res.secret);
-                              await showHUD("Auth key created — copy it now");
-                            } else {
-                              await showHUD("Created (secret not surfaced — check admin console)");
-                            }
-                            void revalidate();
-                          }}
-                        />
-                      </ActionPanel>
-                    }
-                  >
-                    <Form.TextField id="description" title="Description" info="Short label, ≤50 chars" defaultValue="raycast ephemeral" />
-                    <Form.TextField id="expiry" title="Expiry" info="Duration like 24h / 720h (default 720h)" defaultValue="720h" />
-                    <Form.Checkbox id="ephemeral" label="Ephemeral (device removed on logout)" defaultValue={true} />
-                    <Form.Checkbox id="reusable" label="Reusable" defaultValue={false} />
-                    <Form.Checkbox id="preauthorized" label="Preauthorized (skip device approval)" defaultValue={false} />
-                    <Form.TextField
-                      id="tags"
-                      title="Tags"
-                      info="Space/comma separated, e.g. tag:ci (must be allowed by the key scope)"
-                      defaultValue=""
-                    />
-                  </Form>
-                )}
+                icon={Icon.Plus}
+                target={
+                  <CreateKeyForm
+                    onCreated={(secret) => {
+                      if (secret) {
+                        setJustCreated(secret);
+                        void showHUD("Auth key created — copy it now");
+                      } else {
+                        void showHUD("Created (secret not surfaced — check admin console)");
+                      }
+                      void revalidate();
+                    }}
+                  />
+                }
               />
             </ActionPanel>
           }
@@ -141,31 +179,7 @@ function KeyRow({ k, onRevoke }: { k: AccessKey; onRevoke: () => void }) {
         <ActionPanel>
           <Action.Push title="Key Detail" icon={Icon.Eye} target={<Detail markdown={md} />} />
           {k.keyPrefix && <Action.CopyToClipboard title="Copy Key Prefix" content={k.keyPrefix} icon={Icon.Clipboard} />}
-          <Action
-            title="Revoke Key"
-            icon={Icon.Trash}
-            style={Action.Style.Destructive}
-            onAction={() => (
-              <Form
-                actions={
-                  <ActionPanel>
-                    <Action.SubmitForm
-                      title="Confirm Revoke"
-                      onSubmit={async () => {
-                        await revokeAccessKey(k.id);
-                        await showHUD(`Revoked key ${k.id}`);
-                        onRevoke();
-                      }}
-                    />
-                  </ActionPanel>
-                }
-              >
-                <Form.Description
-                  text={`Revoke auth key ${k.keyPrefix ?? k.id}? Devices that already joined with it are unaffected, but it can no longer authenticate new devices. This cannot be undone.`}
-                />
-              </Form>
-            )}
-          />
+          <Action.Push title="Revoke Key" icon={Icon.Trash} target={<RevokeKeyForm k={k} onRevoked={onRevoke} />} />
           <Action.OpenInBrowser title="Open in Admin Console" url="https://login.tailscale.com/admin/settings/keys" icon={Icon.Globe} />
         </ActionPanel>
       }

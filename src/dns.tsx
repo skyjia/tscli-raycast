@@ -1,6 +1,6 @@
-import { Action, ActionPanel, Form, Icon, List, showHUD } from "@raycast/api";
+import { Action, ActionPanel, Form, Icon, List, popToRoot, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
-import { getDnsDetails, setDnsNameservers, setDnsSearchPaths, setMagicDns, DnsDetails } from "./api/tscli";
+import { DnsDetails, getDnsDetails, setDnsNameservers, setDnsSearchPaths, setMagicDns } from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
 
 /**
@@ -8,12 +8,73 @@ import { ErrorList } from "./components/ErrorList";
  * search paths. Write scope `dns` is granted (docs/API-SCOPES.md §五).
  * Distinct from the ❌ per-device accept-dns (local action, ADR-0004).
  * Mutations call invalidateCache() internally, so revalidate() re-fetches.
+ * Forms open via `Action.Push` — `Action.onAction` returning a JSX <Form> is a
+ * silent no-op (Raycast only calls it as a handler).
  */
+function splitList(s: string): string[] {
+  return s
+    .split(/[\n,]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+function NameserversForm({ current, onSaved }: { current: string[]; onSaved: () => void }) {
+  return (
+    <Form
+      actions={
+        <ActionPanel>
+          <Action.SubmitForm
+            title="Save Nameservers"
+            onSubmit={async (v: { servers: string }) => {
+              const list = splitList(v.servers);
+              await setDnsNameservers(list);
+              await showHUD(`Saved ${list.length} nameserver(s)`);
+              onSaved();
+              popToRoot();
+            }}
+          />
+        </ActionPanel>
+      }
+    >
+      <Form.TextArea
+        id="servers"
+        title="Nameservers"
+        info="One per line or comma-separated (IP or DoH https://…). Leave empty to clear the custom list."
+        defaultValue={current.join("\n")}
+      />
+    </Form>
+  );
+}
+
+function SearchPathsForm({ current, onSaved }: { current: string[]; onSaved: () => void }) {
+  return (
+    <Form
+      actions={
+        <ActionPanel>
+          <Action.SubmitForm
+            title="Save Search Paths"
+            onSubmit={async (v: { paths: string }) => {
+              const list = splitList(v.paths);
+              await setDnsSearchPaths(list);
+              await showHUD(`Saved ${list.length} search path(s)`);
+              onSaved();
+              popToRoot();
+            }}
+          />
+        </ActionPanel>
+      }
+    >
+      <Form.TextArea id="paths" title="Search Paths" info="One per line. Leave empty to clear." defaultValue={current.join("\n")} />
+    </Form>
+  );
+}
+
 export default function Dns() {
   const { data, isLoading, error, revalidate } = usePromise(() => getDnsDetails(), []);
   if (error) return <ErrorList error={error} onRetry={() => void revalidate()} originalTitle="DNS" />;
 
   const d: DnsDetails = data ?? { nameservers: [], searchPaths: [], splitDNS: {} };
+  const refresh = () => void revalidate();
 
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Filter DNS settings…">
@@ -30,7 +91,7 @@ export default function Dns() {
                 onAction={async () => {
                   await setMagicDns(!d.magicDNS);
                   await showHUD(d.magicDNS ? "MagicDNS disabled" : "MagicDNS enabled");
-                  void revalidate();
+                  refresh();
                 }}
               />
             </ActionPanel>
@@ -47,37 +108,13 @@ export default function Dns() {
         <List.Item
           title="Edit nameservers…"
           icon={Icon.Pencil}
+          keywords={["edit", "save", "resolver"]}
           actions={
             <ActionPanel>
-              <Action
+              <Action.Push
                 title="Edit Nameservers"
-                onAction={() => (
-                  <Form
-                    actions={
-                      <ActionPanel>
-                        <Action.SubmitForm
-                          title="Save Nameservers"
-                          onSubmit={async (v: { servers: string }) => {
-                            const list = v.servers
-                              .split(/[\n,]+/)
-                              .map((x) => x.trim())
-                              .filter(Boolean);
-                            await setDnsNameservers(list);
-                            await showHUD(`Saved ${list.length} nameserver(s)`);
-                            void revalidate();
-                          }}
-                        />
-                      </ActionPanel>
-                    }
-                  >
-                    <Form.TextArea
-                      id="servers"
-                      title="Nameservers"
-                      info="One per line or comma-separated (IP or DoH https://…). Leave empty to clear the custom list."
-                      defaultValue={d.nameservers.join("\n")}
-                    />
-                  </Form>
-                )}
+                icon={Icon.Pencil}
+                target={<NameserversForm current={d.nameservers} onSaved={refresh} />}
               />
             </ActionPanel>
           }
@@ -91,37 +128,13 @@ export default function Dns() {
         <List.Item
           title="Edit search paths…"
           icon={Icon.Pencil}
+          keywords={["edit", "save", "domain"]}
           actions={
             <ActionPanel>
-              <Action
+              <Action.Push
                 title="Edit Search Paths"
-                onAction={() => (
-                  <Form
-                    actions={
-                      <ActionPanel>
-                        <Action.SubmitForm
-                          title="Save Search Paths"
-                          onSubmit={async (v: { paths: string }) => {
-                            const list = v.paths
-                              .split(/[\n,]+/)
-                              .map((x) => x.trim())
-                              .filter(Boolean);
-                            await setDnsSearchPaths(list);
-                            await showHUD(`Saved ${list.length} search path(s)`);
-                            void revalidate();
-                          }}
-                        />
-                      </ActionPanel>
-                    }
-                  >
-                    <Form.TextArea
-                      id="paths"
-                      title="Search Paths"
-                      info="One per line. Leave empty to clear."
-                      defaultValue={d.searchPaths.join("\n")}
-                    />
-                  </Form>
-                )}
+                icon={Icon.Pencil}
+                target={<SearchPathsForm current={d.searchPaths} onSaved={refresh} />}
               />
             </ActionPanel>
           }

@@ -56,7 +56,7 @@
 - FR-A4 `switch-tailnet`：列出 tscli profiles 中的 tailnet，切换扩展会话的 active tailnet（内存态，不回写 CLI 全局配置）。（🔁）
 - FR-A5 `exit-nodes`：列出可用作 exit node 的设备；**仅查看与复制**，无启用动作。（🟡）
 - FR-A6 `admin-console`：打开可配置的 Admin URL。（✅）
-- FR-A7 `status`：菜单栏命令，1m 间隔刷新，展示 tailnet/主机名/IP/API 在线态，字段受偏好控制。（🟡）
+- FR-A7 `status`：菜单栏命令，展示 tailnet/主机名/IP/API 在线态，字段受偏好控制；刷新节奏 = `refreshInterval` 全局偏好（默认 1m，唤醒受 1m 平台 tick 下限、间隔内命中缓存零 API）。（🟡）
 - FR-A8 `doctor`：tscli 环境六项自检（见对照表 #13），失败项给出修复指引。（🔁）
 - FR-A9 `menubar`：菜单栏扩展项（状态/设备/exit nodes/tailnet 切换/打开 Admin）。（🟡）
 - FR-A10 小组件：`tailnet-devices`（✅）、`connection-status`（🟡）。（M1 末或 M2 初交付，Raycast Widget API 可用性验证后）
@@ -86,7 +86,7 @@
 
 | # | 需求 | 说明 |
 |---|---|---|
-| NFR-1 | API 配额与节流 | 官方 menubar 为 10s 轮询；本项目基于 SaaS API，**默认 ≥60s** 且并发去重（同请求在途复用）。列表类命令一次调用取全量（tscli 列表接口返回整 tailnet 数据），避免 N+1 调用 |
+| NFR-1 | API 配额与节流 | 官方 menubar 为 10s 轮询；本项目基于 SaaS API，**默认 ≥60s** 且并发去重（同请求在途复用）。列表类命令一次调用取全量（tscli 列表接口返回整 tailnet 数据），避免 N+1 调用。后台刷新节奏由 `refreshInterval` 全局偏好（10s–1h，默认 1m）经适配层缓存 TTL 实现，覆盖 Status/Menu Bar/Widgets |
 | NFR-2 | 时延与缓存 | API 跨网调用典型 300ms–2s：列表类使用 `usePagedData`/loading 态；status/menubar 可缓存最近成功结果并标注"stale 时间" |
 | NFR-3 | 实时性语义透明 | 凡与官方"本地实时态"存在语义差的数据（`LastSeen` 分钟级、无 daemon 状态），必须在 UI 上可感知（badge/tooltip/文档），不静默降级（ADR-0004） |
 | NFR-4 | 兼容矩阵 | macOS（Raycast 唯一平台，与官方一致）；tscli ≥ 0.12.0 语法基线；JSON 字段以 `tscli … -o json` 实测为准（`--all` 决定字段丰富度） |
@@ -115,7 +115,7 @@
 
 | # | 风险 | 等级 | 缓解 |
 |---|---|---|---|
-| R1 | API 限流/配额导致 menubar/status 频繁轮询被封 | 中 | NFR-1 节流 + 缓存 + stale 标注；间隔可调 |
+| R1 | API 限流/配额导致 menubar/status 频繁轮询被封 | 中 | NFR-1 节流 + 缓存 + stale 标注；`refreshInterval` 偏好已交付（10s–1h 可调） |
 | R2 | `LastSeen` 滞后使"在线"判断与直觉不符 | 中 | NFR-3 显式标注；文案用"API 视角"措辞 |
 | R3 | tscli JSON 字段随版本变动 | 中 | 适配层集中解析 + NFR-6 版本告警 + 对照表 §四触发器 |
 | R4 | 用户环境未配置 tscli 凭据，扩展首用即错 | 高 | doctor 前置引导；所有错误分类给出配置指引 |

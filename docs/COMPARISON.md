@@ -31,14 +31,14 @@
 | 4 | Switch Account `account-switcher` | 本地 App 多账号 | `switch-tailnet` | `tscli config profiles list` + 全局 `-n/--tailnet` | 🔁 | 语义替换：本机登录账号切换 → tailnet/API 上下文切换。仅在扩展内记住选中的 tailnet，**不回写** `config profiles set-active`（见 [ADR-0005](adr/0005-credentials-and-tailnet-context.md)） |
 | 5 | Exit Node `exit` | `tailscale set --exit-node=…` | `exit-nodes`（引导空态） | —（见备注） | ❌ | 双重缺口：①"启用/关闭（含 LAN access）"是本地守护进程动作，API 不可达；②**实测确认 tscli v0.12.0 的 `list devices --all` 与 `get device --all` 均不输出 `advertisesExitNode`/`tags` 字段** → 连"列出 tailnet 内 exit node"都无数据源。命令保留为引导空态（指向 Admin Console），上游若暴露字段则重估为 🟡（§四触发器） |
 | 6 | Admin Console `admin` | 打开 URL | `admin-console` | `open https://login.tailscale.com/admin/…`（URL 可配） | ✅ | 本项目面向 Tailscale SaaS；官方针对 self-hosted 控制服务器的 URL 偏好保留可调 |
-| 7 | Status `status`（菜单栏副标题，1m 刷新） | `tailscale status --json` | `status` | `tscli get device --name $(hostname)` + `get settings`/`list tailnets` | 🟡 | 可展示：tailnet 名、主机名、IP、API 侧在线（`Connected`/`LastSeen` 分钟级滞后）。不可展示：本地守护进程 connected/disconnected 实时态（Surge 场景无此概念） |
+| 7 | Status `status`（菜单栏副标题，节奏 = 全局偏好 `refreshInterval`，默认 1m；no-view 受 1m 平台 tick 下限，间隔内命中缓存零 API 调用） | `tailscale status --json` | `status` | `tscli get device --name $(hostname)` + `get settings`/`list tailnets` | 🟡 | 可展示：tailnet 名、主机名、IP、API 侧在线（`Connected`/`LastSeen` 分钟级滞后）。不可展示：本地守护进程 connected/disconnected 实时态（Surge 场景无此概念） |
 | 8 | Connect `connect` | `tailscale up` | — | — | ❌ | 本地守护进程动作。替代路径：由 Surge（或本机连接管理者）UI 完成，不在本项目范围 |
 | 9 | Disconnect `disconnect` | `tailscale down` | — | — | ❌ | 同上 |
 | 10 | Toggle Connection `toggle` | up/down 组合 | — | — | ❌ | 同上 |
 | 11 | Toggle Tailscale DNS `toggle-dns` | `--accept-dns` | — | — | ❌ | 本机网卡 DNS 接管开关，非 API 能力。注意与 ➕ `MagicDNS`（tailnet 级，`tscli set dns preferences`）语义不同，后者作为新增功能提供 |
 | 12 | Netcheck `netcheck` | `tailscale netcheck`（含 DERP 详情） | — | — | ❌ | NAT/UDP 探测只能在本地网络面执行。若未来 tscli 提供 DERP map / 连通性诊断类命令，重新评估（跟踪机制见 [ADR-0006](adr/0006-tracking-alignment-baseline.md)） |
 | 13 | Run Doctor `doctor` | 检查/安装 CLI + 守护进程状态 | `doctor` | 见下行 | 🔁 | 替代诊断面（面向 tscli 环境）：① tscli 存在与版本（`tscli version`）；② 配置有效（`tscli config show`）；③ API 可达与凭据有效（`tscli list tailnets`）；④ 本机设备可解析（hostname → device）；⑤ Raycast 偏好 `tscliPath` 校验；⑥ Surge 托管场景的指引文案 |
-| 14 | Menu Bar Tailscale `menubar` | 本地 CLI 聚合 | `menubar` | 组合 1/5/7 的 API 数据 | 🟡 | 提供：状态、设备计数/列表、exit nodes、tailnet 切换、打开 Admin。**去掉** connect/disconnect 快捷项。刷新频率由 10s 放宽（API 限流考虑，见 ADR-0004） |
+| 14 | Menu Bar Tailscale `menubar` | 本地 CLI 聚合 | `menubar` | 组合 1/5/7 的 API 数据 | 🟡 | 提供：状态、设备计数/列表、exit nodes、tailnet 切换、打开 Admin。**去掉** connect/disconnect 快捷项。刷新频率由用户经 `refreshInterval` 全局偏好设定（默认 1m；menu-bar 进程常驻可自轮询至 10s 快档，慢档由缓存 TTL 门控 API 调用；ADR-0004 限流考虑） |
 
 ### 2. 小组件（package.json `widgets`，共 2 项）
 
@@ -69,7 +69,7 @@
 | P5 | Show Hostname / IP / Tailnet Name（status 与 menubar 各自一组） | 保留同名三项 × 两处 | ✅ | |
 | P6 | Menu Bar Icon `iconStyle`（4 种） | 保留（美术资产**必须自制**，不得复用官方图标，见风险 R6） | ✅ | |
 | P7 | —（官方无） | `tailnetOverride`（固定/记住当前 tailnet，映射全局 `-n`） | ➕ | ADR-0005 |
-| P8 | —（官方无） | `menuBarRefreshInterval`（默认 1m，下限可调；官方为固定 10s） | 🟡 | 为 API 限流而放宽，属对标降级项 |
+| P8 | —（官方无） | `refreshInterval` 全局偏好（10s/30s/1m/5m/10m/30m/1h，默认 1m；作用于 Status/Menu Bar/Widgets 的适配层缓存 TTL） | ✅ | 官方为固定 10s 轮询；本项目默认放宽且用户可调（NFR-1）。平台下限：Status/Menu Bar 唤醒 1m、Widget 渲染 5m |
 
 ---
 

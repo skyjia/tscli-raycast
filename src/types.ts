@@ -282,6 +282,8 @@ export function isIPv4(ip: string): boolean {
 export interface GlobalPreferences {
   tscliPath?: string;
   tailnetOverride?: string;
+  /** background API refresh target: "10s"|"30s"|"1m"|"5m"|"10m"|"30m"|"1h" (default "1m") */
+  refreshInterval?: string;
   /** explicit self-device mapping (COMPARISON §四.4.2: Surge hides CGNAT IPs, names may not match) */
   selfDeviceName?: string;
   debugLogging?: boolean;

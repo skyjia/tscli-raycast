@@ -34,6 +34,23 @@
       "placeholder": "my-laptop"
     },
     {
+      "name": "refreshInterval",
+      "type": "dropdown",
+      "required": false,
+      "title": "Background Refresh Interval",
+      "description": "Target API refresh cadence for Status, Menu Bar and Widgets (drives the adapter cache TTL). Platform floors: Status/Menu Bar re-run every 1m, Widgets every 5m — longer values reduce API calls; shorter values only speed up the Menu Bar (its process stays alive).",
+      "default": "1m",
+      "data": [
+        { "title": "10 seconds", "value": "10s" },
+        { "title": "30 seconds", "value": "30s" },
+        { "title": "1 minute (default)", "value": "1m" },
+        { "title": "5 minutes", "value": "5m" },
+        { "title": "10 minutes", "value": "10m" },
+        { "title": "30 minutes", "value": "30m" },
+        { "title": "1 hour", "value": "1h" }
+      ]
+    },
+    {
       "name": "debugLogging",
       "type": "checkbox",
       "required": false,

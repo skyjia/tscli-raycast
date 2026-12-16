@@ -312,8 +312,28 @@ export function invalidateCache(): void {
 
 const LIST_TTL_MS = 15_000;
 
-export async function listDevices(opts: { force?: boolean } = {}): Promise<Device[]> {
-  const raw = await cachedJson<any>(["list", "devices", "--all"], LIST_TTL_MS, opts.force);
+/**
+ * User-configurable background refresh target (`refreshInterval` global preference).
+ * Background pollers (Status, Menu Bar, widgets) pass this as the cache TTL so the
+ * effective API cadence follows the preference; manifest ticks are platform floors
+ * (status/menubar re-run 1m, widgets 5m).
+ */
+const REFRESH_MS: Record<string, number> = {
+  "10s": 10_000,
+  "30s": 30_000,
+  "1m": 60_000,
+  "5m": 300_000,
+  "10m": 600_000,
+  "30m": 1_800_000,
+  "1h": 3_600_000,
+};
+export function backgroundTtlMs(): number {
+  const v = (prefs().refreshInterval ?? "1m").trim().toLowerCase();
+  return REFRESH_MS[v] ?? 60_000;
+}
+
+export async function listDevices(opts: { force?: boolean; ttlMs?: number } = {}): Promise<Device[]> {
+  const raw = await cachedJson<any>(["list", "devices", "--all"], opts.ttlMs ?? LIST_TTL_MS, opts.force);
   const arr = Array.isArray(raw) ? raw : (raw?.devices ?? raw?.Devices ?? []);
   return arr.map(normalizeDevice);
 }
@@ -442,8 +462,8 @@ function osFamilyMatches(deviceOs: string | undefined): boolean {
  * Priority: binding > preference > local CGNAT IP > exact name > unique token-score win.
  * Never claims local-daemon truth.
  */
-export async function resolveSelfDevice(): Promise<SelfResolution> {
-  const devices = await listDevices();
+export async function resolveSelfDevice(opts: { ttlMs?: number } = {}): Promise<SelfResolution> {
+  const devices = await listDevices({ ttlMs: opts.ttlMs });
   const candidates = await localNameCandidates();
 
   // 0a) explicit binding (set via My Devices picker / "Set as This Machine")

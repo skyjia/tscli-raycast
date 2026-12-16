@@ -1,5 +1,5 @@
 import { updateCommandMetadata } from "@raycast/api";
-import { getStoredActiveTailnet, prefs, resolveSelfDevice } from "./api/tscli";
+import { backgroundTtlMs, getStoredActiveTailnet, prefs, resolveSelfDevice } from "./api/tscli";
 import { deviceLabel, deviceStateLabel, primaryIp, relTime } from "./lib/format";
 
 interface StatusPrefs {
@@ -9,13 +9,16 @@ interface StatusPrefs {
 }
 
 /**
- * COMPARISON #7 — Status (🟡 manifest interval 1m; API-side online state with
- * LastSeen honesty, no local-daemon claim — NFR-3).
+ * COMPARISON #7 — Status (🟡 API-side online state with LastSeen honesty, no
+ * local-daemon claim — NFR-3). Re-runs on the 1m manifest tick; API is only hit
+ * when the `refreshInterval` preference TTL has expired.
  */
 export default async function StatusCommand() {
   const p = prefs() as StatusPrefs;
   try {
-    const [{ device }, tailnet] = await Promise.all([resolveSelfDevice(), getStoredActiveTailnet()]);
+    // manifest re-runs every 1m (platform tick); the pref-driven TTL decides whether
+    // this tick actually calls the API (cache hit otherwise) — docs/COMPARISON.md NFR-1
+    const [{ device }, tailnet] = await Promise.all([resolveSelfDevice({ ttlMs: backgroundTtlMs() }), getStoredActiveTailnet()]);
     const parts: string[] = [];
     if (device) {
       parts.push(deviceStateLabel(device));

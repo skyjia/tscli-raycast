@@ -1,27 +1,47 @@
 import { Action, ActionPanel, Clipboard, Icon, Widget, showHUD } from "@raycast/api";
-import { listDevices } from "../api/tscli";
+import { usePromise } from "@raycast/utils";
+import { backgroundTtlMs, listDevices } from "../api/tscli";
 import { deviceLabel, primaryIp, sortDevices } from "../lib/format";
+
+interface Row {
+  label: string;
+  ip?: string;
+  online: boolean;
+  full: string;
+}
+interface DevicesData {
+  errored: boolean;
+  items: Row[];
+}
+
+async function load(): Promise<DevicesData> {
+  try {
+    const devices = sortDevices(await listDevices({ ttlMs: backgroundTtlMs() }));
+    return {
+      errored: false,
+      items: devices.slice(0, 12).map((d) => ({ label: deviceLabel(d), ip: primaryIp(d), online: d.online, full: d.ips.join(", ") })),
+    };
+  } catch {
+    return { errored: true, items: [] };
+  }
+}
 
 /**
  * W2 — Tailscale Devices widget (✅, COMPARISON §2): tailnet devices online-first
  * with IPs, up to the widget item cap. Copy IP as the per-item action.
+ * NOTE: must be a sync client component (async widgets trigger the
+ * "async Client Component" warning in `ray develop`).
  */
-export default async function DevicesWidget() {
-  let items: Array<{ label: string; ip?: string; online: boolean; full: string }> = [];
-  let errored = false;
-  try {
-    const devices = sortDevices(await listDevices());
-    items = devices.slice(0, 12).map((d) => ({ label: deviceLabel(d), ip: primaryIp(d), online: d.online, full: d.ips.join(", ") }));
-  } catch {
-    errored = true;
-  }
+export default function DevicesWidget() {
+  const { data, isLoading } = usePromise(load, []);
+  const { errored, items } = data ?? { errored: false, items: [] };
 
   return (
-    <Widget.List isLoading={false} layout="rows">
+    <Widget.List isLoading={isLoading} layout="rows">
       {errored ? (
         <Widget.EmptyState title="Tailscale" subtitle="Could not load devices (tscli/API)" />
       ) : items.length === 0 ? (
-        <Widget.EmptyState title="Tailscale devices" subtitle="No devices visible to this credential" />
+        <Widget.EmptyState title="Tailscale devices" subtitle={isLoading ? "loading…" : "No devices visible to this credential"} />
       ) : (
         items.map((it) => (
           <Widget.List.Item
