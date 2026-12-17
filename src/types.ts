@@ -362,13 +362,27 @@ export function normalizeSurgeDataplane(raw: any): SurgeDataplane {
   };
 }
 
-/** Peer path badge for a device row / detail (ADR-0007 semantics, null-safe). */
+/**
+ * Peer path badge (ADR-0007 semantics, null-safe). Distinguishes instantaneous
+ * PATH from P2P CAPABILITY because the direct path is activity-driven: idle →
+ * NAT mapping expires → session falls back to always-on DERP; traffic → hole is
+ * re-punched → direct (verified on real machines, COMPARISON §四.2).
+ *  - `P2P · Nms`        — direct right now
+ *  - `relay · P2P ready` — on DERP now, but a direct address exists: will
+ *                          upgrade on its own as soon as traffic flows
+ *  - `relay · DERP xx`  — relayed with no known direct path (real hole-punch
+ *                          failure candidate if traffic is flowing)
+ */
 export function dataplaneBadge(peer: SurgePeer | undefined): string | undefined {
   if (!peer) return undefined;
   if (!peer.online || !peer.handshakeCompleted) return undefined; // residual fields are meaningless (ADR-0007 §2)
+  const ready = !!peer.directAddress;
   if (peer.connectionType === "direct") return peer.latencyMs ? `P2P · ${peer.latencyMs}ms` : "P2P";
-  if (peer.connectionType === "relay") return `relay · DERP ${peer.derpRegionCode ?? peer.derpRegionID ?? "?"}`;
-  if (peer.directAddress) return "P2P ready"; // path exists but current sample shows no active type
+  if (peer.connectionType === "relay") {
+    if (ready) return "relay · P2P ready";
+    return `relay · DERP ${peer.derpRegionCode ?? peer.derpRegionID ?? "?"}`;
+  }
+  if (ready) return "P2P ready"; // capability known but current sample carries no active path type
   return undefined;
 }
 

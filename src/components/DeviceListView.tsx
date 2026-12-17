@@ -78,7 +78,7 @@ function DeviceRow({ d, showOwner, dp }: { d: Device; showOwner?: boolean; dp?: 
       peer && peer.online
         ? [
             `## Local data-plane (this machine ↔ ${copyName(d)}) · via Surge`,
-            `- Path: **${peer.connectionType === "direct" ? "P2P (direct)" : peer.connectionType === "relay" ? "DERP relay" : "unknown"}**${peer.latencyMs ? ` · ${peer.latencyMs}ms` : ""}`,
+            `- Path: **${peer.connectionType === "direct" ? "P2P (direct)" : peer.connectionType === "relay" ? "DERP relay" : "unknown"}**${peer.latencyMs ? ` · ${peer.latencyMs}ms` : ""}${peer.connectionType === "relay" && peer.directAddress ? " · P2P ready (upgrades automatically on traffic)" : ""}`,
             peer.directAddress ? `- Direct address: \`${peer.directAddress}\`` : "- Direct address: none established",
             peer.derpRegionCode || peer.derpRegionID ? `- DERP: ${peer.derpRegionCode ?? peer.derpRegionID}` : "- DERP: —",
             `- Handshake: ${peer.handshakeCompleted ? "completed" : "incomplete"} · candidate endpoints: ${peer.candidateEndpoints ?? "—"}`,
