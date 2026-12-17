@@ -215,7 +215,7 @@ export default function Doctor() {
 
   const diagnostics = () =>
     [
-      `tscli-raycast-scripts doctor · ${new Date().toISOString()}`,
+      `tscli-raycast doctor · ${new Date().toISOString()}`,
       ...checks.map((c) => `[${c.ok ? (c.warn ? "WARN" : "OK") : "FAIL"}] ${c.title}\n  ${c.detail}${c.hint ? `\n  hint: ${c.hint}` : ""}`),
     ].join("\n");
 

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Chore — 项目/仓库更名 `tscli-raycast-scripts` → `tscli-raycast`（2026-12-17）
+- 本地目录、GitHub 仓库、origin remote、README/CLAUDE.md 引用、doctor 报告头统一更名；Raycast 扩展 `name` 仍为 `tscli`（不受影响，扩展注册标识不变）。
+- GitHub 旧 URL 自动重定向到新仓库（clone/API 过渡期有效）。更名后需在新路径重跑 `npm run dev`（旧 watcher 随目录移动失效）。
+
 ### Fixed — LocalStorage 键常量被 U+2026 腐化（2026-12-17，FR-B6 冒烟牵出的潜伏缺陷）
 - **发现**：FR-B6 桩冒烟中 override 直写不生效，字节级审计证实 `src/api/tscli.ts` 两个字面量含省略号字符：`"writePr…rride"`（自 `8b6ba24` WP 提交）、`"menuSt…shot"`（自 `71f567c` 快照提交）——系此前会话中显示层截断文本被当作源码写入；tsc/lint/build 全绿均未拦截（合法 Unicode 字符串）。
 - **影响**：功能自洽（读写同常量）故 WP 开关与菜单快照一直"意外可用"，但实际键名与 CLAUDE.md/API-SCOPES 文档不符。全 src 审计：其余 `…` 均为正当 UI 文案（"Rename…" 等），仅这两处为缺陷。

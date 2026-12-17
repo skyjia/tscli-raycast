@@ -73,7 +73,7 @@ Learned the hard way against the real tailnet; re-verify with probes when tscli 
 - **Preference values are not shell-expanded** — a user-entered `~/bin/x` reaches the extension literally (their fish/bash PATH works, Raycast doesn't shell). Path-type prefs must go through `expandHome()` (`src/lib/path.ts`) before `existsSync`; applies to `tscliPath` and `surgeCliPath`. surge-cli canonical location: `/Applications/Surge.app/Contents/Applications/surge-cli`.
 - Manifest validation (owner/org, categories enum) hits live raycast.com APIs during `ray lint`; ESLint config is flat-config `eslint.config.js` consuming `@raycast/eslint-config`.
 
-**Privacy rule for docs**: never commit real identifiers (tailnet DNS name, account emails, device lists from live probes). Docs use placeholders `<your-tailnet>.ts.net` / `<user-relay-email>`. Canonical remote: `https://github.com/skyjia/tscli-raycast-scripts` (private until stable; personal publish, owner field omitted).
+**Privacy rule for docs**: never commit real identifiers (tailnet DNS name, account emails, device lists from live probes). Docs use placeholders `<your-tailnet>.ts.net` / `<user-relay-email>`. Canonical remote: `https://github.com/skyjia/tscli-raycast` (repo + local folder renamed from `tscli-raycast-scripts` on 2026-12-17; private until stable; personal publish, owner field omitted).
 
 ## Deliberate non-goals (do not "fix")
 
