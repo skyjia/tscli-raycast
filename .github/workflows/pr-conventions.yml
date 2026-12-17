@@ -20,7 +20,7 @@ jobs:
     name: Feature matrix updated with command changes (ADR-0006)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -49,7 +49,7 @@ jobs:
     name: No committed secrets (FR-C4 / privacy rule)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Scan tracked files for keys / tokens / private keys
         run: |
@@ -65,7 +65,7 @@ jobs:
     name: AI-facing docs & code comments are English
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: CJK scan in normative docs / code
         run: |
