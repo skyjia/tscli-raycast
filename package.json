@@ -15,8 +15,8 @@
       "type": "textfield",
       "required": false,
       "title": "tscli Path",
-      "description": "Path to the tscli binary. Leave empty to find it automatically.",
-      "placeholder": "/opt/homebrew/bin/tscli"
+      "description": "Path to the tscli binary. A leading ~ is expanded to your home dir. Leave empty to find it automatically.",
+      "placeholder": "~/.local/bin/tscli"
     },
     {
       "name": "tailnetOverride",
@@ -82,8 +82,8 @@
       "type": "textfield",
       "required": false,
       "title": "surge-cli Path",
-      "description": "Path to the surge-cli binary. Leave empty to find it automatically.",
-      "placeholder": "/opt/homebrew/bin/surge-cli"
+      "description": "Path to the surge-cli binary. A leading ~ is expanded to your home dir. Leave empty to find it automatically (app-bundled path first).",
+      "placeholder": "/Applications/Surge.app/Contents/Applications/surge-cli"
     }
   ],
   "commands": [

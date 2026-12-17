@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/ban-types */
 
 type ExtensionPreferences = {
-  /** tscli Path - Path to the tscli binary. Leave empty to find it automatically. */
+  /** tscli Path - Path to the tscli binary. A leading ~ is expanded to your home dir. Leave empty to find it automatically. */
   "tscliPath"?: string,
   /** Tailnet Override - Always scope API calls to this tailnet (maps to tscli -n). Leave empty to use the tailnet selected in 'Switch Tailnet', falling back to your tscli config. */
   "tailnetOverride"?: string,
@@ -22,7 +22,7 @@ type ExtensionPreferences = {
   "adminConsoleURL": string,
   /** Surge Data-Plane (Optional) - Read-only enhancement (ADR-0007): shows whether each peer connects point-to-point or via DERP relay from THIS machine's perspective, via Surge's embedded Tailscale runtime. Requires Surge for macOS with CLI/external control enabled. When unchecked, nothing is probed and no data-plane UI appears. */
   "surgeDataplaneEnabled": boolean,
-  /** surge-cli Path - Path to the surge-cli binary. Leave empty to find it automatically. */
+  /** surge-cli Path - Path to the surge-cli binary. A leading ~ is expanded to your home dir. Leave empty to find it automatically (app-bundled path first). */
   "surgeCliPath"?: string
 }
 

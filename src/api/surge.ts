@@ -19,6 +19,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import * as raycastApi from "@raycast/api";
 import { promisify } from "node:util";
+import { expandHome } from "../lib/path";
 import { SurgeDataplane, SurgePeer, normalizeSurgeDataplane } from "../types";
 
 const execFileAsync = promisify(execFile);
@@ -74,7 +75,7 @@ export function dataplaneEnabled(): boolean {
 let cachedBin: string | undefined;
 
 async function discoverSurgeCli(): Promise<string> {
-  const fromPref = raycastApi.getPreferenceValues<{ surgeCliPath?: string }>()?.surgeCliPath?.trim();
+  const fromPref = expandHome(raycastApi.getPreferenceValues<{ surgeCliPath?: string }>().surgeCliPath);
   if (fromPref) {
     if (existsSync(fromPref)) return fromPref;
     throw new SurgeError(
@@ -85,7 +86,14 @@ async function discoverSurgeCli(): Promise<string> {
     );
   }
   if (cachedBin && existsSync(cachedBin)) return cachedBin;
-  const candidates = ["/opt/homebrew/bin/surge-cli", "/usr/local/bin/surge-cli", `${homedir()}/.local/bin/surge-cli`];
+  // App-bundled CLI is canonical (verified layout); PATH result (unshifted below)
+  // still wins so a user-managed copy can override.
+  const candidates = [
+    "/Applications/Surge.app/Contents/Applications/surge-cli",
+    "/opt/homebrew/bin/surge-cli",
+    "/usr/local/bin/surge-cli",
+    `${homedir()}/.local/bin/surge-cli`,
+  ];
   try {
     const { stdout } = await execFileAsync("/usr/bin/which", ["surge-cli"], { timeout: 4_000 });
     const p = stdout.trim();
@@ -103,7 +111,7 @@ async function discoverSurgeCli(): Promise<string> {
     "cli-missing",
     "surge-cli is not installed or not discoverable",
     undefined,
-    "Surge for macOS ships surge-cli (Surge ≥ 6.x with Tailscale support). Open Surge → Settings → Advanced to enable the CLI/external control, or set surgeCliPath.",
+    "surge-cli ships inside Surge for macOS at /Applications/Surge.app/Contents/Applications/surge-cli (Surge ≥ 6.x with Tailscale support). Enable CLI/external control in Surge settings, or set surgeCliPath (~ supported).",
   );
 }
 

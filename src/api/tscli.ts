@@ -16,6 +16,7 @@ import { existsSync } from "node:fs";
 import { hostname as osHostname, homedir, networkInterfaces } from "node:os";
 import * as raycastApi from "@raycast/api";
 import { promisify } from "node:util";
+import { expandHome } from "../lib/path";
 import {
   AccessKey,
   Device,
@@ -127,7 +128,7 @@ export async function resolveActiveTailnet(): Promise<string | undefined> {
 let cachedBinPath: string | undefined;
 
 async function discoverTscli(): Promise<string> {
-  const fromPref = prefs().tscliPath?.trim();
+  const fromPref = expandHome(prefs().tscliPath);
   if (fromPref) {
     if (existsSync(fromPref)) return fromPref;
     throw new TscliError(

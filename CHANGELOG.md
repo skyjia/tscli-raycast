@@ -5,7 +5,8 @@
 ## [Unreleased]
 
 ### Added — FR-B9 Surge 数据面实施（2026-12-17，代码完成 + 真机冒烟，待 Raycast 验收）
-- `src/api/surge.ts`：只读通道适配层。命令面钉死 `proxy-runtime-status Tailnet --raw`；二进制定位（`surgeCliPath` 偏好 → `which` → 常见路径）；10s TTL + 在途去重；`SurgeError`（`cli-missing|api-denied|not-running|parse|network|unknown`）镜像 TscliError 诊断契约；**spawn 层 opt-in 封锁**（关闸时 loadDataplane 直接抛 `api-denied`，绝不执行进程）。
+- `src/api/surge.ts`：只读通道适配层。命令面钉死 `proxy-runtime-status Tailnet --raw`；二进制定位（`surgeCliPath` 偏好 → `which` → App 内置 `/Applications/Surge.app/Contents/Applications/surge-cli`（首选固定项，本机核实）→ homebrew/usr/local/~/.local/bin）；10s TTL + 在途去重；`SurgeError`（`cli-missing|api-denied|not-running|parse|network|unknown`）镜像 TscliError 诊断契约；**spawn 层 opt-in 封锁**（关闸时 loadDataplane 直接抛 `api-denied`，绝不执行进程）。
+- **真机修复（doctor 报 cli-missing）**：Raycast 偏好值不经 shell 展开，用户填的 `~/...` 字面量直达 `existsSync` 必然失败（fish 里 `which` 正常系 shell 展开所致）。新增 `src/lib/path.ts:expandHome`（`~` 前缀/`~` 独立/trim），`tscliPath` 与 `surgeCliPath` 双适配层接入——**tscliPath 同坑同修**；偏好文案标注 `~` 支持；tilde 冒烟通过（`~/.local/bin/surge-cli` → state=ready、5 peers）。
 - types：`SurgePeer`/`SurgeDataplane` + `normalizeSurgeDataplane` + `dataplaneBadge`（`online ∧ handshakeCompleted` 门控，offline 残留不出）；join 主键 nodeId，FQDN/addresses 兜底。
 - 偏好：`surgeDataplaneEnabled`（checkbox，默认关）、`surgeCliPath`。
 - UI 接线：DeviceListView 行徽标（P2P·Nms / relay·DERP xx，devices/my-devices/exit-nodes 共享）+ 详情面板"Local data-plane (via Surge)"段；`status` 副标题前置本地摘要；`menubar` 新增"Local Data-Plane (Surge)"分区（模块态/direct-relay 计数/home DERP/derpOnly 告警）；`device-detail` 选择器行徽标 + 富详情段；`doctor` SURGE_CHECK 静态改三态动态（未启用/可用/启用但不可用+hint）。
