@@ -783,6 +783,116 @@ export async function setDnsSearchPaths(list: string[]): Promise<unknown> {
   return await runJson(args);
 }
 
+// ---------------------------------------------------------------------------
+// FR-B6 device writes (COMPARISON N2/N3).
+// Hard rules (CLAUDE.md): every write awaits assertWritable() BEFORE spawn
+// (FR-C5 fail-closed). tscli's set/delete confirmations are human text with
+// no guaranteed JSON body — writes go through runText (exit 0 = success) and
+// invalidate the device cache on success so every view refetches. pflag bool
+// flags need the `--flag=value` form (space-separated would swallow the value
+// as a positional arg).
+// ---------------------------------------------------------------------------
+
+async function runDeviceWrite(args: string[], op: string): Promise<string> {
+  await assertWritable(op);
+  const out = await runText(args);
+  invalidateCache();
+  return out.trim();
+}
+
+/** `set device name --device <id> --name <hostname-label>` (verified flag shape). */
+export async function setDeviceName(deviceId: string, name: string): Promise<string> {
+  return await runDeviceWrite(["set", "device", "name", "--device", deviceId, "--name", name], "rename device");
+}
+
+/**
+ * `set device tags` REPLACES the full tag set (repeatable --tag; verified help).
+ * Honesty note: tscli 0.12 DROPS `tags` from device JSON (CLAUDE.md ground truth),
+ * so the UI cannot show current tags — retagging is a blind replace and the form
+ * must say so.
+ */
+export async function setDeviceTags(deviceId: string, tags: string[]): Promise<string> {
+  const args = ["set", "device", "tags", "--device", deviceId];
+  for (const t of tags) args.push("--tag", t);
+  return await runDeviceWrite(args, "set device tags");
+}
+
+/** Tailnet access approval (N2 authorize): POST authorization with approved bool. */
+export async function setDeviceAuthorized(deviceId: string, approve: boolean): Promise<string> {
+  return await runDeviceWrite(
+    ["set", "device", "authorization", "--device", deviceId, `--approve=${approve}`],
+    approve ? "authorize device" : "unauthorize device",
+  );
+}
+
+/** Immediately expire the device key — device drops off and needs re-auth (destructive). */
+export async function expireDeviceKeyNow(deviceId: string): Promise<string> {
+  return await runDeviceWrite(["set", "device", "expiry", "--device", deviceId], "expire device now");
+}
+
+/** `set device key --disable-expiry/--enable-expiry` (bool switch flags). */
+export async function setDeviceKeyExpiryDisabled(deviceId: string, disabled: boolean): Promise<string> {
+  return await runDeviceWrite(
+    ["set", "device", "key", "--device", deviceId, disabled ? "--disable-expiry" : "--enable-expiry"],
+    disabled ? "disable key expiry" : "enable key expiry",
+  );
+}
+
+/** Assign a new Tailscale IPv4 (UI validates CGNAT range + collisions via listDevices). */
+export async function setDeviceIPv4(deviceId: string, ip: string): Promise<string> {
+  return await runDeviceWrite(["set", "device", "ip", "--device", deviceId, "--ip", ip], "set device IPv4");
+}
+
+/** Approve the listed advertised routes (repeatable --route; verified help). */
+export async function enableDeviceRoutes(deviceId: string, routes: string[]): Promise<string> {
+  const args = ["set", "device", "routes", "--device", deviceId];
+  for (const r of routes) args.push("--route", r);
+  return await runDeviceWrite(args, "enable device routes");
+}
+
+/**
+ * Revoke ALL enabled routes — tscli only exposes the batch revoke
+ * (`delete device routes`; no per-route revoke in 0.12).
+ */
+export async function disableAllDeviceRoutes(deviceId: string): Promise<string> {
+  return await runDeviceWrite(["delete", "device", "routes", "--device", deviceId], "disable all device routes");
+}
+
+export interface CleanupFilters {
+  /** tscli --last-seen duration (e.g. "24h"); devices not seen longer than this match */
+  lastSeen?: string;
+  ephemeralOnly?: boolean;
+  include?: string[];
+  exclude?: string[];
+}
+
+function cleanupArgs(o: CleanupFilters): string[] {
+  const args = ["delete", "devices"];
+  if (o.lastSeen) args.push("--last-seen", o.lastSeen);
+  if (o.ephemeralOnly) args.push("--ephemeral");
+  for (const i of o.include ?? []) args.push("--include", i);
+  for (const e of o.exclude ?? []) args.push("--exclude", e);
+  return args;
+}
+
+/**
+ * N3 bulk cleanup PREVIEW — tscli defaults to a dry run (verified help:
+ * "--confirm Actually delete devices (default is a dry run)"), so no API
+ * mutation occurs; NOT gated by Write Protection (read-only observation).
+ * Raw text is surfaced verbatim in the UI (output shape is not parsed).
+ */
+export async function previewDeviceCleanup(o: CleanupFilters): Promise<string> {
+  return (await runText(cleanupArgs(o))).trim();
+}
+
+/** N3 bulk cleanup APPLY — double-gated: assertWritable + tscli --confirm (+ typed UI confirm). */
+export async function applyDeviceCleanup(o: CleanupFilters): Promise<string> {
+  await assertWritable("bulk delete devices");
+  const out = await runText([...cleanupArgs(o), "--confirm"]);
+  invalidateCache();
+  return out.trim();
+}
+
 /** `get settings` — verified minimal ({aclsExternallyManagedOn} visible under current scopes). Return raw KV. */
 export async function getTailnetSettings(): Promise<Record<string, unknown>> {
   const raw = await runJson<any>(["get", "settings"]);

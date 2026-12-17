@@ -230,6 +230,13 @@
       "mode": "view"
     },
     {
+      "name": "device-cleanup",
+      "title": "Cleanup Disconnected Devices",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Bulk-remove stale devices via tscli dry-run preview, typed DELETE confirmation and --confirm (write-protected)",
+      "mode": "view"
+    },
+    {
       "name": "menubar",
       "title": "Menu Bar Tailscale (tscli)",
       "subtitle": "Tailscale (tscli)",

@@ -21,6 +21,7 @@ export default function ExitNodes() {
       devices={nodes}
       loading={isLoading}
       showOwner
+      reload={() => void revalidate()}
       emptyMessage="tscli v0.12.0 does not expose the advertisesExitNode/tags fields (verified against a real tailnet), so exit nodes cannot be listed via this path — see docs/COMPARISON.md #5 and the upstream tracking trigger. Manage exit nodes in the admin console meanwhile."
     />
   );

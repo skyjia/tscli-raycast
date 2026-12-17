@@ -72,7 +72,7 @@
 - FR-B3 只读 Admin 视图：`tailnets-list`、`tailnet-settings-view`、`contacts-view`、`profiles-view`（N9/N16，P1）
 - FR-B4 Auth Keys：list/get/delete（P1 只读）→ create（P2，默认 ephemeral + 风险确认）（N5）
 - FR-B5 Policy/ACL：`policy-view`（P1）→ `policy-edit`（P3，编辑前留档）（N8）
-- FR-B6 设备写操作与删除：rename/tags/routes/authorize/expiry/ip/key + delete（P2，全部二次确认；批量删除需输入设备名确认）（N2/N3）
+- FR-B6 设备写操作与删除：rename/tags/routes/authorize/expiry/ip/key（N2 ✅，设备行动作组，写保护+confirmAlert 双重把关）+ 批量清理 `device-cleanup`（N3：tscli 原生 dry-run 预览 → 输入 DELETE 强确认 → `--confirm`，三重门）。实施注记（2026-12-17）：单设备删除为 tscli 0.12 能力缺口（❌ 上游 issue 候选，不绕行）；批量强确认口径由"输入设备名"改为"预览原文+输入 DELETE"（候选名单在 dry-run 才可知）
 - FR-B7 用户/邀请：users list/detail/delete、invites（P2）
 - FR-B8 Webhooks/OAuth Apps/Posture：P3（N10–N12；**N13 日志投递配置范围外**——Personal 订阅边界裁定 2026-12-17，log_streaming/网络流量日志为付费能力）
 - FR-B9 Surge 本地数据面状态（N18，P2，[ADR-0007](adr/0007-surge-local-dataplane-channel.md)）：显式 opt-in 偏好 `surgeDataplaneEnabled`（默认 false，未勾选=零探测零 UI）；勾选后只读呈现本机实时态、逐 peer P2P/relay/延迟、home DERP/netcheck 观测（来源强制标"本地 (Surge)"，语义限"本机↔peer"）；无 Surge/未启外部控制→空态+指引。不新增命令、不写 Surge。

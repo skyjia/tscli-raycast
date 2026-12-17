@@ -29,6 +29,8 @@ export interface Device {
   user?: string;
   identity?: DeviceUserIdentity;
   tags: string[];
+  /** Tailnet access-control approval (API `authorized`; FR-B6 N2 authorize) */
+  authorized?: boolean;
   /** API-side online signal (Connected / Online), minute-level freshness */
   online: boolean;
   lastSeen?: string;
@@ -191,6 +193,7 @@ export function normalizeDevice(raw: any): Device {
     user,
     identity,
     tags,
+    authorized: pick<boolean>(raw, "authorized", "Authorized"),
     online,
     lastSeen: pick<string>(raw, "LastSeen", "lastSeen"),
     advertisesExitNode: pick<boolean>(raw, "AdvertisesExitNode", "advertisesExitNode") ?? false,

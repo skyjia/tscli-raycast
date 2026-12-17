@@ -66,6 +66,7 @@ export default function MyDevices() {
       title={`My Devices (${deviceLabel(self.device)}${self.source === "fuzzy" ? ", auto-matched" : ""})`}
       devices={mine}
       loading={isLoading}
+      reload={() => void revalidate()}
     />
   );
 }

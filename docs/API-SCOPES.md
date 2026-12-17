@@ -147,7 +147,7 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | ~~FR-B8 logs 投递/流配置~~ | ~~`log_streaming`, `logs:network`~~ | **范围外（2026-12-17 Personal 边界裁定）**：log streaming/网络流量日志为付费套餐能力（实测 403 billing-plan 门、scope 界面无条目），N13 移出实施；配置审计日志读（`logs:configuration:read`，Personal 可授）仍在范围内 |
 | HTTPS 证书设置 | `networking_settings` | — |
 
-*无需补授*：**FR-B6 设备写操作**（rename/tags/authorize/expiry/ip/routes 审批/删除）——`devices:core`、`devices:routes`、`dns` 已在当前授权集，可即刻实施。
+*无需补授*：**FR-B6 设备写操作**（rename/tags/authorize/expiry/ip/routes 审批 + 批量清理）——`devices:core`、`devices:routes`、`dns` 已在当前授权集；2026-12-17 已实施（N2 ✅/N3 🟡），写路径全部继承 `assertWritable`。单设备删除不受 tscli 0.12 暴露（非 scope 问题）。
 | 跨 tailnet 发现 | `tailnets:read`（组织级） | ✅ 已授且生效（org 端点 200；返回 displayName/id，无 DNS 名，见 §三） | 无；后续做"组织内多 tailnet 全景"视图时再消费 id |
 
 **结论（2026-12-16 三轮定版）**：**M1 全命令 scope 面已齐**（含 services 与跨 tailnet 发现）；M2 的 N1–N5、N7、N8 权限就绪，仅 M3 类端点按最小授权原则有意未开。当前完整授权集：`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`。
