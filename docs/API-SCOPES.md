@@ -113,7 +113,7 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | M1 `status`/`menubar`/`devices`/`doctor` | devices:core:read + dns:read | ✅ | 无需动作 |
 | M2 policy-view（N8） | `policy_file:read` + 捆绑读 | ✅ 已生效 | M2 实现时注意 HuJSON 文本形态 |
 | M2 设备 posture 属性读写 | `devices:posture_attributes(:read)` | ✅ 读已生效（写待 M2 实测） | 无 |
-| M3 settings/webhooks/oauth-apps/users 等 | 见下方"M3 启动补授清单" | 🟡 批次 A 核实 **8/10 生效**（复核轮含 device_invites）；`logs:network:read`+`log_streaming:read` 经 Personal 订阅边界裁定**范围外**（付费能力，新版 scope 界面无 Network flow logs 条目/实测 403 套餐门）；余 2 项已授但 tscli 通道受限（`logs:configuration:read`=子命令凭据 bug、`networking_settings:read`=无对应命令） | 无阻塞——M3 读视图按剩余 8 项动工 |
+| M3 settings/webhooks/oauth-apps/users 等 | 见下方"M3 启动补授清单" | 🟡 批次 A 核实 **8/10 生效**（复核轮含 device_invites）；`logs:network:read`+`log_streaming:read` 经 Personal 订阅边界裁定**范围外**（付费能力，新版 scope 界面无 Network flow logs 条目/实测 403 套餐门）；`logs:configuration:read` 已授但 tscli 子命令凭据 bug 通道待修；`networking_settings:read` 经 `get settings` 可消费（2026-12-18 更正：非"无对应命令"，settings 命令覆盖网络字段） | 无阻塞——M3 读视图按剩余 8 项动工 |
 
 **M3 启动补授清单（2026-12-17，scope ID 已对照 trust-credentials 官方页核实）**
 
@@ -134,7 +134,7 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | `device_invites:read` | 复核轮 `list invites device --device <nodeId>` | **200**（空表 null；原 `list invites user` 404） | ✅ **生效**。官方 scope 目录中 `device_invites(:read)` 只覆盖 `/device/{id}/device-invites` 与 `/device-invites/{id}`；**`user-invites` 端点全文 0 处、不在任何 OAuth scope 下**——tscli `list invites user` 对 trust credentials 结构性不可用（上游 issue 候选/文档缺口），非授权问题 |
 | `logs:network:read` | `list logs network` | 404 `/logging/network?start&end` | ❌ **未授，且确认为 Personal 之外订阅的能力 → 范围外**（2026-12-17 用户裁定套餐边界）。实测：现行 Admin Console scope 配置界面 Logging 分组仅有 **Log Streaming**（`log_streaming*`）与 **Audit Logs**（`logs:configuration*`，"Read configuration audit logs"），**无 Network flow logs 条目**（对照文档：`logs:network:read` = "read network flow logs"，端点 `GET /logging/network` + `GET /settings` network-logging 部分——命名与 tscli 端点均对齐，属**平台套餐门控**：功能不在订阅内→scope 不进可选清单）。此前一轮"picker 标签 Network flow logs (read-only)"的说法基于另一版对话框截图，以最新 UI 实测为准作废。网络流量日志视图随 N13 一并移出实施范围（REQUIREMENTS §2.2、COMPARISON N13） |
 | `logs:configuration:read` | `list logs config` | tscli 本地报 `Either api-key or both oauth-client-id…`，**HTTP 未发出**（同凭据其余命令全正常；补 `-s 7d` 依旧） | ⚠️ tscli 0.12 缺陷：该子命令凭据校验不读全局配置（上游 issue 候选）。**scope 验证被通道阻塞**，待 tscli 修复或随功能实施时再验 |
-| `networking_settings:read` | — | tscli 0.12 命令面无对应端点 | ⚠️ 无法经适配器验证（ADR-0004 同根缺口：能力等 tscli 补）；勾选保留无妨 |
+| `networking_settings:read` | `get settings` | 200，返回 `httpsEnabled/regionalRoutingOn/routeSelection/aclsExternallyManagedOn` 等网络字段（2026-12-18 实测） | ✅ 可经 `get settings` 消费（**更正**：原"tscli 无对应端点命令"不成立——`get/set settings` 覆盖网络字段，`set settings` 有 `--network-flow-logging/--regional-routing/--route-selection`，只是无独立 `networking-settings` 子命令） |
 | （控制组）`devices:core:read` | `list devices` | 200（6 设备字段全） | ✅ 基线自洽，实验可信 |
 
 *批次 B——写能力（随对应功能实施时才授，最小授权）*：

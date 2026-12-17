@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Fixed — tags/advertisesExitNode 误判更正（2026-12-18，上游源码复核）+ 3 条 issue 草稿
+- **误判更正**：原"tscli 丢弃 tags 和 advertisesExitNode"经上游源码（`pkg/apitype/models.go` Device 结构体，无嵌入）复核拆分——`advertisesExitNode` **确缺字段**（真 tscli 缺陷，Go 反序列化忽略→输出缺失）；`tags` **有定义**（`Tags []string json:"tags,omitempty"`）、适配层 `normalizeDevice` 已映射 `d.tags`，输出无 tags 仅因设备未打 tag（omitempty 省略空值），**非丢弃**（原结论把 omitempty 空值误读为字段丢弃）。**Personal 订阅排除**：均属结构体/命令面/本地代码层事实，与套餐无关（套餐门控会是 HTTP 后 403 billing-plan）。
+- **文档回写**：CLAUDE.md ground truth；COMPARISON #1（🟡 理由改为"未对真实 Mullvad 设备正向验证"——过滤功能性、tags 可用，没验证的不下结论、不升 ✅）/#5（缺口收敛为仅 advertisesExitNode）/N2（tags 表单预填）/§4.2 实测行+触发器行；API-SCOPES `networking_settings:read`（经 `get settings` 可消费 httpsEnabled/regionalRoutingOn 等，更正"无对应命令"）。
+- **产品文案修正**：`DeviceForms.tsx` tags 表单帮助文案删除错误的"tscli cannot read a device's current tags"断言；`Form.TextField` 预填当前 tags（`defaultValue=d.tags.join(", ")`，d.tags 已映射），消除"盲替换"。
+- **issue 草稿**：新增 `docs/upstream-issues.md`，3 条实质 tscli 缺陷（advertisesExitNode 缺字段 / 单设备删除命令 / list logs config 本地凭据 bug），英文可直接 filing、占位符脱敏。复核收敛：撤销 tags 误判、keys `--user` 低危暂缓、user-invites 改向 Tailscale 平台/scope 缺口、networking_settings 缺口不成立。
+- 验证：tsc ✓；ray lint 0 errors（Prettier 经 fix-lint）；ray build ✓。
+
 ### Changed — ① 真机验收收口 + COMPARISON/REQUIREMENTS 陈旧内容清理对齐（2026-12-18）
 - **① 验收通过（用户确认）**：FR-B9 Surge 数据面三态徽标（status/menubar/device-detail/widget）、菜单栏 snapshot-first 即时渲染、及 contacts-view/split-dns/users/webhooks/oauth-apps 新视图经 Raycast 真机验收。COMPARISON N18 交付列由"待 Raycast 验收"定版为"✅ M3（12-18 真机验收通过）"——M3 出口条件之 FR-B9 三态真机验证关闭（M3 写面主体 FR-B5/B7/B8 仍待批次 B，里程碑未整体关闭）。
 - **COMPARISON 陈旧行清理**：① 删 §4.2 `list services` 404"待补授复测"行（已被同节补授后 200 `{vipServices:[]}` 行取代）；② A2 Copy IPv6 去"待数据核实"注记——实测 6 设备 addresses[] 均含 IPv6（fd7a ULA），`normalizeDevice ipv6=ips.find(!isIPv4)` 已接线；③ 汇总统计逐行核准重写：✅ 10→12（补 W2/P8）、🟡 8→7（P8 实为 ✅ 误列）、➕ 新增域 15→16（与枚举 N1–N12+N14/N16/N18/N19 一致）、官方点数 22→28 / ❌ 5→6 修正；④ §二 交付图例补日期标注批次口径。

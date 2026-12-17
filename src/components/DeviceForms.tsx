@@ -35,7 +35,7 @@ export function DeviceTextForm(props: { d: Device; kind: "name" | "tags" | "ip";
       nav: "Tags",
       label: "Tags (comma/space separated)",
       placeholder: "tag:web, tag:prod",
-      help: "**Replaces the entire tag set** — tscli cannot read a device's current tags, so this write is blind. Empty input clears all tags. Tags grant ACL access: wrong tags can lock the device out of routes/services.",
+      help: "**Replaces the entire tag set** (pre-filled with the device's current tags). Empty input clears all tags. Tags grant ACL access: wrong tags can lock the device out of routes/services.",
     },
     ip: {
       nav: "IPv4",
@@ -90,7 +90,12 @@ export function DeviceTextForm(props: { d: Device; kind: "name" | "tags" | "ip";
       }
     >
       <Form.Description text={`**${deviceLabel(d)}** · ${meta.nav}\n\n${meta.help}`} />
-      <Form.TextField id="value" title={meta.label} placeholder={meta.placeholder} />
+      <Form.TextField
+        id="value"
+        title={meta.label}
+        placeholder={meta.placeholder}
+        defaultValue={kind === "tags" ? d.tags.join(", ") : undefined}
+      />
     </Form>
   );
 }
