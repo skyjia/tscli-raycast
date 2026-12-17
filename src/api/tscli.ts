@@ -127,7 +127,7 @@ export async function resolveActiveTailnet(): Promise<string | undefined> {
  * preferences cannot be written from code); the `writeProtection` preference
  * supplies the default when no toggle has been made yet.
  */
-const WRITE_PROTECTION_KEY = "writePr…rride";
+const WRITE_PROTECTION_KEY = "writeProtectionOverride";
 
 export interface WriteProtectionStatus {
   on: boolean;
@@ -471,7 +471,7 @@ export async function setStoredSelfDevice(id: string | null): Promise<void> {
  * while the real API refresh runs in the background. Adapter-owned per
  * ADR-0005; snapshots older than 24h are considered stale and dropped.
  */
-const MENU_SNAPSHOT_KEY = "menuSt…shot";
+const MENU_SNAPSHOT_KEY = "menuSnapshot";
 const MENU_SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60_000;
 
 export async function saveMenuSnapshot(state: unknown): Promise<void> {

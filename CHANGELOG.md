@@ -4,12 +4,17 @@
 
 ## [Unreleased]
 
+### Fixed — LocalStorage 键常量被 U+2026 腐化（2026-12-17，FR-B6 冒烟牵出的潜伏缺陷）
+- **发现**：FR-B6 桩冒烟中 override 直写不生效，字节级审计证实 `src/api/tscli.ts` 两个字面量含省略号字符：`"writePr…rride"`（自 `8b6ba24` WP 提交）、`"menuSt…shot"`（自 `71f567c` 快照提交）——系此前会话中显示层截断文本被当作源码写入；tsc/lint/build 全绿均未拦截（合法 Unicode 字符串）。
+- **影响**：功能自洽（读写同常量）故 WP 开关与菜单快照一直"意外可用"，但实际键名与 CLAUDE.md/API-SCOPES 文档不符。全 src 审计：其余 `…` 均为正当 UI 文案（"Rename…" 等），仅这两处为缺陷。
+- **修复**：恢复为文档口径 `writeProtectionOverride` / `menuSnapshot`。副作用可忽略：旧腐化键下的 override 值作废一次（回到偏好默认=保护 ON，安全方向）、菜单快照重录一次。
+
 ### Added — FR-B6 设备写操作（2026-12-17，M3，N2 ✅ / N3 🟡，零补授）
 - **适配层**（`src/api/tscli.ts`，9 个新函数）：`setDeviceName/setDeviceTags/setDeviceAuthorized/expireDeviceKeyNow/setDeviceKeyExpiryDisabled/setDeviceIPv4/enableDeviceRoutes/disableAllDeviceRoutes` 全部经 `runDeviceWrite`——**先 `assertWritable`（FR-C5 继承）再 spawn**，成功即 `invalidateCache()`；写命令回执为人读文本（无稳定 JSON），统一走 `runText` 避免解析假失败。批量清理 `previewDeviceCleanup`（tscli 原生 dry-run，只读不拦）/`applyDeviceCleanup`（`--confirm` + 写门）。
 - **关键 argv 语义**（0.12 帮助核实）：pflag 布尔必须 `--approve=true` 形态；`set device tags` 为**全量替换**（且 tags 读被 tscli 丢弃→表单标注盲替换）；routes 撤销仅整设备全量（无单条）；`delete devices` 不带 `--confirm` 即干跑。
 - **UI**：`DeviceListView` 每行新增 "Manage (FR-B6 · write)" 动作组（4 个表单 Push + 5 个 `confirmAlert` 开关动作），devices/my-devices/exit-nodes 三视图共享；顶部 Write Protection 锁条（ON 时可见，一键直达开关命令）；新组件 `src/components/DeviceForms.tsx`（DeviceTextForm name/tags/ip + RoutesEnableForm，复用 keys/dns 的 SubmitForm→toast→popToRoot→reload 模式）；`Device` 类型补 `authorized` 映射（API 有、此前未映射）。
 - **新命令 `device-cleanup`**（N3 批量清理）：过滤表单（窗口/ephemeral/include/exclude）→ tscli dry-run **原文逐行预览**（不解析，形状无关）→ 输入 `DELETE` 强确认表单 → `--confirm` 执行。三重门=干跑/typed/写保护。单设备删除 ❌：tscli 0.12 的 `delete device` 仅是 invite/posture/routes 子组，无删除设备本体命令（API 存在该端点；不绕行，记上游 issue 候选）。
-- **验证**：tsc/lint(0)/build 全绿；节点桩冒烟矩阵（假 nodeId，零真实资源触碰，2026-12-17 手动闭环）**全绿**：`wp-default` on/preference ✓；WP ON → `write-blocked` ✓；override off ✓ 后五条写函数（rename/authorize `--approve=true`/routes 双 `--route`/key-expiry/disable-all-routes）fake-device 全部 `not-found`——证明 argv 合法且进程真实 spawn；`previewDeviceCleanup` 干跑不受 WP 拦截 ✓（本 tailnet 8760h 窗口 0 候选、6 设备 skipped，预览原样透传）；WP re-on 后 `applyDeviceCleanup` `write-blocked` ✓；reset 回 preference ✓。踩坑记录：LocalStorage 键名是 `write-protection-override`（非驼峰），冒烟首版直写驼峰 key 导致 override 无效——桩脚本应始终经 `setWriteProtectionOverride()` API。
+- **验证**：tsc/lint(0)/build 全绿；节点桩冒烟矩阵（假 nodeId，零真实资源触碰，2026-12-17 手动闭环）**全绿**：`wp-default` on/preference ✓；WP ON → `write-blocked` ✓；override off ✓ 后五条写函数（rename/authorize `--approve=true`/routes 双 `--route`/key-expiry/disable-all-routes）fake-device 全部 `not-found`——证明 argv 合法且进程真实 spawn；`previewDeviceCleanup` 干跑不受 WP 拦截 ✓（本 tailnet 8760h 窗口 0 候选、6 设备 skipped，预览原样透传）；WP re-on 后 `applyDeviceCleanup` `write-blocked` ✓；reset 回 preference ✓。踩坑记录：冒烟首版桩脚本直写 `__STORE__` 键失败——实为下述**源码腐化**所致（键字面量含 U+2026），桩脚本应始终经 `setWriteProtectionOverride()` API。
 - **文档义务**：COMPARISON N2→✅/N3→🟡（含实现注记与强确认口径修订）；REQUIREMENTS FR-B6 改写；API-SCOPES FR-B6 行更新（零补授确认）。
 
 ### Docs — M3 能力边界裁定：仅支持 Personal 订阅（2026-12-17，用户裁定）
