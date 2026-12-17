@@ -68,7 +68,7 @@ Essentials:
 - **Write Protection (FR-C5, fail-closed):** every adapter write must `await assertWritable()` before spawning; default ON. Destructive operations additionally use `confirmAlert`.
 - **Privacy:** never commit real identifiers (tailnet DNS name, account emails, device lists, tokens from live probes) — docs use placeholders. Never log credentials (`tscli --debug` dumps the Authorization header in plaintext).
 - **Verification (no test framework):** `npx tsc --noEmit` + `npm run build` + `npm run lint`, plus read-only real-tailnet probes (`tscli … -o json`) and an esbuild-stub adapter smoke test (recipe in CLAUDE.md). Any PR that adds/removes/changes a command or its semantics updates COMPARISON.md in the same PR ([ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)). GitHub Actions enforces this on every PR: `ci.yml` runs the typecheck/build/lint gate, and `pr-conventions.yml` checks the COMPARISON sync, committed secrets, and English-only docs/code.
-- **Task runbooks:** tool-agnostic plain-Markdown procedures in [`skills/`](skills/README.md) (verify-adapter, cut-release, tscli-upgrade), usable by any AI tool or human. [`AGENTS.md`](AGENTS.md) is the cross-tool entry point.
+- **Task runbooks:** tool-agnostic plain-Markdown procedures in [`runbooks/`](runbooks/README.md) (verify-adapter, cut-release, tscli-upgrade), usable by any AI tool or human. [`AGENTS.md`](AGENTS.md) is the cross-tool entry point.
 
 ## Documentation map
 
@@ -84,7 +84,7 @@ English is the default and normative documentation language. `README.zh-CN.md` i
 | [docs/upstream-issues.md](docs/upstream-issues.md) | drafted tscli upstream issue reports (verified gaps) |
 | [CHANGELOG.md](CHANGELOG.md) | release history |
 | [RELEASE.md](RELEASE.md) | SemVer versioning & release process (baseline `v1.0.0`) |
-| [skills/](skills/README.md) | tool-agnostic task runbooks: verify-adapter, cut-release, tscli-upgrade |
+| [runbooks/](runbooks/README.md) | tool-agnostic task runbooks: verify-adapter, cut-release, tscli-upgrade |
 | [AGENTS.md](AGENTS.md) | cross-tool AI entry point (points to CLAUDE.md + runbooks) |
 
 ## Baseline

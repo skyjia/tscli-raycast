@@ -1,6 +1,8 @@
-# Project runbooks (skills)
+# Project runbooks
 
-Tool-agnostic, plain-Markdown procedures for developing and maintaining this project. Readable by **any AI coding tool** (Claude Code, Cursor, Copilot, Windsurf, …) and by humans — no tool-specific format, frontmatter, or invocation required.
+Tool-agnostic, plain-Markdown procedures (the project's portable "skills") for developing and maintaining this project. Readable by **any AI coding tool** (Claude Code, Cursor, Copilot, Windsurf, …) and by humans — no tool-specific format, frontmatter, or invocation required.
+
+> Directory note: these live in `runbooks/`, **not** `skills/` — `skills/<name>/SKILL.md` is a reserved Raycast AI-skill layout that `ray build` validates, so a plain `skills/` directory breaks the build.
 
 ## How to use
 

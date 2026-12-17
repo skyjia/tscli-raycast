@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
 ### Added
-- **Tool-agnostic task runbooks** (`skills/`): `verify-adapter`, `cut-release`, `tscli-upgrade` — plain Markdown usable by any AI coding tool or human (no tool-specific format), each pointing to the authoritative docs for facts. `AGENTS.md` added as a cross-tool entry point; CLAUDE.md and README reference the runbooks; the CI doc-language guard now also covers `skills/` and `AGENTS.md`.
+- **Tool-agnostic task runbooks** (`runbooks/`): `verify-adapter`, `cut-release`, `tscli-upgrade` — plain Markdown usable by any AI coding tool or human (no tool-specific format), each pointing to the authoritative docs for facts. `AGENTS.md` added as a cross-tool entry point; CLAUDE.md and README reference the runbooks; the CI doc-language guard now also covers `runbooks/` and `AGENTS.md`. (Directory is `runbooks/`, not `skills/` — the latter is a reserved Raycast AI-skill layout that `ray build` validates.)
 
 ## [1.0.0] — 2026-12-18
 

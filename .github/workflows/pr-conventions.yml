@@ -73,7 +73,7 @@ jobs:
           # English is default and normative (CLAUDE.md "Documentation & comment
           # principles"). README.md / README.zh-CN.md are excluded (bilingual nav
           # + the end-user Chinese translation).
-          if grep -rlP '[\x{4e00}-\x{9fff}]' docs CLAUDE.md CHANGELOG.md RELEASE.md AGENTS.md skills src 2>/dev/null ; then
+          if grep -rlP '[\x{4e00}-\x{9fff}]' docs CLAUDE.md CHANGELOG.md RELEASE.md AGENTS.md runbooks src 2>/dev/null ; then
             echo "::error::CJK characters found in English-only docs/code. AI-facing docs and code comments must be English; keep Chinese only in README.zh-CN.md."
             exit 1
           fi

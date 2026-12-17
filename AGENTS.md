@@ -9,10 +9,10 @@ Guidance for AI coding agents of **any tool** (Claude Code, Cursor, Copilot, Win
 - **Privacy:** never commit real identifiers (tailnet DNS name, account emails, device lists, IPs, keys/tokens); never log credentials. Docs use placeholders.
 - **Docs/comments are English** (`README.zh-CN.md` is the only Chinese user-facing doc). Any PR that changes a command or its semantics updates `docs/COMPARISON.md` in the same PR (ADR-0006).
 
-## Task runbooks (skills)
+## Task runbooks
 
-Plain-Markdown, tool-agnostic procedures in [skills/](skills/README.md): **verify-adapter**, **cut-release**, **tscli-upgrade**. Read the one whose "When to use" matches your task.
+Plain-Markdown, tool-agnostic procedures in [runbooks/](runbooks/README.md): **verify-adapter**, **cut-release**, **tscli-upgrade**. Read the one whose "When to use" matches your task.
 
 ## Verify
 
-`npx tsc --noEmit` + `npm run build` + `npm run lint` (0 errors). No test framework; adapter smoke test per [skills/verify-adapter.md](skills/verify-adapter.md). Versioning per [RELEASE.md](RELEASE.md) (SemVer, baseline `v1.0.0`).
+`npx tsc --noEmit` + `npm run build` + `npm run lint` (0 errors). No test framework; adapter smoke test per [runbooks/verify-adapter.md](runbooks/verify-adapter.md). Versioning per [RELEASE.md](RELEASE.md) (SemVer, baseline `v1.0.0`).
