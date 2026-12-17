@@ -98,7 +98,7 @@
 | N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 不排期 | 风险 > 收益；留在 Admin Console |
 | N16 | profiles 管理 | 并入 `switch-tailnet` 列表（auth-type 标注） | `tscli config profiles list` / `config show` | ✅ M2 | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
 | N17 | tscli agent/completion 子树 | — | — | 不适用 | 不适用 | 与 Raycast 场景无关 |
-| N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | 🔁 M3（ADR-0007 Proposed） | P2 | 可选增强：无 Surge/未启外部控制→显式降级；语义严格限"本机↔peer"视角 |
+| N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | 🔁 M3（ADR-0007 Proposed） | P2 | **显式 opt-in**（偏好 `surgeDataplaneEnabled`，默认关闭；未勾选=零探测零 UI）；勾选后无 Surge/未启外部控制→空态+指引；语义严格限"本机↔peer"视角 |
 
 ## 三、汇总统计
 

@@ -21,23 +21,27 @@ ADR-0004 曾把"驱动 Surge 的界面/接口"列为弃案，理由是耦合另�
 1. **通道边界修订**（对 ADR-0003）：
    - Tailscale **SaaS API 的数据与操作仍只经 tscli**——这条不变；
    - 新增一条**正交的、只读的"本地数据面状态通道"**：spawn 本地 `surge-cli`（argv 数组、无 shell 拼接，纪律同 ADR-0003），命令面**永久限定为 `proxy-runtime-status Tailnet --raw`** 这一只读查询；**禁止**调用 surge-cli 任何写/控制子命令、禁止触碰 Surge 配置接口。
-   - 实现归适配层独占：新模块 `src/api/surge.ts`（与 `tscli.ts` 并列，commands 仍只 import `src/api/*`），复用 TTL 缓存（`refreshInterval` 偏好同源）与错误分类模式；新增错误形态：`surge-cli-missing`（二进制不可发现：偏好 `surgeCliPath` → `which` → 常见安装路径）、`api-denied`（Surge 未启用外部控制）、`parse`。
+   - 实现归适配层独占：新模块 `src/api/surge.ts`（与 `tscli.ts` 并列，commands 仍只 import `src/api/*`），复用 TTL 缓存（`refreshInterval` 偏好同源）与错误分类模式；**任何 spawn 前必须先过 `surgeDataplaneEnabled` 开关（决策 3）**；新增错误形态：`surge-cli-missing`（二进制不可发现：偏好 `surgeCliPath` → `which` → 常见安装路径）、`api-denied`（Surge 未启用外部控制）、`parse`。
 2. **能力范围（严格限定"本机 ↔ peer"视角）**：
    - 填补 ADR-0004 ❌ 清单中的两项：**"本机是否已连接"实时态**（`state=ready` 为真本地信号，取代 API LastSeen 弱替代）与 **Netcheck 的只读观测**（`netcheck`/`homeDERP` 为 Surge 周期探测的结果，不主动触发）；
    - 新增能力（N18 ➕）：**逐 peer 的 P2P/中继路径徽标**（direct/relay/directAddress/region/latency）——对标官方 `tailscale status` 的 peer 路径展示；
    - **不填补**的仍为 ❌：Connect/Disconnect/Toggle、Toggle-DNS、exit-node 的**启用动作**（只读观测 `exitNode.status` 不构成启用能力）；`peerRelay`（本机为其他设备做中继的配置）不进 v1 范围。
    - 语义红线：UI 一律标注来源"**本地 (Surge)**"；不得由"本机↔A 直连、本机↔B 直连"外推"A↔B 直连"；offline peer 的 `directAddress`/`derpRegion` 是上次会话残留，展示时按 `online/handshakeCompleted` 门控。
-3. **可选性与降级（NFR-3 一致性）**：本通道是**增强而非依赖**——探测失败（无 Surge / CLI 不在 PATH / 外部控制未启用 / tailnet 模块未开）时，所有既有命令行为不变；数据面徽标区域显示明确空态与启用指引（含 Surge 版本要求），doctor 增一项"Surge 本地通道"检测（同 A6 诊断面）。`surgeCliPath` 进全局偏好。
+3. **显式 opt-in 功能项（用户裁定，2026-12-17）**：整块能力挂在新增全局偏好 **`surgeDataplaneEnabled`（checkbox，默认 false）**之下，对用户是一个可选功能项，三态语义：
+   - **未勾选**：适配层对 surge-cli **零探测、零 spawn**；所有数据面 UI（本机实时态、P2P/relay 徽标、netcheck 观测）不渲染；doctor 对应项显示"未启用（可在偏好中开启）"。即——不勾选 = 功能不存在。
+   - **已勾选、检测失败**（无 Surge / CLI 不在 PATH / 外部控制未启用 / tailnet 模块未开）：既有命令行为仍不变；数据面 UI 区块显示明确空态 + 启用指引（含 Surge 版本要求与外部控制开关位置）。
+   - **已勾选、检测成功**：N18 能力完整启用。
+   `surgeCliPath`（可选，覆盖自动发现）与上述探测链进全局偏好；doctor 增"Surge 本地通道"检测项（同 A6 诊断面）。
 4. **隐私纪律**：`--raw` 输出含真实 FQDN、node ID（`n…CNTRL`）、内/外网端点与流量计数——**原始样例永不入仓库**；文档/COMPARISON §四 只登记脱敏字段形状；UI 仅本机展示，Copy 类动作默认不复制整机 peers 全量（防截图外泄时信息过载，逐字段复制即可）。
 5. **基线跟踪（对 ADR-0006）**：`Surge Mac + surge-cli` 记为**条件性第三基线**——仅在通道存在时跟踪；已验证基线 6.13.0（2026-12-17）。`proxy-runtime-status Tailnet` 字段增删/改名按 §四触发器流程实测后回填适配层，不做静默兼容猜测。
-6. **UI 落点（M3 实施，不在本 ADR 内动代码）**：
+6. **UI 落点（M3 实施，不在本 ADR 内动代码）**——以下全部受决策 3 的 opt-in 开关门控：
    - `status`/`menubar`：本机实时连接态（本地源优先，API 源并注，NFR-3 双语义标签）；
    - `my-devices`/`device-detail`/`devices`：对**在线** peer 显示 P2P/relay + region + 延迟徽标；
    - 新增命令不批——避免 manifest 膨胀，全部并入既有视图与 doctor。
 
 ## 后果
 
-- 正面：目标环境下最大的一块体验缺口（本机实时态、P2P/中继可见性）以零凭据成本补上；通道只读且命令面钉死，耦合风险被压缩到一个 JSON 解析点；对无 Surge 用户零扰动。
+- 正面：目标环境下最大的一块体验缺口（本机实时态、P2P/中继可见性）以零凭据成本补上；通道只读且命令面钉死，耦合风险被压缩到一个 JSON 解析点；默认关闭的 opt-in 保证对不使用者零扰动（无勾选 = 无探测 = 无 UI 痕迹）。
 - 负面：第三个外部依赖、私有接口无稳定性承诺（字段漂移由基线流程吸收）；"本机视角"与"tailnet 视角"并存后 UI 文案复杂度上升（以强制来源标签对冲）；能力仅 macOS 子集可用（项目本就 platform: macOS）。
 - 文档义务（实施 PR 内完成）：COMPARISON 增 **N18**（➕ Surge 本地数据面状态，随里程碑定级）、§四.2 回填脱敏字段形状、#7/#14 备注补"本地实时态来源"、ADR-0004 的 ❌ 表加"由 ADR-0007 部分补全"指针；REQUIREMENTS 增补对应 FR。
 

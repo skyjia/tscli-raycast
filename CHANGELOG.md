@@ -6,7 +6,7 @@
 
 ### Docs — ADR-0007 起草：Surge 本地数据面状态通道（2026-12-17，Proposed）
 - 触发：`surge-cli proxy-runtime-status Tailnet --raw` 实测（Surge Mac 6.13.0）暴露完整"本机↔peer"数据面状态——`connectionType(direct/relay)`/`directAddress`/`derpRegion`/`latencyMs`、本机 `state/derpOnly/homeDERP/netcheck/exitNode`。SaaS API 与 tscli 结构上不可能提供 pairwise 路径信息，ADR-0004"待 tscli 补能力"的触发器等不来。
-- 决策要点：通道**只读且命令面钉死**（仅此一条 surge-cli 查询，禁写禁配置）；`src/api/surge.ts` 归适配层、复用 TTL/错误模型；填补 ADR-0004 的"本机实时态"与"netcheck 观测"两项 ❌，**不**触碰 Connect/Disconnect/exit-node 启用；可选增强+显式降级（无 Surge 环境零扰动）；原始输出含真实标识永不入档；条件性第三基线并入 ADR-0006 机制；UI 落点 M3（status/menubar/device-detail 徽标，不加新命令）。
+- 决策要点：整块能力为**显式 opt-in 功能项**（偏好 `surgeDataplaneEnabled` 默认 false——未勾选零探测零 UI，勾选后缺 Surge 才走降级；用户裁定口径）；通道**只读且命令面钉死**（仅此一条 surge-cli 查询，禁写禁配置）；`src/api/surge.ts` 归适配层、复用 TTL/错误模型；填补 ADR-0004 的"本机实时态"与"netcheck 观测"两项 ❌，**不**触碰 Connect/Disconnect/exit-node 启用；原始输出含真实标识永不入档；条件性第三基线并入 ADR-0006 机制；UI 落点 M3（status/menubar/device-detail 徽标，不加新命令）。
 - 联动：COMPARISON 增 N18 行（🔁 M3）+ §四.2 脱敏字段形状回填 + ➕ 计数 14→15；ADR-0003/0004 状态行加指针（不改历史正文）。
 - 待办：用户验收后 0007 Proposed→Accepted；实施 PR 内补 REQUIREMENTS FR 与 #7/#14 备注。
 
