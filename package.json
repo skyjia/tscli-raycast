@@ -269,6 +269,13 @@
       "mode": "view"
     },
     {
+      "name": "report-issue",
+      "title": "Report Issue / Feedback",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Collect a privacy-safe diagnostic context to copy into a GitHub issue or PR, and open the bug/feature templates (nothing is sent automatically)",
+      "mode": "view"
+    },
+    {
       "name": "menubar",
       "title": "Menu Bar Tailscale (tscli)",
       "subtitle": "Tailscale (tscli)",

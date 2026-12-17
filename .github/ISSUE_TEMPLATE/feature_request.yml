@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest a new capability or improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please check the project's boundaries first so we can triage quickly:
+        - **Single channel:** everything goes through the local `tscli` CLI (Tailscale SaaS API). Capabilities tscli does not expose are tracked as gaps in the [feature matrix](https://github.com/skyjia/tscli-raycast/blob/main/docs/COMPARISON.md), not worked around.
+        - **Personal-subscription scope:** paid-plan-only features (network flow logs, log streaming) are permanently out of scope.
+        - **Local-daemon actions** (Connect/Disconnect/Toggle/Toggle-DNS/Netcheck, exit-node activation) are unreachable via the API and intentionally absent (ADR-0004).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What are you trying to do that the extension does not support today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What would you like to happen? Mention the tscli command/API endpoint if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Does this fit the project scope?
+      description: See the boundaries above and docs/REQUIREMENTS.md non-goals.
+      options:
+        - Yes — within tscli capability + Personal subscription
+        - Needs a new tscli capability (upstream gap)
+        - Not sure / please triage
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, links, examples. Redact any real identifiers (tailnet name, emails, device names, IPs, keys/tokens).
+    validations:
+      required: false

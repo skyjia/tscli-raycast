@@ -1,0 +1,93 @@
+name: Bug report
+description: Something in the extension does not work as expected.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! This extension talks to the Tailscale SaaS API through the local `tscli` CLI.
+
+        **Before pasting anything:** the **Report Issue / Feedback** command in Raycast builds a *privacy-safe* diagnostic context you can copy here. Never paste real identifiers (your tailnet DNS name, account emails, device names, IP addresses, API keys/tokens). Redact them first — see the [privacy rule](https://github.com/skyjia/tscli-raycast/blob/main/CLAUDE.md#privacy-rule).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, including which command/view was involved.
+      placeholder: e.g. "Keys → Create form shows a failure toast and stays open."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open command '...'
+        2. Click '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - devices / my-devices / exit-nodes
+        - device-detail / subnet-routes
+        - dns
+        - keys
+        - policy-view
+        - tailnet-info / contacts-view
+        - users / webhooks / oauth-apps
+        - device writes / device-cleanup
+        - status / menubar / widgets
+        - Surge data-plane
+        - doctor / switch-tailnet
+        - write-protection
+        - other / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic context (privacy-safe)
+      description: |
+        Run the **Report Issue / Feedback** command in Raycast and paste its "Copy diagnostic context" output here. It contains versions, OS, Write Protection / Surge state, and the error kind — with identifiers redacted.
+      render: text
+      placeholder: paste the copied diagnostic context here
+    validations:
+      required: false
+  - type: input
+    id: tscli-version
+    attributes:
+      label: tscli version
+      description: Output of `tscli version` (the diagnostic context also includes it).
+      placeholder: "0.12.0"
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Additional logs / error text (redact before sharing)
+      description: |
+        Optional. The error view's "Copy Error" and doctor's "Copy All Diagnostics" give raw local detail that MAY contain real identifiers (tailnet name, device IDs, IPs, emails). Redact manually before pasting. Never include API keys or tokens.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I removed/redacted all real identifiers (tailnet name, emails, device names, IPs, keys/tokens) from everything above.
+          required: true
+        - label: I understand local-daemon actions (Connect/Disconnect/Toggle/Toggle-DNS/Netcheck, exit-node activation) are intentionally out of scope (ADR-0004), not bugs.
+          required: false

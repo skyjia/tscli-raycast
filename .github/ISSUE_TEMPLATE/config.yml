@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup & usage help
+    url: https://github.com/skyjia/tscli-raycast/blob/main/README.md
+    about: Prerequisites, tscli configuration, and the documentation map. Read this before filing a setup question.
+  - name: Required API scopes / permission errors
+    url: https://github.com/skyjia/tscli-raycast/blob/main/docs/API-SCOPES.md
+    about: A 404 usually means a missing OAuth scope (not a bug). Check the per-feature scope table and diagnosis rules.
+  - name: Feature matrix / known gaps
+    url: https://github.com/skyjia/tscli-raycast/blob/main/docs/COMPARISON.md
+    about: See what is implemented, partial, or intentionally out of scope before requesting a feature.
+  - name: tscli upstream issues
+    url: https://github.com/jaxxstorm/tscli/issues
+    about: Bugs in the tscli CLI itself (not this extension) belong upstream. Drafts we verified are in docs/upstream-issues.md.

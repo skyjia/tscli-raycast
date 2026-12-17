@@ -4,6 +4,9 @@
 
 [English](README.md) · **简体中文**
 
+[![CI](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml)
+[![PR conventions](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml)
+
 *本 README 同时面向最终用户与贡献者（人类或 AI）。用户：从"项目背景"与"使用前提"读起。贡献者：请读 [CLAUDE.md](CLAUDE.md)（英文规范版）与下方"开发者与 AI"。*
 
 仓库：<https://github.com/skyjia/tscli-raycast>。文档中出现的 `<your-tailnet>.ts.net` / `<user-relay-email>` 为刻意脱敏的占位符，真实值仅存在于本机 `~/.tscli.yaml`，不入仓库。
@@ -64,7 +67,7 @@ npx tsc --noEmit   # 类型检查
 - **单一数据通道（[ADR-0003](docs/adr/0003-tscli-only-data-channel.md)，硬规则）：** 一切 Tailscale 读写经 `src/api/tscli.ts`（argv 数组 spawn `tscli … -o json`、TTL 缓存 + 在途去重、统一 `TscliError` 模型）。禁止直连 Tailscale HTTP API——能力缺口在 [COMPARISON.md](docs/COMPARISON.md) 记 ❌，不绕行。Surge 数据面（`src/api/surge.ts`）是唯一另一处 spawn：只读、opt-in、命令面钉死（[ADR-0007](docs/adr/0007-surge-local-dataplane-channel.md)）。
 - **Write Protection（FR-C5，fail-closed）：** 每个适配层写函数 spawn 前必须 `await assertWritable()`；默认开启。破坏性操作另走 `confirmAlert`。
 - **隐私：** 禁止提交真实标识（tailnet DNS 名、账号邮箱、设备列表、探针 token）——文档用占位符。禁止记录凭据（`tscli --debug` 会明文 dump Authorization 头）。
-- **验证（无测试框架）：** `npx tsc --noEmit` + `npm run build` + `npm run lint`，外加只读真机探针（`tscli … -o json`）与 esbuild-stub 适配层冒烟（配方见 CLAUDE.md）。任何增删/改动命令或其语义的 PR 须同 PR 更新 COMPARISON.md（[ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)）。
+- **验证（无测试框架）：** `npx tsc --noEmit` + `npm run build` + `npm run lint`，外加只读真机探针（`tscli … -o json`）与 esbuild-stub 适配层冒烟（配方见 CLAUDE.md）。任何增删/改动命令或其语义的 PR 须同 PR 更新 COMPARISON.md（[ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)）。GitHub Actions 在每个 PR 上强制执行：`ci.yml` 跑类型检查/构建/lint 门禁，`pr-conventions.yml` 检查 COMPARISON 同步、提交密钥、英文文档/代码。
 
 ## 文档地图
 
@@ -79,6 +82,7 @@ npx tsc --noEmit   # 类型检查
 | [docs/adr/](docs/adr/) | 架构决策记录（7 条），索引见 [ADR README](docs/adr/README.md) |
 | [docs/upstream-issues.md](docs/upstream-issues.md) | tscli 上游 issue 草稿（已核实的缺口） |
 | [CHANGELOG.md](CHANGELOG.md) | 发布历史 |
+| [RELEASE.md](RELEASE.md) | SemVer 版本管理与发布流程（基线 `v1.0.0`） |
 
 ## 基线
 
@@ -108,6 +112,12 @@ tscli-raycast/
     ├── lib/                  # 格式化、路径、助手
     └── types.ts              # 域模型（防御性 normalize）
 ```
+
+## 反馈与贡献
+
+- **报 bug / 提功能：** 在 Raycast 运行 **Report Issue / Feedback** 命令。它生成一份*脱敏*的诊断上下文（扩展/tscli/Raycast/OS 版本、Write Protection 与 Surge 状态、错误 kind + 净化命令），可直接复制粘贴到 GitHub issue。**不会自动上报**，且不含真实标识（tailnet 名、设备 ID/名、IP、邮箱、密钥/token）。每个错误视图也有 "Report Issue / Feedback" 动作，替你捕获出错处的上下文。
+- **原始日志：** 错误视图的 "Copy Error" 与 doctor 的 "Copy All Diagnostics" 提供完整本机细节，*可能*含真实标识——贴到公开 issue 前请手动脱敏。切勿分享 API key 或 token。
+- **GitHub 模板：** bug/功能 issue 表单与 PR 模板引导贡献；PR 清单与项目规则一致（同 PR 更新 COMPARISON.md、新决策写 ADR、写操作 `assertWritable` + `confirmAlert`、单一 tscli 通道、英文文档、不含真实标识）。
 
 ## 许可证
 

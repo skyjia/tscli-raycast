@@ -4,6 +4,9 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+[![CI](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml)
+[![PR conventions](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml)
+
 *This README serves both end users and contributors (human or AI). Users: start with "Why this exists" and "Prerequisites". Contributors: read [CLAUDE.md](CLAUDE.md) and "For developers and AI agents" below.*
 
 Repository: <https://github.com/skyjia/tscli-raycast>. Identifiers like `<your-tailnet>.ts.net` / `<user-relay-email>` in the docs are deliberate placeholders; real values live only in your local `~/.tscli.yaml` and never enter the repo.
@@ -64,7 +67,7 @@ Essentials:
 - **Single data channel ([ADR-0003](docs/adr/0003-tscli-only-data-channel.md), hard rule):** every Tailscale read/write goes through `src/api/tscli.ts` (argv-array spawn of `tscli … -o json`, TTL cache + in-flight dedup, a unified `TscliError` model). Never call the Tailscale HTTP API directly — capability gaps are recorded in [COMPARISON.md](docs/COMPARISON.md) as ❌, not worked around. The Surge data-plane (`src/api/surge.ts`) is the only other spawn: read-only, opt-in, command-pinned ([ADR-0007](docs/adr/0007-surge-local-dataplane-channel.md)).
 - **Write Protection (FR-C5, fail-closed):** every adapter write must `await assertWritable()` before spawning; default ON. Destructive operations additionally use `confirmAlert`.
 - **Privacy:** never commit real identifiers (tailnet DNS name, account emails, device lists, tokens from live probes) — docs use placeholders. Never log credentials (`tscli --debug` dumps the Authorization header in plaintext).
-- **Verification (no test framework):** `npx tsc --noEmit` + `npm run build` + `npm run lint`, plus read-only real-tailnet probes (`tscli … -o json`) and an esbuild-stub adapter smoke test (recipe in CLAUDE.md). Any PR that adds/removes/changes a command or its semantics updates COMPARISON.md in the same PR ([ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)).
+- **Verification (no test framework):** `npx tsc --noEmit` + `npm run build` + `npm run lint`, plus read-only real-tailnet probes (`tscli … -o json`) and an esbuild-stub adapter smoke test (recipe in CLAUDE.md). Any PR that adds/removes/changes a command or its semantics updates COMPARISON.md in the same PR ([ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)). GitHub Actions enforces this on every PR: `ci.yml` runs the typecheck/build/lint gate, and `pr-conventions.yml` checks the COMPARISON sync, committed secrets, and English-only docs/code.
 
 ## Documentation map
 
@@ -79,6 +82,7 @@ English is the default and normative documentation language. `README.zh-CN.md` i
 | [docs/adr/](docs/adr/) | architecture decision records (7), index in the [ADR README](docs/adr/README.md) |
 | [docs/upstream-issues.md](docs/upstream-issues.md) | drafted tscli upstream issue reports (verified gaps) |
 | [CHANGELOG.md](CHANGELOG.md) | release history |
+| [RELEASE.md](RELEASE.md) | SemVer versioning & release process (baseline `v1.0.0`) |
 
 ## Baseline
 
@@ -108,6 +112,12 @@ tscli-raycast/
     ├── lib/                  # formatting, paths, helpers
     └── types.ts              # domain models (defensive normalize)
 ```
+
+## Feedback & contributing
+
+- **Report a bug / request a feature:** run the **Report Issue / Feedback** command in Raycast. It builds a *privacy-safe* diagnostic context (extension/tscli/Raycast/OS versions, Write Protection & Surge state, error kind + sanitized command) that you can copy straight into a GitHub issue. **Nothing is sent automatically**, and real identifiers (tailnet name, device IDs/names, IPs, emails, keys/tokens) are excluded. Every error view also has a "Report Issue / Feedback" action that captures the error context for you.
+- **Raw logs:** the error view's "Copy Error" and doctor's "Copy All Diagnostics" give full local detail that *may* contain real identifiers — redact manually before pasting into a public issue. Never share API keys or tokens.
+- **GitHub templates:** bug/feature issue forms and a PR template guide contributions; the PR checklist mirrors the project rules (update COMPARISON.md in the same PR, ADR for new decisions, `assertWritable` + `confirmAlert` for writes, single tscli channel, English docs, no real identifiers).
 
 ## License
 

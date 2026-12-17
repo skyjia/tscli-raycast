@@ -1,0 +1,80 @@
+name: PR conventions
+
+# Project-specific PR guards that encode the binding rules in CLAUDE.md / ADRs.
+# These check things generic CI cannot: the living feature matrix obligation,
+# the privacy rule, and the English-only documentation policy.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-conventions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comparison-sync:
+    name: Feature matrix updated with command changes (ADR-0006)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require COMPARISON.md when commands/manifest change
+        run: |
+          set -euo pipefail
+          base="origin/${{ github.base_ref }}"
+          changed="$(git diff --name-only "$base"...HEAD)"
+          echo "Changed files:"; echo "$changed"
+          # Command entries: src/<name>.tsx (top level) and src/widgets/<name>.tsx;
+          # the manifest (commands/widgets/preferences) is package.json.
+          cmd_changed="$(echo "$changed" | grep -E '^src/[^/]+\.tsx$|^src/widgets/[^/]+\.tsx$|^package\.json$' || true)"
+          if [ -z "$cmd_changed" ]; then
+            echo "No command/manifest changes — matrix sync not required."
+            exit 0
+          fi
+          if echo "$changed" | grep -qx 'docs/COMPARISON.md'; then
+            echo "COMPARISON.md updated alongside command changes — OK."
+            exit 0
+          fi
+          echo "::error::Command/manifest changed but docs/COMPARISON.md was not updated in this PR (ADR-0006 / NFR-7). Update the feature matrix in the same PR."
+          echo "Command/manifest changes detected:"; echo "$cmd_changed"
+          exit 1
+
+  privacy-guard:
+    name: No committed secrets (FR-C4 / privacy rule)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan tracked files for keys / tokens / private keys
+        run: |
+          set -euo pipefail
+          # Tailscale API keys (tskey-api-/client-/auth-), bearer tokens, private keys.
+          if git grep -nE 'tskey-[a-z]+-[A-Za-z0-9]|Bearer [A-Za-z0-9._-]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' -- . ; then
+            echo "::error::Potential secret detected (API key / bearer token / private key). Never commit credentials — remove it and rotate the key. Real identifiers (tailnet name, emails, device lists) must also stay out of the repo; use placeholders."
+            exit 1
+          fi
+          echo "No secret patterns found."
+
+  doc-language:
+    name: AI-facing docs & code comments are English
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: CJK scan in normative docs / code
+        run: |
+          set -euo pipefail
+          # English is default and normative (CLAUDE.md "Documentation & comment
+          # principles"). README.md / README.zh-CN.md are excluded (bilingual nav
+          # + the end-user Chinese translation).
+          if grep -rlP '[\x{4e00}-\x{9fff}]' docs CLAUDE.md CHANGELOG.md RELEASE.md src 2>/dev/null ; then
+            echo "::error::CJK characters found in English-only docs/code. AI-facing docs and code comments must be English; keep Chinese only in README.zh-CN.md."
+            exit 1
+          fi
+          echo "Docs/code are English-only — OK."

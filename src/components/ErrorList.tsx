@@ -1,5 +1,6 @@
 import { Action, ActionPanel, Clipboard, Icon, Image, List, launchCommand, LaunchType, showHUD } from "@raycast/api";
 import { TscliError } from "../api/tscli";
+import { feedbackErrorFrom, stashFeedbackError } from "../lib/feedback";
 
 const KIND_ICON: Record<string, Image.ImageLike> = {
   "binary-missing": Icon.Terminal,
@@ -56,6 +57,14 @@ export function ErrorList(props: { error: unknown; onRetry: () => void; original
                 onAction={async () => {
                   await Clipboard.copy(diagnostic);
                   await showHUD("Diagnostic copied");
+                }}
+              />
+              <Action
+                title="Report Issue / Feedback"
+                icon={Icon.Bubble}
+                onAction={async () => {
+                  await stashFeedbackError(feedbackErrorFrom(error));
+                  launchCommand({ name: "report-issue", type: LaunchType.UserInitiated });
                 }}
               />
             </ActionPanel>

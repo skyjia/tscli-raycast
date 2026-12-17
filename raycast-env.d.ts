@@ -79,6 +79,8 @@ declare namespace Preferences {
   export type WriteProtection = ExtensionPreferences & {}
   /** Preferences accessible in the `device-cleanup` command */
   export type DeviceCleanup = ExtensionPreferences & {}
+  /** Preferences accessible in the `report-issue` command */
+  export type ReportIssue = ExtensionPreferences & {}
   /** Preferences accessible in the `menubar` command */
   export type Menubar = ExtensionPreferences & {
   /** Menu Bar Display - Show your device hostname next to the menu bar icon */
@@ -140,6 +142,8 @@ declare namespace Arguments {
   export type WriteProtection = {}
   /** Arguments passed to the `device-cleanup` command */
   export type DeviceCleanup = {}
+  /** Arguments passed to the `report-issue` command */
+  export type ReportIssue = {}
   /** Arguments passed to the `menubar` command */
   export type Menubar = {}
 }

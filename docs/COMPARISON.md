@@ -99,6 +99,7 @@
 | N17 | tscli agent/completion | — | — | N/A | — | Irrelevant to Raycast |
 | N18 | Surge local data-plane | badges in status/menubar/device-detail/widgets (read-only) | `surge-cli proxy-runtime-status Tailnet --raw` | P2 | ✅ | Explicit opt-in `surgeDataplaneEnabled` (default off, spawn-sealed). "this machine ↔ peer" semantics only; join key nodeId. ADR-0007 |
 | N19 | Write Protection | adapter fail-closed guard + `write-protection` command | extension-only | P1 | ✅ | Default ON; LocalStorage override + preference default; all writes inherit |
+| N20 | Feedback & diagnostics | `report-issue` (+ ErrorList "Report Issue / Feedback" action) | read-only context gather | P2 | ✅ | Privacy-safe diagnostic context (versions/OS/WP/Surge state + error kind & sanitized command) to copy into a GitHub issue/PR; nothing auto-uploaded (NFR-5). GitHub issue/PR templates + English repo topics. FR-B10 |
 
 ## 3. Summary
 
@@ -111,7 +112,7 @@
 | ⚪ | 1 | P2 |
 | ➕ pref | 1 | P7 |
 
-> 30 parity points (14 commands + 2 widgets + 6 actions + 8 prefs); 28 official-corresponding (P7/P8 added), incl. 6 ❌ (local-connection surface API-unreachable, ADR-0004). §2 lists 16 ➕ feature domains (N1–N12, N14, N16, N18, N19; N13 out-of-scope, N15 not scheduled, N17 N/A).
+> 30 parity points (14 commands + 2 widgets + 6 actions + 8 prefs); 28 official-corresponding (P7/P8 added), incl. 6 ❌ (local-connection surface API-unreachable, ADR-0004). §2 lists 17 ➕ feature domains (N1–N12, N14, N16, N18, N19, N20; N13 out-of-scope, N15 not scheduled, N17 N/A).
 
 ## 4. Tracking triggers (ADR-0006)
 

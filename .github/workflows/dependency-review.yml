@@ -1,0 +1,26 @@
+name: Dependency Review
+
+# Supply-chain guard on PRs: flag newly introduced dependencies with known
+# vulnerabilities before they merge. The dependency-review API needs the
+# dependency graph, which on private repos requires GitHub Advanced Security —
+# so this job runs only once the repository is public (it skips, not fails,
+# while private). It activates automatically when the repo goes public.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: Review new dependencies
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: always
