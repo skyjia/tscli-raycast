@@ -26,7 +26,7 @@
 
 | # | Official (title / name) | This project | Underlying | Status | Notes |
 |---|---|---|---|---|---|
-| 1 | All Devices `devices` | `devices` | `tscli list devices --all -o json` | 🟡 | Device data complete. Mullvad filter implemented (`isMullvadDevice` via `d.tags`; tscli provides `tags`). No-op on the dev tailnet (no Mullvad/tagged devices); **unverified against real Mullvad devices**, so kept 🟡 |
+| 1 | All Devices `devices` | `devices` | `tscli list devices --all -o json` | 🟡 | Device data complete. Mullvad filter implemented (`isMullvad` via `d.tags`; tscli provides `tags`). No-op on the dev tailnet (no Mullvad/tagged devices); **unverified against real Mullvad devices**, so kept 🟡 |
 | 2 | My Devices `my-devices` | `my-devices` | `list devices` + ownership filter | 🟡 | "Mine" resolved via self-device binding/heuristics (no local session concept); see CLAUDE.md self-device resolution |
 | 3 | Services `services` | `services` | `tscli list services -o json` | 🟡 | Depends on tailnet Services feature; Open in Browser kept; HTTPS semantics deferred to browser |
 | 4 | Switch Account `account-switcher` | `switch-tailnet` | `tscli config profiles list` + `-n` | 🔁 | Account switch → tailnet/API context switch. Remembered in-extension only; never writes `config profiles set-active` (ADR-0005) |

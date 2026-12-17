@@ -21,7 +21,7 @@ Upstream: [README](../README.md) · Feature baseline: [COMPARISON.md](COMPARISON
 | G1 | Parity with the official extension: all benchmarkable items (✅/🟡/🔁) delivered | COMPARISON §1/§3 statuses verified, no unscheduled leftovers |
 | G2 | Maintain the per-feature matrix as a living doc, tracked both ways (official ↔ this, tscli ↔ this) | matrix carries baseline commit/version + update triggers |
 | G3 | Works out-of-the-box under Surge; only prerequisite is tscli configured with credentials | doctor gives actionable guidance when credentials are missing/invalid |
-| G4 | Deliver tscli management increments in phases (N1–N12, N14, N16, N18, N19; N13 out of scope, N15 unscheduled, N17 n/a) | milestones M2/M3 |
+| G4 | Deliver tscli management increments in phases (N1–N12, N14, N16, N18, N19, N20; N13 out of scope, N15 unscheduled, N17 n/a) | milestones M2–M4 |
 | G5 | Sustainable evolution: mechanical diff inventory on tscli upgrade | ADR-0006 tracking process |
 
 ### Non-goals
