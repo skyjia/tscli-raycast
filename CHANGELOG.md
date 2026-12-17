@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Fixed — Menu Bar 打开延迟（2026-12-17，快照先行渲染，真机反馈）
+- **根因**：菜单栏此前用 `usePromise` 同步等 `loadMenuState()` 完成（tscli spawn + API 往返，秒级）才渲染——进程回收/冷启动后每次点开都要白等几秒。
+- **修复（快照先行）**：适配层新增 `saveMenuSnapshot/loadMenuSnapshot`（LocalStorage `menuSnapshot`，`{at,state}`，24h 过期即弃，fail-open 读写异常静默降级）；menubar 改 `useState/useEffect`：挂载先读快照**即时渲染**（LocalStorage 读≈毫秒），后台 `loadMenuState()` 完成后原地替换并回存快照（错误态不落盘，保住上次已知良好状态）；自轮询间隔不变（`max(5s, refreshInterval)`）。
+- **诚实标注**：快照数据在屏时 Status 行副标题追加 `· cached <相对时间>`，无快照可渲染时显示 `· loading…`——缓存态不与实时态混淆。
+- tsc/lint(0)/build 全绿。真机验收待 Raycast 重开菜单复测。
+
 ### Fixed — Menu Bar 设备行连接状态（2026-12-17，真机截图反馈）
 - **根因**：`loadMenuState` 把设备映射成纯 label 字符串，行图标硬编码 `Icon.Circle`（空心=离线样式），API 在线态在数据装配时丢失——六个设备无论在线与否全部空心（iPhone 明明在线）。
 - **修复**：分组行升级为 `MenuRow {label, online, ip, path?}`——图标按 `d.online` 取绿实心/灰空心，副标题优先显示本机↔设备路径徽标（FR-B9 开启时 `P2P · Nms`/`relay · P2P ready`），否则 `online/offline`；tooltip 带 IP；复制动作直接用行内 IP（不再二次全表查找）。

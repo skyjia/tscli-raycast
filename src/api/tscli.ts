@@ -465,6 +465,36 @@ export async function setStoredSelfDevice(id: string | null): Promise<void> {
   invalidateCache();
 }
 
+/**
+ * Menu bar render snapshot (FR-B9 UX): the last rendered MenuState (any
+ * JSON-serializable shape) so a (re)mount paints instantly from LocalStorage
+ * while the real API refresh runs in the background. Adapter-owned per
+ * ADR-0005; snapshots older than 24h are considered stale and dropped.
+ */
+const MENU_SNAPSHOT_KEY = "menuSt…shot";
+const MENU_SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60_000;
+
+export async function saveMenuSnapshot(state: unknown): Promise<void> {
+  try {
+    await raycastApi.LocalStorage.setItem(MENU_SNAPSHOT_KEY, JSON.stringify({ at: Date.now(), state }));
+  } catch (e) {
+    debugLog("menu snapshot save failed", e);
+  }
+}
+
+export async function loadMenuSnapshot<T>(): Promise<{ state: T; at: number } | null> {
+  try {
+    const raw = await raycastApi.LocalStorage.getItem<string>(MENU_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number; state?: T };
+    if (!parsed?.state || typeof parsed.at !== "number") return null;
+    if (Date.now() - parsed.at > MENU_SNAPSHOT_MAX_AGE_MS) return null;
+    return { state: parsed.state, at: parsed.at };
+  } catch {
+    return null;
+  }
+}
+
 async function localNameCandidates(): Promise<string[]> {
   const out: string[] = [];
   const hn = osHostname();

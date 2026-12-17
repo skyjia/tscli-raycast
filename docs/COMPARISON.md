@@ -38,7 +38,7 @@
 | 11 | Toggle Tailscale DNS `toggle-dns` | `--accept-dns` | — | — | ❌ | 本机网卡 DNS 接管开关，非 API 能力。注意与 ➕ `MagicDNS`（tailnet 级，`tscli set dns preferences`）语义不同，后者作为新增功能提供 |
 | 12 | Netcheck `netcheck` | `tailscale netcheck`（含 DERP 详情） | — | — | ❌ | NAT/UDP 探测只能在本地网络面执行。若未来 tscli 提供 DERP map / 连通性诊断类命令，重新评估（跟踪机制见 [ADR-0006](adr/0006-tracking-alignment-baseline.md)） |
 | 13 | Run Doctor `doctor` | 检查/安装 CLI + 守护进程状态 | `doctor` | 见下行 | 🔁 | 替代诊断面（面向 tscli 环境）：① tscli 存在与版本（`tscli version`）；② 配置有效（`tscli config show`）；③ API 可达与凭据有效（`tscli list tailnets`）；④ 本机设备可解析（hostname → device）；⑤ Raycast 偏好 `tscliPath` 校验；⑥ Surge 托管场景的指引文案 |
-| 14 | Menu Bar Tailscale `menubar` | 本地 CLI 聚合 | `menubar` | 组合 1/5/7 的 API 数据 | 🟡 | 提供：状态、设备计数/列表、exit nodes、tailnet 切换、打开 Admin。**去掉** connect/disconnect 快捷项。刷新频率由用户经 `refreshInterval` 全局偏好设定（默认 1m；menu-bar 进程常驻可自轮询至 10s 快档，慢档由缓存 TTL 门控 API 调用；ADR-0004 限流考虑）。**FR-B9 补充**：opt-in 开启后新增"Local Data-Plane (Surge)"分区（模块态/direct-relay 计数/home DERP/derpOnly 告警），关闸无痕迹 |
+| 14 | Menu Bar Tailscale `menubar` | 本地 CLI 聚合 | `menubar` | 组合 1/5/7 的 API 数据 | 🟡 | 提供：状态、设备计数/列表、exit nodes、tailnet 切换、打开 Admin。**去掉** connect/disconnect 快捷项。刷新频率由用户经 `refreshInterval` 全局偏好设定（默认 1m；menu-bar 进程常驻可自轮询至 10s 快档，慢档由缓存 TTL 门控 API 调用；ADR-0004 限流考虑）。**打开即渲染**：首屏来自 LocalStorage `menuSnapshot`（上次成功渲染态，24h 过期即弃，错误态不落盘），实时刷新在后台原地替换；快照数据在屏时 Status 行标注 `· cached <相对时间>`（NFR-1）。**FR-B9 补充**：opt-in 开启后新增"Local Data-Plane (Surge)"分区（模块态/direct-relay 计数/home DERP/derpOnly 告警），关闸无痕迹 |
 
 ### 2. 小组件（package.json `widgets`，共 2 项）
 

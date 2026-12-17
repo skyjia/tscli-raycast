@@ -1,8 +1,16 @@
 import { Clipboard, Color, Icon, Image, LaunchType, MenuBarExtra, launchCommand, open, showHUD } from "@raycast/api";
-import { usePromise } from "@raycast/utils";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { dataplaneSummary, getDataplane, peerForDevice } from "./api/surge";
-import { backgroundTtlMs, getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice, writeProtectionStatus } from "./api/tscli";
+import {
+  backgroundTtlMs,
+  getStoredActiveTailnet,
+  listDevices,
+  loadMenuSnapshot,
+  prefs,
+  resolveSelfDevice,
+  saveMenuSnapshot,
+  writeProtectionStatus,
+} from "./api/tscli";
 import { deviceLabel, primaryIp, relTime, sortDevices } from "./lib/format";
 import { dataplaneBadge, isMullvad } from "./types";
 
@@ -31,6 +39,9 @@ interface MenuState {
   dataplane?: { summary?: string; state: string; derpOnly: boolean; home?: string; direct: number; relay: number };
   /** FR-C5: effective Write Protection state */
   wpOn?: boolean;
+  /** UX: rendered from persisted snapshot while the live refresh is in flight */
+  fromSnapshot?: boolean;
+  snapshotAt?: number;
 }
 
 async function loadMenuState(): Promise<MenuState> {
@@ -105,19 +116,39 @@ function menuIcons(online: boolean): Image.ImageLike {
 /**
  * COMPARISON #14 — Menu Bar (🟡: API-sourced state, refresh cadence = the
  * `refreshInterval` preference, no local connect/disconnect actions — ADR-0004).
+ * UX: first paint comes from the persisted snapshot (LocalStorage read ≈ms) so
+ * opening the menu never waits on the API; the live refresh replaces it
+ * in-place (subtitle shows "· cached …" while snapshot data is on screen).
  */
 export default function MenuBar() {
-  const { data: state, revalidate } = usePromise(() => loadMenuState(), []);
+  const [state, setState] = useState<MenuState | null>(null);
   const p = prefs();
 
-  // The menu-bar process stays alive, so we self-poll at the `refreshInterval`
-  // preference rate (can be faster than the 1m manifest watchdog tick, which only
-  // re-runs the command when the process was recycled). Cache TTL keeps API calls
-  // at exactly the chosen cadence either way — docs/COMPARISON.md NFR-1.
   useEffect(() => {
-    const id = setInterval(() => revalidate(), Math.max(5_000, backgroundTtlMs()));
-    return () => clearInterval(id);
-  }, [revalidate]);
+    let alive = true;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const refresh = async () => {
+      const m = await loadMenuState();
+      if (!alive) return;
+      setState(m);
+      if (!m.error) void saveMenuSnapshot(m);
+    };
+    void (async () => {
+      const snap = await loadMenuSnapshot<MenuState>();
+      if (alive && snap) {
+        setState({ ...snap.state, fromSnapshot: true, snapshotAt: snap.at });
+      }
+      await refresh();
+      // Self-poll at the refreshInterval cadence; the 1m manifest tick stays as
+      // a watchdog for process recycling (NFR-1).
+      timer = setInterval(() => void refresh(), Math.max(5_000, backgroundTtlMs()));
+    })();
+    return () => {
+      alive = false;
+      if (timer) clearInterval(timer);
+    };
+  }, []);
+
   const s: MenuState = state ?? {
     online: false,
     selfFound: false,
@@ -126,6 +157,7 @@ export default function MenuBar() {
     otherDevices: [],
     exitNodes: [],
     mullvadCount: 0,
+    fromSnapshot: true,
   };
 
   const titleParts: string[] = [];
@@ -173,7 +205,12 @@ export default function MenuBar() {
       <MenuBarExtra.Section title="Status">
         <MenuBarExtra.Item
           title={s.error ? "API error" : s.selfFound ? (s.online ? "Online (API)" : "Offline / last seen") : "Self device not resolved"}
-          subtitle={s.error ?? (s.online ? "connected per API" : s.lastSeen ? `last seen ${relTime(s.lastSeen)}` : "no API record match")}
+          subtitle={
+            (s.error ?? (s.online ? "connected per API" : s.lastSeen ? `last seen ${relTime(s.lastSeen)}` : "no API record match")) +
+            (s.fromSnapshot
+              ? ` · ${s.snapshotAt ? `cached ${relTime(new Date(s.snapshotAt).toISOString()) ?? "earlier"}` : "loading…"}`
+              : "")
+          }
           icon={{
             source: s.error ? Icon.ExclamationMark : s.online ? Icon.CircleFilled : Icon.Circle,
             tintColor: s.error ? Color.Red : s.online ? Color.Green : Color.SecondaryText,
