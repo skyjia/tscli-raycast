@@ -6,8 +6,19 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.0.1] — 2026-12-18
+
+Docs, verification, and tooling since v1.0.0 (no extension behavior change).
+
 ### Added
 - **Tool-agnostic task runbooks** (`runbooks/`): `verify-adapter`, `cut-release`, `tscli-upgrade` — plain Markdown usable by any AI coding tool or human (no tool-specific format), each pointing to the authoritative docs for facts. `AGENTS.md` added as a cross-tool entry point; CLAUDE.md and README reference the runbooks; the CI doc-language guard now also covers `runbooks/` and `AGENTS.md`. (Directory is `runbooks/`, not `skills/` — the latter is a reserved Raycast AI-skill layout that `ray build` validates.)
+
+### Changed
+- **CI:** bumped `actions/checkout` and `actions/setup-node` to v5 (silences the Node 20 deprecation; v5 runs on Node 24). `dependency-review-action` stays v4.
+- **Docs consistency:** REQUIREMENTS G4 now includes N20 (milestones M2–M4); corrected `isMullvadDevice` → `isMullvad` in COMPARISON #1 and CLAUDE.md to match the actual function (`src/types.ts`).
+
+### Verified
+- **report-issue (N20 / FR-B10) real-machine acceptance passed in Raycast (2026-12-18):** the privacy-safe diagnostic Detail (extension/tscli/Raycast/OS versions, Write Protection & Surge state, tailnet value redacted) and the Copy Diagnostic Context / Report a Bug / Request a Feature / Open Pull Requests actions render correctly; no real identifiers leaked. Recorded in COMPARISON N20.
 
 ## [1.0.0] — 2026-12-18
 
