@@ -3,7 +3,7 @@ import { usePromise } from "@raycast/utils";
 import { getDataplane, peerForDevice } from "./api/surge";
 import { getDeviceByNodeId, getDevicePosture, listDevices, listRoutesForDevice } from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
-import { deviceLabel, deviceStateLabel, relTime } from "./lib/format";
+import { deviceLabel, deviceStateLabel, relTime, statusIcon } from "./lib/format";
 import { dataplaneBadge, Device, DeviceRoute } from "./types";
 
 /**
@@ -28,7 +28,7 @@ export default function DeviceDetail() {
               title={deviceLabel(d)}
               subtitle={`${deviceStateLabel(d)} · ${d.os ?? "?"}`}
               accessories={badge ? [{ text: badge }] : undefined}
-              icon={d.online ? Icon.CircleFilled : Icon.Circle}
+              icon={statusIcon(d.online)}
               keywords={[d.name, d.hostname, ...d.ips]}
               actions={
                 <ActionPanel>

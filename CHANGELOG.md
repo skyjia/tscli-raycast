@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed — 状态图标上色（2026-12-17，真机截图反馈：widget 白色实心/空心圆不直观）
+- 新共享助手 `src/lib/format.ts:statusIcon(online)`：在线=绿色实心点（`Icon.CircleFilled` + `Color.Green`），离线=灰色空心环（`Icon.Circle` + `Color.SecondaryText`）——与菜单栏/设备列表既有配色统一成一套视觉语言。
+- 接线四处：`widget-devices` 行首图标（本次反馈主现场）、`widget-status` 首 Action 图标、`device-detail` 设备选择行、`DeviceListView`（原局部 `stateIcon` 删除，改为复用共享助手；顺带清掉 Color/Image 未用导入）。
+- tsc/lint(0)/build 全绿。
+
 ### Fixed — Menu Bar 打开延迟（2026-12-17，快照先行渲染，真机反馈）
 - **根因**：菜单栏此前用 `usePromise` 同步等 `loadMenuState()` 完成（tscli spawn + API 往返，秒级）才渲染——进程回收/冷启动后每次点开都要白等几秒。
 - **修复（快照先行）**：适配层新增 `saveMenuSnapshot/loadMenuSnapshot`（LocalStorage `menuSnapshot`，`{at,state}`，24h 过期即弃，fail-open 读写异常静默降级）；menubar 改 `useState/useEffect`：挂载先读快照**即时渲染**（LocalStorage 读≈毫秒），后台 `loadMenuState()` 完成后原地替换并回存快照（错误态不落盘，保住上次已知良好状态）；自轮询间隔不变（`max(5s, refreshInterval)`）。

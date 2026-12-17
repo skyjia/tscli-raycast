@@ -1,4 +1,13 @@
+import { Color, Icon, Image } from "@raycast/api";
 import { Device, Service, ServiceHost, isIPv4 } from "../types";
+
+/**
+ * Leading icon for an online/offline state: green filled dot vs grey hollow
+ * ring — same visual language across widgets, lists and the menu bar.
+ */
+export function statusIcon(online: boolean): Image.ImageLike {
+  return online ? { source: Icon.CircleFilled, tintColor: Color.Green } : { source: Icon.Circle, tintColor: Color.SecondaryText };
+}
 
 /** "5m ago" style relative time; returns undefined for missing/future dates. */
 export function relTime(iso?: string): string | undefined {

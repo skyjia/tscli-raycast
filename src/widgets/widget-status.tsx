@@ -2,7 +2,7 @@ import { Action, ActionPanel, Icon, LaunchType, Widget, launchCommand } from "@r
 import { usePromise } from "@raycast/utils";
 import { dataplaneEnabled, dataplaneSummary, getDataplane } from "../api/surge";
 import { backgroundTtlMs, getStoredActiveTailnet, resolveSelfDevice } from "../api/tscli";
-import { deviceLabel, deviceStateLabel, primaryIp, relTime } from "../lib/format";
+import { deviceLabel, deviceStateLabel, primaryIp, relTime, statusIcon } from "../lib/format";
 
 interface StatusData {
   title: string;
@@ -58,7 +58,7 @@ export default function StatusWidget() {
         <ActionPanel>
           <Action
             title={s.online ? "Online (API)" : "Offline / Last Seen"}
-            icon={s.online ? Icon.CircleFilled : Icon.Circle}
+            icon={statusIcon(s.online)}
             onAction={() => launchCommand({ name: "my-devices", type: LaunchType.UserInitiated })}
           />
           <Action

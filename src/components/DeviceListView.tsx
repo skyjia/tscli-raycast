@@ -1,13 +1,9 @@
-import { Action, ActionPanel, Clipboard, Color, Detail, Icon, Image, launchCommand, LaunchType, List, showHUD } from "@raycast/api";
+import { Action, ActionPanel, Clipboard, Detail, Icon, launchCommand, LaunchType, List, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { dataplaneEnabled, loadDataplane, peerForDevice } from "../api/surge";
 import { dataplaneBadge, Device, SurgeDataplane } from "../types";
-import { deviceLabel, deviceStateLabel, deviceSubtitle, magicDnsName, primaryIp } from "../lib/format";
+import { deviceLabel, deviceStateLabel, deviceSubtitle, magicDnsName, primaryIp, statusIcon } from "../lib/format";
 import { getDnsConfiguration, prefs, resolveActiveTailnet, setStoredSelfDevice } from "../api/tscli";
-
-function stateIcon(d: Device): Image.ImageLike {
-  return d.online ? { source: Icon.CircleFilled, tintColor: Color.Green } : { source: Icon.Circle, tintColor: Color.SecondaryText };
-}
 
 function adminURL(): string {
   return prefs().adminConsoleURL?.trim() || "https://login.tailscale.com/admin/machines";
@@ -95,7 +91,7 @@ function DeviceRow({ d, showOwner, dp }: { d: Device; showOwner?: boolean; dp?: 
       title={copyName(d)}
       subtitle={subtitle}
       accessories={badge ? [{ text: badge }, ...(ip ? [{ text: ip }] : [])] : ip ? [{ text: ip }] : undefined}
-      icon={stateIcon(d)}
+      icon={statusIcon(d.online)}
       keywords={[d.os ?? "", d.user ?? "", d.name, ...d.tags, ...d.ips].filter(Boolean)}
       actions={
         <ActionPanel>

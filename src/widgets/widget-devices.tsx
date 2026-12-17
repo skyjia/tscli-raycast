@@ -2,7 +2,7 @@ import { Action, ActionPanel, Clipboard, Icon, Widget, showHUD } from "@raycast/
 import { usePromise } from "@raycast/utils";
 import { dataplaneEnabled, getDataplane, peerForDevice } from "../api/surge";
 import { backgroundTtlMs, listDevices } from "../api/tscli";
-import { deviceLabel, primaryIp, sortDevices } from "../lib/format";
+import { deviceLabel, primaryIp, sortDevices, statusIcon } from "../lib/format";
 import { dataplaneBadge } from "../types";
 
 interface Row {
@@ -66,7 +66,7 @@ export default function DevicesWidget() {
             title={it.label}
             subtitle={it.online ? (it.badge ? `online · ${it.badge}` : "online") : "offline"}
             accessories={it.ip ? [{ text: it.ip }] : []}
-            icon={it.online ? Icon.CircleFilled : Icon.Circle}
+            icon={statusIcon(it.online)}
             actions={
               <ActionPanel>
                 {it.full && (
