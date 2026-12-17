@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed — ① 真机验收收口 + COMPARISON/REQUIREMENTS 陈旧内容清理对齐（2026-12-18）
+- **① 验收通过（用户确认）**：FR-B9 Surge 数据面三态徽标（status/menubar/device-detail/widget）、菜单栏 snapshot-first 即时渲染、及 contacts-view/split-dns/users/webhooks/oauth-apps 新视图经 Raycast 真机验收。COMPARISON N18 交付列由"待 Raycast 验收"定版为"✅ M3（12-18 真机验收通过）"——M3 出口条件之 FR-B9 三态真机验证关闭（M3 写面主体 FR-B5/B7/B8 仍待批次 B，里程碑未整体关闭）。
+- **COMPARISON 陈旧行清理**：① 删 §4.2 `list services` 404"待补授复测"行（已被同节补授后 200 `{vipServices:[]}` 行取代）；② A2 Copy IPv6 去"待数据核实"注记——实测 6 设备 addresses[] 均含 IPv6（fd7a ULA），`normalizeDevice ipv6=ips.find(!isIPv4)` 已接线；③ 汇总统计逐行核准重写：✅ 10→12（补 W2/P8）、🟡 8→7（P8 实为 ✅ 误列）、➕ 新增域 15→16（与枚举 N1–N12+N14/N16/N18/N19 一致）、官方点数 22→28 / ❌ 5→6 修正；④ §二 交付图例补日期标注批次口径。
+- **REQUIREMENTS 修订对齐（v1.0→v1.1）**：① §6 M0 去"（当前）"误标→✅ 基线已关闭；② G1 功能点计数 17→22（对齐 COMPARISON ✅12+🟡7+🔁3）；③ G4 增量域 N1–N14→N1–N12+N14/N16/N18/N19（N13 范围外剔除、补 N18/N19）；④ FR-A1 ✅→🟡、FR-A5 🟡→❌（对齐对照表 #1/#5 降级）；⑤ §7 批次 A"10 项已授"旧口径→"8 项生效 + 2 项范围外"（Personal 边界修订对齐 API-SCOPES）；⑥ M2 contacts-view 顺延注记补"已交付"、M3 标"进行中"并记 FR-B6/B9 已交付验收 + FR-B9 出口条件 ✅、FR-B7/B8/B9 补进度注记；⑦ Q2 ❌ 计数澄清（5 本地连接命令 + #5 exit-node = 6）。
+
 ### Added — users / webhooks / oauth-apps 只读视图 + device invites（2026-12-18，N6/N10/N11 读 · 零补授）
 - 三个新命令（batch-A 只读 scope 均已授，零补授）：
   - `users`（N6）：`list users` 列表 + `get user` 推送详情（实测 list 与单 get 同字段集，12 字段 lowerCamelCase）；行内 Copy Login Name / Open Admin；`currentlyConnected` 用 PersonCircle 图标 + connected 徽标。loginName 属 PII，仅内存渲染（NFR-5）。

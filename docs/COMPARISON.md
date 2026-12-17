@@ -52,7 +52,7 @@
 | # | 官方动作 | 本项目 | 本项目底层 | 状态 | 备注 |
 |---|---|---|---|---|---|
 | A1 | Copy IPv4 | `copy-ipv4` | device JSON `Addresses[0]` | ✅ | |
-| A2 | Copy IPv6 | `copy-ipv6` | device JSON `Addresses`（IPv6 项，需 `--all`/多地址字段验证） | ✅ | 实现时以真实输出核对字段 |
+| A2 | Copy IPv6 | `copy-ipv6` | device JSON `addresses[]`（IPv6 项，`--all`） | ✅ | 12-18 实测核实：6 设备 addresses[] 均含 IPv6（fd7a ULA 前缀）；normalizeDevice `ipv6=ips.find(!isIPv4)`，Copy IPv6 动作已接线 |
 | A3 | Copy MagicDNS | `copy-magicdns` | `{name}.{tailnet-magicdns-domain}`；域名取 `tscli get dns configuration` | 🟡 | 由 hostname+DNS 配置拼装，而非 CLI 直接回显；需验证与官方一致性 |
 | A4 | Run Doctor（错误页跳转） | 同 | 同命令 13 | 🔁 | 语义 = 本项目 doctor |
 | A5 | Try Again / Check Again | 同 | 重新执行查询 | ✅ | |
@@ -77,7 +77,7 @@
 
 > 排期见 [REQUIREMENTS.md §6 里程碑](REQUIREMENTS.md)。破坏性操作（delete/set）一律二次确认。
 
-> 交付状态列为 M2 起新增（✅ M2 = 已随 M2 交付并真机冒烟；其余未标注 = 未排期实现）。
+> 交付状态列：✅ M2/M3 = 随里程碑交付并真机冒烟；✅ 12-17/12-18 = 后续批次交付（日期标注，零补授只读为主）；未标注 = 未排期；范围外/不排期/不适用见各行备注。
 
 | # | 功能域 | 本项目命令（拟） | tscli 底层 | 优先级 | 交付 | 备注 |
 |---|---|---|---|---|---|---|
@@ -98,21 +98,23 @@
 | N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 不排期 | 风险 > 收益；留在 Admin Console |
 | N16 | profiles 管理 | 并入 `switch-tailnet` 列表（auth-type 标注） | `tscli config profiles list` / `config show` | ✅ M2 | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
 | N17 | tscli agent/completion 子树 | — | — | 不适用 | 不适用 | 与 Raycast 场景无关 |
-| N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | 代码完成（12-17 真机冒烟通过，待 Raycast 验收） | P2 | **显式 opt-in**（偏好 `surgeDataplaneEnabled`，默认关闭；未勾选=零探测零 UI，spawn 级封锁）；勾选后无 Surge/未启外部控制→空态+指引；语义严格限"本机↔peer"视角；join 主键 nodeId |
+| N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | ✅ M3（12-17 冒烟 + 12-18 Raycast 真机验收通过） | P2 | **显式 opt-in**（偏好 `surgeDataplaneEnabled`，默认关闭；未勾选=零探测零 UI，spawn 级封锁）；勾选后无 Surge/未启外部控制→空态+指引；语义严格限"本机↔peer"视角；join 主键 nodeId |
 | N19 | Write Protection 全局写保护 | 适配层 fail-closed 守卫 + `write-protection` 命令（view：状态/来源/切换/重置/说明）；keys/dns 列表顶部锁条、menubar 状态行、doctor 检查项 | 纯扩展层，无 tscli 依赖 | ✅ M3（12-17 守卫矩阵冒烟通过） | P1 | 官方扩展无此概念（其写面本身小）；默认 ON=只读；LocalStorage 覆盖 + 偏好 `writeProtection` 默认值双轨；M3 新写功能自动继承守卫 |
 
 ## 三、汇总统计
 
 | 状态 | 数量 | 条目 |
 |---|---|---|
-| ✅ 全部实现 | 10 | #6、A1、A2、A5、A6、P1、P3、P4、P5、P6（A2 待数据核实，暂按✅管理） |
-| 🟡 部分实现 | 8 | #1（tags 缺失过滤 no-op）、#2、#3、#7、#14、W1、P8、A3 |
+| ✅ 全部实现 | 12 | #6、W2、A1、A2、A5、A6、P1、P3、P4、P5、P6、P8 |
+| 🟡 部分实现 | 7 | #1（tags 缺失过滤 no-op）、#2、#3、#7、#14、W1、A3 |
 | 🔁 替代实现 | 3 | #4（profiles）、#13（doctor）、A4 |
 | ❌ 未实现 | 6 | #5（启用动作 + tscli 字段缺口双因素）、#8、#9、#10、#11、#12 |
 | ⚪ 不需要 | 1 | P2 |
-| ➕ 新增功能域 | 15 | N1–N12、N14、N16、N18、N19（N13 范围外/套餐边界、N15 不排期、N17 不适用） |
+| ➕ 新增偏好 | 1 | P7（tailnetOverride） |
 
-> 统计口径：命令 14 项 + Widget 2 项 + 动作 6 项 + 偏好 8 项 = 30 个对照点；其中官方 22 个点（含 5 个 ❌）。
+> 统计口径：命令 14 + Widget 2 + 动作 6 + 偏好 8 = 30 个对照点（12✅ + 7🟡 + 3🔁 + 6❌ + 1⚪ + 1➕）；官方对应 28 个（P7/P8 为新增偏好），含 6 个 ❌（#5/#8–#12，本地连接面 API 不可达，ADR-0004）。
+>
+> §二 另列 **16 个 ➕ 新增功能域**：N1–N12、N14、N16、N18、N19（N13 范围外/套餐边界、N15 不排期、N17 不适用）。
 
 ## 四、跟踪对齐待办与实测回填（进入 ADR-0006 机制）
 
@@ -139,6 +141,5 @@
 | `list tailnets` | 首轮 404（未授）→ 补授 `tailnets:read` 后 **200**：`{tailnets:[{createdAt,displayName,id,orgId}],totalCount}`——修正"组织级 scope 不适用 tailnet OAuth"的误判；条目无 DNS 名（displayName=账号名） | ADR-0005 会话模型不变；`apiReachability` 降级链保留为韧性设计；`switch-tailnet` 主数据源仍是 profiles；详见 [API-SCOPES §三](API-SCOPES.md) |
 | `get dns configuration` | 返回 `{preferences:{magicDNS:true}}` | normalizeDnsConfiguration 已按此形状修正 |
 | `config profiles list` | 返回 `{active-tailnet, tailnets:[{name,tailnet,active,auth-type}]}` | listProfiles 已修正解析；#4 名称来源改为 profiles（本地，无需 scope） |
-| `list services` | 404 not found（当前未授 `services:read`；亦可能特性未启用） | 待补授后复测：403→scope、404 仍现→特性未启用；#3 维持 🟡 |
 | `surge-cli proxy-runtime-status Tailnet --raw`（2026-12-17 实测，Surge Mac 6.13.0） | 顶层 `{type:"Tailscale", tailscale:{…}}`；**逐 peer**：`connectionType`(direct/relay)/`directAddress`/`derpRegionID/Code`/`handshakeCompleted`/`online/status`/`latencyMs`/`candidateEndpoints`/`stableID`；**本机全局**：`state`(ready)/`derpOnly`/`homeDERPRegionID/Code`/`derpConnections[]`/`reportedEndpoints`/`localEndpoints`/`netcheck{stunProbeCount,regionLatencyMs,lastSuccessAgo}`/`exitNode{status,enabled,selector}`/`dns.records`（脱敏：原始输出含 FQDN/nodeID/端点，永不入档） | N18 数据源确认可用（仅"本机↔peer"视角；offline peer 的 directAddress 为残留需门控）；实施按 ADR-0007。**实施期复测（同日）**：两次采样间隔数分钟即见同一 peer `relay→direct`（latency 12→26ms），实时性成立；**抖动根因经用户实测确认＝活跃度驱动**：无流量→NAT UDP 映射过期→回落常开 DERP；有流量（如 Surge iOS RTT Test）→重新打洞→direct（iOS 后台网络冻结加剧回落频率）。`connectionType`=此刻路径、`directAddress`=P2P 能力（较稳）——徽标取前者属正确语义，非测量噪声；据此徽标三态定稿：`P2P · Nms` / `relay · P2P ready`（有能力暂中继，来流量自升）/ `relay · DERP xx`（无直连路径，流量下持续此态=打洞失败候选），真机三态齐现验证通过；`stableID`（17 位 `n…CNTRL`）与 API `Device.id` 同空间=跨源 join 主键，`addresses` 兜底；关闸时 `runStatus` 抛 `api-denied` 且零 spawn（封锁在进程层） |
 | **触发器（已定性）**：tscli 输出暴露 `advertisesExitNode`/`tags` | v0.12.0 list 与单设备 --all 视图均缺失（已复核） | 已执行：#1 降 🟡、#5 降 ❌；候选动作：向 tscli 上游提 issue 请求透传该两字段，暴露后本两行回调 ✅/🟡 |

@@ -1,6 +1,6 @@
 # 需求分析（Requirements）
 
-> 版本：v1.0（M0 基线）　日期：2026-12-16
+> 版本：v1.1（M0 基线 2026-12-16；2026-12-18 修订：对齐交付进度与 Personal/批次 A 裁定）
 > 上游文档：[README.md](../README.md)　功能基线：[docs/COMPARISON.md](COMPARISON.md)　决策依据：[docs/adr/](adr/)
 
 ## 1. 问题陈述
@@ -20,10 +20,10 @@
 
 | # | 目标 | 验收口径 |
 |---|---|---|
-| G1 | 对标官方扩展：可对标部分（✅/🟡/🔁 共 17 个功能点）全部落地 | COMPARISON.md 第一、三节无遗留"未排期" |
+| G1 | 对标官方扩展：可对标部分（✅/🟡/🔁 共 22 个功能点）全部落地 | COMPARISON.md 第一、三节状态全部核实、无遗留"未排期" |
 | G2 | 维护逐条功能对照表作为活文档，双向跟踪（官方 ↔ 本项目、tscli ↔ 本项目） | 对照表含基线 commit/版本与待办触发器 |
 | G3 | 在 Surge 托管环境下开箱可用：唯一前提是 tscli 已配置凭据 | doctor 命令能在凭据缺失/失效时给出可执行指引 |
-| G4 | 分期落地 tscli 管理增量（N1–N14、N16） | 里程碑 M2/M3 |
+| G4 | 分期落地 tscli 管理增量（N1–N12、N14、N16、N18、N19；N13 范围外、N15 不排期、N17 不适用） | 里程碑 M2/M3 |
 | G5 | 项目可持续演进：tscli 升级时能机械化盘点差异 | ADR-0006 的跟踪流程 |
 
 ### 2.2 非目标（Non-Goals）
@@ -51,11 +51,11 @@
 
 ### FR-A 对标组（M1，P0）
 
-- FR-A1 `devices`：列出 tailnet 全部设备（排除 Mullvad exit node 语义），含在线/离线、OS、IP；行内动作 Copy IPv4/IPv6/MagicDNS、Open Admin。（✅）
+- FR-A1 `devices`：列出 tailnet 全部设备（排除 Mullvad exit node 语义），含在线/离线、OS、IP；行内动作 Copy IPv4/IPv6/MagicDNS、Open Admin。（🟡：tags 被 tscli 丢弃→Mullvad 过滤 no-op，见对照表 #1）
 - FR-A2 `my-devices`：按"本机 hostname → 所属用户"过滤的设备列表。（🟡）
 - FR-A3 `services`：tailnet services 列表 + Open in Browser。（🟡）
 - FR-A4 `switch-tailnet`：列出 tscli profiles 中的 tailnet，切换扩展会话的 active tailnet（内存态，不回写 CLI 全局配置）。（🔁）
-- FR-A5 `exit-nodes`：列出可用作 exit node 的设备；**仅查看与复制**，无启用动作。（🟡）
+- FR-A5 `exit-nodes`：列出可用作 exit node 的设备；**仅查看与复制**，无启用动作。（❌：tscli 不输出 advertisesExitNode→无数据源，命令保留引导空态，见对照表 #5）
 - FR-A6 `admin-console`：打开可配置的 Admin URL。（✅）
 - FR-A7 `status`：菜单栏命令，展示 tailnet/主机名/IP/API 在线态，字段受偏好控制；刷新节奏 = `refreshInterval` 全局偏好（默认 1m，唤醒受 1m 平台 tick 下限、间隔内命中缓存零 API）。（🟡）
 - FR-A8 `doctor`：tscli 环境六项自检（见对照表 #13），失败项给出修复指引。（🔁）
@@ -73,9 +73,9 @@
 - FR-B4 Auth Keys：list/get/delete（P1 只读）→ create（P2，默认 ephemeral + 风险确认）（N5）
 - FR-B5 Policy/ACL：`policy-view`（P1）→ `policy-edit`（P3，编辑前留档）（N8）
 - FR-B6 设备写操作与删除：rename/tags/routes/authorize/expiry/ip/key（N2 ✅，设备行动作组，写保护+confirmAlert 双重把关）+ 批量清理 `device-cleanup`（N3：tscli 原生 dry-run 预览 → 输入 DELETE 强确认 → `--confirm`，三重门）。实施注记（2026-12-17）：单设备删除为 tscli 0.12 能力缺口（❌ 上游 issue 候选，不绕行）；批量强确认口径由"输入设备名"改为"预览原文+输入 DELETE"（候选名单在 dry-run 才可知）
-- FR-B7 用户/邀请：users list/detail/delete、invites（P2）
-- FR-B8 Webhooks/OAuth Apps/Posture：P3（N10–N12；**N13 日志投递配置范围外**——Personal 订阅边界裁定 2026-12-17，log_streaming/网络流量日志为付费能力）
-- FR-B9 Surge 本地数据面状态（N18，P2，[ADR-0007](adr/0007-surge-local-dataplane-channel.md)）：显式 opt-in 偏好 `surgeDataplaneEnabled`（默认 false，未勾选=零探测零 UI）；勾选后只读呈现本机实时态、逐 peer P2P/relay/延迟、home DERP/netcheck 观测（来源强制标"本地 (Surge)"，语义限"本机↔peer"）；无 Surge/未启外部控制→空态+指引。不新增命令、不写 Surge。
+- FR-B7 用户/邀请：users list/detail/delete、invites（P2）。进度（12-18）：users list/detail 只读已交付；device invites 并入 device-detail；`list invites user`（/user-invites）结构性不可用（不在任何 OAuth scope）；delete/invite 写待批次 B
+- FR-B8 Webhooks/OAuth Apps/Posture：P3（N10–N12；**N13 日志投递配置范围外**——Personal 订阅边界裁定 2026-12-17，log_streaming/网络流量日志为付费能力）。进度（12-18）：webhooks/oauth-apps 只读已交付；posture（N12）与各项写待批次 B
+- FR-B9 Surge 本地数据面状态（N18，P2，[ADR-0007](adr/0007-surge-local-dataplane-channel.md)）：显式 opt-in 偏好 `surgeDataplaneEnabled`（默认 false，未勾选=零探测零 UI）；勾选后只读呈现本机实时态、逐 peer P2P/relay/延迟、home DERP/netcheck 观测（来源强制标"本地 (Surge)"，语义限"本机↔peer"）；无 Surge/未启外部控制→空态+指引。不新增命令、不写 Surge。（✅ 12-18 真机验收通过）
 
 ### FR-C 横切需求
 
@@ -101,16 +101,16 @@
 
 | 里程碑 | 内容 | 出口条件 |
 |---|---|---|
-| **M0（当前）** | 项目初始化：README / 需求分析 / 对照表 / ADR / git 仓库 | 本文档 + 6 篇 ADR 评审通过 |
+| **M0** ✅（12-16 基线评审通过） | 项目初始化：README / 需求分析 / 对照表 / ADR / git 仓库 | 本文档 + 6 篇 ADR 评审通过 |
 | **M1** ✅（12-16 交付，12-17 真机验收通过） | 扩展骨架 + FR-A 全部（对标组）+ FR-C1/C2；用真实 tailnet 数据回填对照表 §四的字段核实项 | 14 命令清单中可实现的 9 个 + menubar + 错误视图可用；对照表状态全部核实 |
-| **M2** ✅（12-17 真机验收关闭：三轮反馈修复完毕，keys 写路径闭环实测） | FR-B1–B4 + Widgets（FR-A10）+ policy-view/tailnet-info（P1 读）；contacts-view 因 `account_settings:read` 未授顺延 | P1 只读管理面全量；小组件入 Raycast 小组件面板 |
-| **M3** | FR-B5–B8（P2/P3 写操作，含二次确认体系）+ FR-B9（Surge 数据面 opt-in 增强，ADR-0007） | 破坏性操作全部带确认与留档机制；FR-B9 三态语义（未勾选/降级/启用）经真机双环境验证 |
+| **M2** ✅（12-17 真机验收关闭：三轮反馈修复完毕，keys 写路径闭环实测） | FR-B1–B4 + Widgets（FR-A10）+ policy-view/tailnet-info（P1 读）；contacts-view 因 `account_settings:read` 未授顺延（12-17 批次 A 补授后已交付） | P1 只读管理面全量；小组件入 Raycast 小组件面板 |
+| **M3**（进行中） | FR-B5–B8（P2/P3 写操作，含二次确认体系）+ FR-B9（Surge 数据面 opt-in 增强，ADR-0007）。进度：FR-B6（N2/N3 设备写+批量清理）、FR-B9（N18）、N19 写保护已交付，FR-B9 ①真机验收 12-18 通过；N6/N7/N9/N10/N11 只读面 12-17/18 补齐；FR-B5/B7/B8 写面待批次 B 补授 | 破坏性操作全部带确认与留档机制；FR-B9 三态语义（未勾选/降级/启用）经真机双环境验证 ✅（12-18） |
 | **M4** | 打磨与（可选）发布：图标/命名合规、README 使用文档、版本号与 CHANGELOG 流程 | 若发布 Store：以个人 owner 名，避开官方美术资产 |
 
 ## 7. 约束与依赖
 
 - **运行依赖**：Raycast（macOS）、本地 tscli 二进制、tscli 侧已配置的 API Key/OAuth（`~/.tscli.yaml` 或 `TAILSCALE_API_KEY`/`TAILSCALE_TAILNET` 环境变量）。
-- **授权约束**：所需 scope 逐条声明于 [docs/API-SCOPES.md](API-SCOPES.md)；基线 9 项验证生效（`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`），2026-12-17 **批次 A 追加 10 项只读已授**（`users/account_settings/feature_settings/webhooks/oauth_apps/networking_settings/device_invites/logs:configuration:read` 全部核实或通道待修 + `log_streaming:read` + `devices:core:read`；`logs:network:read` 套餐门控不可得）；**能力面按 Personal 订阅边界裁剪**（§2.2），`log_streaming:read` 虽授但对应功能范围外。新增功能 PR 须同步更新该文档（ADR-0006 流程的一部分）。
+- **授权约束**：所需 scope 逐条声明于 [docs/API-SCOPES.md](API-SCOPES.md)；基线 9 项验证生效（`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`），2026-12-17 **批次 A 追加只读：8 项生效**（`users:read, account_settings:read, feature_settings:read, webhooks:read, oauth_apps:read, networking_settings:read, device_invites:read, logs:configuration:read`[tscli 子命令凭据 bug，通道待修]）**+ 2 项范围外**（`log_streaming:read`/`logs:network:read`，Personal 套餐门控，§2.2）；`devices:core:read` 由基线 `devices:core` 隐含。**能力面按 Personal 订阅边界裁剪**。新增功能 PR 须同步更新该文档（ADR-0006 流程的一部分）。
 - **上游约束**：能力面完全受限于 tscli 命令树（见对照表 §二/§四）；"tscli 能力保持跟踪对齐"是项目长期义务而非一次性动作。
 - **开发工具链**：`@raycast/api` + TypeScript + `npm`（官方同款技术栈，利于对标实现细节比对；开发期 `npm run dev` 走 `ray develop`）。
 
@@ -131,6 +131,6 @@
 | # | 问题 | **决议** |
 |---|---|---|
 | Q1 | 交付形态：单个全功能 TS Extension（ADR-0002）是否符合"一组 Raycast Extension"的预期？ | ✅ 按默认：单扩展；管理增量过大时 M3 评估拆分 `tscli-admin` |
-| Q2 | 对标缺失项（Connect/Disconnect/Netcheck 等 5 项 ❌）是否需要占位命令？ | ✅ 按默认：不占位，只收录对照表（doctor 内含 Surge 指引项） |
+| Q2 | 对标缺失项（Connect/Disconnect/Netcheck 等 5 项本地连接命令 ❌，#8–#12；另 #5 exit-node 因 tscli 字段缺口 ❌，合计 6）是否需要占位命令？ | ✅ 按默认：不占位，只收录对照表（doctor 内含 Surge 指引项） |
 | Q3 | 发布 Raycast Store 还是个人安装？ | ✅ 按默认：个人使用优先（`ray develop`）；M4 再议发布 |
 | Q4 | Widgets 是否随 M1 抢跑？ | ✅ 按默认：M2；M1 完成后视验证情况可提前 |
