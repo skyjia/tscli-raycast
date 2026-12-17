@@ -341,7 +341,7 @@ const inflight = new Map<string, Promise<unknown>>();
 
 async function cachedJson<T>(args: string[], ttlMs?: number, force?: boolean): Promise<T> {
   const tailnet = (await resolveActiveTailnet()) ?? "default";
-  const key = `${tailnet}|${args.join(" ")}`;
+  const key = `${tailnet}|${args.join("\0")}`;
   const hit = cache.get(key);
   if (!force && ttlMs && hit && Date.now() - hit.at < ttlMs) return hit.value as T;
   const existing = inflight.get(key);
