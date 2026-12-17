@@ -1,6 +1,7 @@
 import { Action, ActionPanel, Icon, List } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { getTailnetSettings, listOrgTailnets, resolveActiveTailnet } from "./api/tscli";
+import { SettingsForm } from "./components/AdminForms";
 import { ErrorList } from "./components/ErrorList";
 import { relTime } from "./lib/format";
 import { Tailnet } from "./types";
@@ -77,6 +78,20 @@ export default function TailnetInfo() {
         {settingEntries.length === 0 && (
           <List.Item title="No settings visible" subtitle="get settings returned empty for this credential scope" icon={Icon.Info} />
         )}
+        <List.Item
+          title="Edit settings…"
+          icon={Icon.Pencil}
+          keywords={["edit", "save", "approval", "settings"]}
+          actions={
+            <ActionPanel>
+              <Action.Push
+                title="Edit Settings"
+                icon={Icon.Pencil}
+                target={<SettingsForm current={settings} onSaved={() => void revalidate()} />}
+              />
+            </ActionPanel>
+          }
+        />
       </List.Section>
     </List>
   );

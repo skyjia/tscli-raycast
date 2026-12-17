@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added — M3 写面主体（2026-12-18，批次 B · 代码完成，待授权 + 真机验收）
+- 五面写操作全建（用户裁定一次实现）：**policy-edit**（N8）、**users delete**（N6）、**webhooks CRUD**（N10）、**oauth-apps CRUD**（N11）、**settings/contacts 写**（N9）。10 个适配层写函数全部 `assertWritable`（FR-C5 fail-closed）→ `runText`（写回执人读文本）→ `invalidateCache`；破坏性删除（user/webhook/oauth-app）与 policy 恢复走 `confirmAlert`（FR-C3，`primaryAction` Destructive）。
+- **policy 留档机制（FR-B5）**：编辑前 `savePolicyBackup` 快照 pre-edit 文本到 LocalStorage `policyBackup`；`policy-view` 新增 Edit Policy（Push 全量替换表单）+ Restore Last Backup（confirmAlert，恢复前先留档当前）。
+- 新组件 `AdminForms.tsx`：PolicyEdit / Settings / ContactEdit / WebhookCreate·Edit / OAuthAppCreate·Edit 表单。**SettingsForm 守卫**：`current` 缺失的字段不发送（避免空 settings 把所有 toggle 静默清零）；bool 旗标用 `--flag=value`（FR-B6 教训）；network-flow-logging 付费能力不暴露。
+- 接线：policy-view（edit/restore）、tailnet-info（Edit Settings）、contacts-view（Edit Contact）、webhooks/oauth-apps（Create/Edit/Delete）、users（Delete User，高危强警示"删唯一 owner 可致锁死"）。
+- **前提**：批次 B 写 scope（`policy_file`/`users`/`webhooks`/`oauth_apps`/`feature_settings`/`account_settings`）需用户在 Admin Console 补授，真实写入才生效（否则 API 404 缺 scope 伪装）；Write Protection 默认 ON 全程把关。
+- 验证：tsc ✓；ray lint 0 errors（Prettier 经 fix-lint）；ray build ✓；esbuild+stub 冒烟——10 写函数 WP-ON 全 `write-blocked` 零 spawn + policy 留档往返 ✓。真实写入路径待批次 B 授权后真机验收。
+
 ### Fixed — tags/advertisesExitNode 误判更正（2026-12-18，上游源码复核）+ 3 条 issue 草稿
 - **误判更正**：原"tscli 丢弃 tags 和 advertisesExitNode"经上游源码（`pkg/apitype/models.go` Device 结构体，无嵌入）复核拆分——`advertisesExitNode` **确缺字段**（真 tscli 缺陷，Go 反序列化忽略→输出缺失）；`tags` **有定义**（`Tags []string json:"tags,omitempty"`）、适配层 `normalizeDevice` 已映射 `d.tags`，输出无 tags 仅因设备未打 tag（omitempty 省略空值），**非丢弃**（原结论把 omitempty 空值误读为字段丢弃）。**Personal 订阅排除**：均属结构体/命令面/本地代码层事实，与套餐无关（套餐门控会是 HTTP 后 403 billing-plan）。
 - **文档回写**：CLAUDE.md ground truth；COMPARISON #1（🟡 理由改为"未对真实 Mullvad 设备正向验证"——过滤功能性、tags 可用，没验证的不下结论、不升 ✅）/#5（缺口收敛为仅 advertisesExitNode）/N2（tags 表单预填）/§4.2 实测行+触发器行；API-SCOPES `networking_settings:read`（经 `get settings` 可消费 httpsEnabled/regionalRoutingOn 等，更正"无对应命令"）。

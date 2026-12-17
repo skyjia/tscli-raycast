@@ -1004,6 +1004,178 @@ export async function listDeviceInvites(nodeId: string, opts: { force?: boolean 
   return (arr ?? []).map(normalizeRecord);
 }
 
+// ---------------------------------------------------------------------------
+// M3 batch-B write surfaces (N6/N8/N9/N10/N11). Hard rules (CLAUDE.md): every
+// write awaits assertWritable() BEFORE spawn (FR-C5 fail-closed); tscli write
+// receipts are human text (no stable JSON) -> runText (exit 0 = success); success
+// invalidates cache so views refetch. Destructive ops add confirmAlert in the UI
+// (FR-C3). Batch-B WRITE scopes must be granted by the user (API-SCOPES §五 批次 B);
+// until then these reach the API and 404 (scope-missing伪装). pflag bool flags
+// need `--flag=value` form (FR-B6 lesson).
+// ---------------------------------------------------------------------------
+
+/** N8 `set policy --body <hujson> [--if-match <etag>]` — WHOLE-FILE replace.
+ * Caller MUST archive the pre-edit text first (savePolicyBackup, FR-B5 留档). */
+export async function setPolicy(body: string, ifMatch?: string): Promise<string> {
+  await assertWritable("set policy");
+  const args = ["set", "policy", "--body", body];
+  if (ifMatch) args.push("--if-match", ifMatch);
+  const out = await runText(args);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N6 `delete user --user <id>` — removes the user AND their devices. HIGH RISK. */
+export async function deleteUser(userId: string): Promise<string> {
+  await assertWritable("delete user");
+  const out = await runText(["delete", "user", "--user", userId]);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N10 `create webhook --url <url> [--provider <p>] [--subscription <s>…]`. */
+export async function createWebhook(o: { url: string; provider?: string; subscriptions?: string[] }): Promise<string> {
+  await assertWritable("create webhook");
+  const args = ["create", "webhook", "--url", o.url];
+  if (o.provider) args.push("--provider", o.provider);
+  for (const s of o.subscriptions ?? []) args.push("--subscription", s);
+  const out = await runText(args);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N10 `set webhook --id <id> [--subscription <s>…] [--rotate]` (update / rotate secret). */
+export async function updateWebhook(o: { id: string; subscriptions?: string[]; rotate?: boolean }): Promise<string> {
+  await assertWritable("set webhook");
+  const args = ["set", "webhook", "--id", o.id];
+  for (const s of o.subscriptions ?? []) args.push("--subscription", s);
+  if (o.rotate) args.push("--rotate");
+  const out = await runText(args);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N10 `delete webhook --id <id>`. */
+export async function deleteWebhook(id: string): Promise<string> {
+  await assertWritable("delete webhook");
+  const out = await runText(["delete", "webhook", "--id", id]);
+  invalidateCache();
+  return out.trim();
+}
+
+export interface OAuthAppInput {
+  name?: string;
+  description?: string;
+  scopes?: string[];
+  redirectUris?: string[];
+  nodeAttributes?: string[];
+}
+
+function oauthAppArgs(o: OAuthAppInput): string[] {
+  const args: string[] = [];
+  if (o.name) args.push("--name", o.name);
+  if (o.description) args.push("--description", o.description);
+  for (const s of o.scopes ?? []) args.push("--scope", s);
+  for (const r of o.redirectUris ?? []) args.push("--redirect-uri", r);
+  for (const a of o.nodeAttributes ?? []) args.push("--allowed-node-attribute", a);
+  return args;
+}
+
+/** N11 `create oauth-app --name <name> [--description/--scope/--redirect-uri/--allowed-node-attribute …]`. */
+export async function createOAuthApp(o: OAuthAppInput): Promise<string> {
+  await assertWritable("create oauth-app");
+  const out = await runText(["create", "oauth-app", ...oauthAppArgs(o)]);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N11 `set oauth-app --id <id> […]`. */
+export async function updateOAuthApp(id: string, o: OAuthAppInput): Promise<string> {
+  await assertWritable("set oauth-app");
+  const out = await runText(["set", "oauth-app", "--id", id, ...oauthAppArgs(o)]);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N11 `delete oauth-app --id <id>`. */
+export async function deleteOAuthApp(id: string): Promise<string> {
+  await assertWritable("delete oauth-app");
+  const out = await runText(["delete", "oauth-app", "--id", id]);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N9 `set contact --type <primary|billing|security> [--email <e>] [--resend]`. */
+export async function setContact(o: { type: string; email?: string; resend?: boolean }): Promise<string> {
+  await assertWritable("set contact");
+  const args = ["set", "contact", "--type", o.type];
+  if (o.email) args.push("--email", o.email);
+  if (o.resend) args.push("--resend");
+  const out = await runText(args);
+  invalidateCache();
+  return out.trim();
+}
+
+/** N9 `set settings` — partial update (only provided flags change). Bool flags use
+ * `--flag=value`. network-flow-logging is paid-plan (Personal out-of-scope) and
+ * intentionally NOT exposed here. */
+export interface SettingsInput {
+  devicesApproval?: boolean;
+  devicesAutoUpdates?: boolean;
+  devicesKeyDurationDays?: number;
+  usersApproval?: boolean;
+  usersRoleAllowedToJoin?: string;
+  postureIdentityCollection?: boolean;
+  regionalRouting?: boolean;
+  routeSelection?: string;
+  adminConsoleSessionTimeoutMinutes?: number;
+}
+
+export async function setSettings(o: SettingsInput): Promise<string> {
+  await assertWritable("set settings");
+  const args = ["set", "settings"];
+  if (o.devicesApproval !== undefined) args.push(`--devices-approval=${o.devicesApproval}`);
+  if (o.devicesAutoUpdates !== undefined) args.push(`--devices-auto-updates=${o.devicesAutoUpdates}`);
+  if (o.devicesKeyDurationDays !== undefined) args.push("--devices-key-duration", String(o.devicesKeyDurationDays));
+  if (o.usersApproval !== undefined) args.push(`--users-approval=${o.usersApproval}`);
+  if (o.usersRoleAllowedToJoin) args.push("--users-role-join", o.usersRoleAllowedToJoin);
+  if (o.postureIdentityCollection !== undefined) args.push(`--posture-identity-collection=${o.postureIdentityCollection}`);
+  if (o.regionalRouting !== undefined) args.push(`--regional-routing=${o.regionalRouting}`);
+  if (o.routeSelection) args.push("--route-selection", o.routeSelection);
+  if (o.adminConsoleSessionTimeoutMinutes !== undefined)
+    args.push("--admin-console-session-timeout-minutes", String(o.adminConsoleSessionTimeoutMinutes));
+  const out = await runText(args);
+  invalidateCache();
+  return out.trim();
+}
+
+// ---------------------------------------------------------------------------
+// Policy archival (FR-B5 留档): snapshot the pre-edit policy text in LocalStorage
+// so a whole-file replace can be rolled back. Not a credential (NFR-5 unaffected).
+// ---------------------------------------------------------------------------
+
+const POLICY_BACKUP_KEY = "policyBackup";
+
+export async function savePolicyBackup(text: string): Promise<void> {
+  try {
+    await raycastApi.LocalStorage.setItem(POLICY_BACKUP_KEY, JSON.stringify({ at: Date.now(), text }));
+  } catch (e) {
+    debugLog("policy backup save failed", e);
+  }
+}
+
+export async function loadPolicyBackup(): Promise<{ text: string; at: number } | null> {
+  try {
+    const raw = await raycastApi.LocalStorage.getItem<string>(POLICY_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number; text?: string };
+    if (typeof parsed?.text !== "string" || typeof parsed.at !== "number") return null;
+    return { text: parsed.text, at: parsed.at };
+  } catch {
+    return null;
+  }
+}
+
 /** `get policy` returns HuJSON **text** (verified), not JSON. */
 export async function getPolicyText(): Promise<string> {
   return await runText(["get", "policy"]);

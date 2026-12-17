@@ -1,6 +1,7 @@
-import { Action, ActionPanel, Detail, Icon, List } from "@raycast/api";
+import { Action, ActionPanel, Alert, confirmAlert, Detail, Icon, List, Toast, showToast } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
-import { getUser, listUsers } from "./api/tscli";
+import { deleteUser, getUser, listUsers } from "./api/tscli";
+import { failureText } from "./components/DeviceForms";
 import { ErrorList } from "./components/ErrorList";
 import { relTime } from "./lib/format";
 import { User } from "./types";
@@ -13,10 +14,28 @@ import { User } from "./types";
  */
 const ADMIN_USERS = "https://login.tailscale.com/admin/users";
 
+async function removeUser(u: User, reload: () => void) {
+  const yes = await confirmAlert({
+    title: "Delete user?",
+    message: `${u.loginName ?? u.id} will be removed AND all their devices deleted from the tailnet. This cannot be undone. Deleting the only owner can lock you out.`,
+    icon: Icon.Warning,
+    primaryAction: { title: "Delete User", style: Alert.ActionStyle.Destructive },
+  });
+  if (!yes) return;
+  try {
+    await deleteUser(u.id);
+    await showToast({ style: Toast.Style.Success, title: "User deleted", message: u.loginName ?? u.id });
+    reload();
+  } catch (e) {
+    await showToast({ style: Toast.Style.Failure, title: "Delete failed", message: failureText(e) });
+  }
+}
+
 export default function Users() {
   const { data, isLoading, error, revalidate } = usePromise(() => listUsers(), []);
   if (error) return <ErrorList error={error} onRetry={() => void revalidate()} originalTitle="Users" />;
   const users = data ?? [];
+  const reload = () => void revalidate();
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Filter users…">
       <List.Section title={`Users · ${users.length}`}>
@@ -32,6 +51,7 @@ export default function Users() {
               <ActionPanel>
                 <Action.Push title="User Detail" icon={Icon.Eye} target={<UserDetail userId={u.id} fallback={u} />} />
                 {u.loginName && <Action.CopyToClipboard title="Copy Login Name" content={u.loginName} />}
+                <Action title="Delete User" icon={Icon.Trash} style={Action.Style.Destructive} onAction={() => removeUser(u, reload)} />
                 <Action.OpenInBrowser title="Open in Admin Console" url={ADMIN_USERS} icon={Icon.Globe} />
               </ActionPanel>
             }

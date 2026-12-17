@@ -1,6 +1,7 @@
 import { Action, ActionPanel, Icon, List } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { getContacts, prefs, resolveActiveTailnet } from "./api/tscli";
+import { ContactEditForm } from "./components/AdminForms";
 import { ErrorList } from "./components/ErrorList";
 import { TailnetContacts } from "./types";
 
@@ -39,6 +40,7 @@ export default function ContactsView() {
           icon={Icon.Network}
           actions={
             <ActionPanel>
+              <Action.Push title="Edit Contact" icon={Icon.Pencil} target={<ContactEditForm onSaved={() => void revalidate()} />} />
               <Action.OpenInBrowser
                 title="Open in Admin Console"
                 url={prefs().adminConsoleURL?.trim() || "https://login.tailscale.com/admin/machines"}

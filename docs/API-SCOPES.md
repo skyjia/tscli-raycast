@@ -138,6 +138,8 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | （控制组）`devices:core:read` | `list devices` | 200（6 设备字段全） | ✅ 基线自洽，实验可信 |
 
 *批次 B——写能力（随对应功能实施时才授，最小授权）*：
+
+> **实施进度（2026-12-18）**：下表写功能的**代码已全部实现**（policy-edit/users-delete/webhooks·oauth-apps CRUD/settings·contacts 写，10 个适配层写函数 + AdminForms，全经 `assertWritable`，破坏性删除 confirmAlert，policy 编辑前留档）。**这些写 scope 尚未授予**——需用户在 Admin Console 按下表补授后做真机写入验收；未授时写入到达 API 会 404（缺 scope 伪装）。Write Protection 默认 ON，补授后仍需显式关闸才放行。
 | 功能 | 需追加（裸名=写） | 捆绑要求 |
 |---|---|---|
 | FR-B5 policy-edit | `policy_file` | `devices:posture_attributes` ✓已有 + `devices:core:read`（建议随批加入，当前只有裸 `devices:core`，捆绑字面要求 :read 变体） |
