@@ -12,6 +12,7 @@
 - UI 接线：DeviceListView 行徽标（P2P·Nms / relay·DERP xx，devices/my-devices/exit-nodes 共享）+ 详情面板"Local data-plane (via Surge)"段；`status` 副标题前置本地摘要；`menubar` 新增"Local Data-Plane (Surge)"分区（模块态/direct-relay 计数/home DERP/derpOnly 告警）；`device-detail` 选择器行徽标 + 富详情段；`doctor` SURGE_CHECK 静态改三态动态（未启用/可用/启用但不可用+hint）。
 - 真机冒烟（Surge Mac 6.13.0）：state=ready、homeDERP sfo(2)、5 peers 解析全通过；复测见同 peer relay→direct 翻转（实时性成立）；关闸零 spawn 验证；badge/join 单元校验通过。tsc/ray lint(0)/ray build 全绿。
 - 文档义务履行：COMPARISON #7/#14 补注、N18 交付态、§四.2 复测行；API-SCOPES §五无 scope 影响声明；CLAUDE.md 架构段新增通道治理。
+- Widgets 接线（同日追加需求）：`widget-devices` 在线 peer 副标题带本机↔设备路径徽标（`online · P2P · 26ms` / `online · relay · DERP lax`），`widget-status` 副标题追加路径摘要（derpOnly 时显示 `local: DERP-only`）；均经 `dataplaneEnabled()` 门控，未勾选渲染与原先逐字节一致；COMPARISON W1/W2 补注。
 
 ### Docs — ADR-0007 起草：Surge 本地数据面状态通道（2026-12-17，Proposed）
 - 触发：`surge-cli proxy-runtime-status Tailnet --raw` 实测（Surge Mac 6.13.0）暴露完整"本机↔peer"数据面状态——`connectionType(direct/relay)`/`directAddress`/`derpRegion`/`latencyMs`、本机 `state/derpOnly/homeDERP/netcheck/exitNode`。SaaS API 与 tscli 结构上不可能提供 pairwise 路径信息，ADR-0004"待 tscli 补能力"的触发器等不来。

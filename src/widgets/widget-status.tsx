@@ -1,5 +1,6 @@
 import { Action, ActionPanel, Icon, LaunchType, Widget, launchCommand } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
+import { dataplaneEnabled, dataplaneSummary, getDataplane } from "../api/surge";
 import { backgroundTtlMs, getStoredActiveTailnet, resolveSelfDevice } from "../api/tscli";
 import { deviceLabel, deviceStateLabel, primaryIp, relTime } from "../lib/format";
 
@@ -11,11 +12,17 @@ interface StatusData {
 
 async function load(): Promise<StatusData> {
   try {
-    const [{ device }, tailnet] = await Promise.all([resolveSelfDevice({ ttlMs: backgroundTtlMs() }), getStoredActiveTailnet()]);
+    const [{ device }, tailnet, dp] = await Promise.all([
+      resolveSelfDevice({ ttlMs: backgroundTtlMs() }),
+      getStoredActiveTailnet(),
+      dataplaneEnabled() ? getDataplane() : Promise.resolve(null),
+    ]);
+    // FR-B9: local (Surge) path summary, opt-in only
+    const localBit = dp ? (dp.derpOnly ? "local: DERP-only" : dataplaneSummary(dp)) : undefined;
     if (device) {
       const online = device.online;
       const ip = primaryIp(device);
-      const bits = [deviceStateLabel(device), ip, tailnet ?? "default"].filter(Boolean);
+      const bits = [deviceStateLabel(device), ip, tailnet ?? "default", localBit].filter(Boolean);
       const subtitle = bits.join(" · ") + (device.online ? "" : device.lastSeen ? ` · seen ${relTime(device.lastSeen)}` : "");
       return { title: `${deviceLabel(device)}${online ? "" : " · offline"}`, subtitle, online };
     }

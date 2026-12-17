@@ -44,8 +44,8 @@
 
 | # | 官方 Widget | 本项目 Widget（拟） | 本项目底层 | 状态 | 备注 |
 |---|---|---|---|---|---|
-| W1 | Tailscale Status `connection-status` | `connection-status` | 同命令 7 | 🟡 | 缺"本地是否连接"实时态与 exit-node 使用态；其余字段等价 |
-| W2 | Tailscale Devices `tailnet-devices` | `tailnet-devices` | 同命令 1 | ✅ | 在线优先排序（按 API `Connected`/`LastSeen`） |
+| W1 | Tailscale Status `connection-status` | `connection-status` | 同命令 7 | 🟡 | 缺"本地是否连接"实时态与 exit-node 使用态；其余字段等价。FR-B9 opt-in 开启后副标题追加"本地(Surge)"路径摘要（N direct · M relay / DERP-only 告警） |
+| W2 | Tailscale Devices `tailnet-devices` | `tailnet-devices` | 同命令 1 | ✅ | 在线优先排序（按 API `Connected`/`LastSeen`）。FR-B9 opt-in 开启后在线 peer 副标题带本机关联路径徽标（P2P·Nms / relay·DERP xx） |
 
 ### 3. 列表/详情动作（README "Actions"）
 
