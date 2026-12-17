@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Docs — ADR-0007 起草：Surge 本地数据面状态通道（2026-12-17，Proposed）
+- 触发：`surge-cli proxy-runtime-status Tailnet --raw` 实测（Surge Mac 6.13.0）暴露完整"本机↔peer"数据面状态——`connectionType(direct/relay)`/`directAddress`/`derpRegion`/`latencyMs`、本机 `state/derpOnly/homeDERP/netcheck/exitNode`。SaaS API 与 tscli 结构上不可能提供 pairwise 路径信息，ADR-0004"待 tscli 补能力"的触发器等不来。
+- 决策要点：通道**只读且命令面钉死**（仅此一条 surge-cli 查询，禁写禁配置）；`src/api/surge.ts` 归适配层、复用 TTL/错误模型；填补 ADR-0004 的"本机实时态"与"netcheck 观测"两项 ❌，**不**触碰 Connect/Disconnect/exit-node 启用；可选增强+显式降级（无 Surge 环境零扰动）；原始输出含真实标识永不入档；条件性第三基线并入 ADR-0006 机制；UI 落点 M3（status/menubar/device-detail 徽标，不加新命令）。
+- 联动：COMPARISON 增 N18 行（🔁 M3）+ §四.2 脱敏字段形状回填 + ➕ 计数 14→15；ADR-0003/0004 状态行加指针（不改历史正文）。
+- 待办：用户验收后 0007 Proposed→Accepted；实施 PR 内补 REQUIREMENTS FR 与 #7/#14 备注。
+
 ### Fixed — 真机验收三轮反馈（2026-12-17，Create 提交无反应）
 - **根因（adapter 探针实测）**：本 tailnet 凭据创建 tailnet-owned key，**无 tags 必 400**（`tailnet-owned auth key must have tags set`）；且 `classifyExit` 的宽松 `/auth/` 正则命中 tscli 错误文本里的 "auth-key" 字样，把 400 误报为 auth 失败（附误导性 key 提示）。
 - 修复：错误模型新增 **`bad-request`** kind（400 优先于 auth 模式匹配）；`keys` 创建表单 **Tags 必填前置校验**（空则 Failure toast，不发请求）；5 个 mutation 处理器（keys create/revoke、dns 两表单、MagicDNS 开关）全部 try/catch + `showToast`（本版本无 `Toast.show`，函数名是 `showToast`），**任何写失败都可见且表单不关闭**。

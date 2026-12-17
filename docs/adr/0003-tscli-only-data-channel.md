@@ -1,6 +1,6 @@
 # 0003. 数据通道：一切经本地 tscli 子进程（JSON 输出）
 
-- 状态：Accepted
+- 状态：Accepted（通道边界被 [ADR-0007](0007-surge-local-dataplane-channel.md) Proposed 修订：新增只读本地数据面状态通道，SaaS API 通道仍仅 tscli）
 - 日期：2026-12-16
 
 ## 上下文

@@ -98,6 +98,7 @@
 | N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 不排期 | 风险 > 收益；留在 Admin Console |
 | N16 | profiles 管理 | 并入 `switch-tailnet` 列表（auth-type 标注） | `tscli config profiles list` / `config show` | ✅ M2 | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
 | N17 | tscli agent/completion 子树 | — | — | 不适用 | 不适用 | 与 Raycast 场景无关 |
+| N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | 🔁 M3（ADR-0007 Proposed） | P2 | 可选增强：无 Surge/未启外部控制→显式降级；语义严格限"本机↔peer"视角 |
 
 ## 三、汇总统计
 
@@ -108,7 +109,7 @@
 | 🔁 替代实现 | 3 | #4（profiles）、#13（doctor）、A4 |
 | ❌ 未实现 | 6 | #5（启用动作 + tscli 字段缺口双因素）、#8、#9、#10、#11、#12 |
 | ⚪ 不需要 | 1 | P2 |
-| ➕ 新增功能域 | 14 | N1–N14、N16（N15/N17 不排期/不适用） |
+| ➕ 新增功能域 | 15 | N1–N14、N16、N18（N15/N17 不排期/不适用） |
 
 > 统计口径：命令 14 项 + Widget 2 项 + 动作 6 项 + 偏好 8 项 = 30 个对照点；其中官方 22 个点（含 5 个 ❌）。
 
@@ -138,4 +139,5 @@
 | `get dns configuration` | 返回 `{preferences:{magicDNS:true}}` | normalizeDnsConfiguration 已按此形状修正 |
 | `config profiles list` | 返回 `{active-tailnet, tailnets:[{name,tailnet,active,auth-type}]}` | listProfiles 已修正解析；#4 名称来源改为 profiles（本地，无需 scope） |
 | `list services` | 404 not found（当前未授 `services:read`；亦可能特性未启用） | 待补授后复测：403→scope、404 仍现→特性未启用；#3 维持 🟡 |
+| `surge-cli proxy-runtime-status Tailnet --raw`（2026-12-17 实测，Surge Mac 6.13.0） | 顶层 `{type:"Tailscale", tailscale:{…}}`；**逐 peer**：`connectionType`(direct/relay)/`directAddress`/`derpRegionID/Code`/`handshakeCompleted`/`online/status`/`latencyMs`/`candidateEndpoints`/`stableID`；**本机全局**：`state`(ready)/`derpOnly`/`homeDERPRegionID/Code`/`derpConnections[]`/`reportedEndpoints`/`localEndpoints`/`netcheck{stunProbeCount,regionLatencyMs,lastSuccessAgo}`/`exitNode{status,enabled,selector}`/`dns.records`（脱敏：原始输出含 FQDN/nodeID/端点，永不入档） | N18 数据源确认可用（仅"本机↔peer"视角；offline peer 的 directAddress 为残留需门控）；实施按 ADR-0007 |
 | **触发器（已定性）**：tscli 输出暴露 `advertisesExitNode`/`tags` | v0.12.0 list 与单设备 --all 视图均缺失（已复核） | 已执行：#1 降 🟡、#5 降 ❌；候选动作：向 tscli 上游提 issue 请求透传该两字段，暴露后本两行回调 ✅/🟡 |

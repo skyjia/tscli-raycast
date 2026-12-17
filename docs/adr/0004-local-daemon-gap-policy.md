@@ -1,6 +1,6 @@
 # 0004. 本地守护进程能力缺口：不伪装、显式降级与剔除
 
-- 状态：Accepted
+- 状态：Accepted（被 [ADR-0007](0007-surge-local-dataplane-channel.md) Proposed 部分取代："本机实时态"与"netcheck 只读观测"经 Surge 通道补全，并收回备选方案中对 Surge 接口的整体弃案——限只读；其余 ❌ 项维持）
 - 日期：2026-12-16
 
 ## 上下文
