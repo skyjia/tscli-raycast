@@ -2,7 +2,7 @@ import { Clipboard, Color, Icon, Image, LaunchType, MenuBarExtra, launchCommand,
 import { usePromise } from "@raycast/utils";
 import { useEffect } from "react";
 import { dataplaneSummary, getDataplane } from "./api/surge";
-import { backgroundTtlMs, getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice } from "./api/tscli";
+import { backgroundTtlMs, getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice, writeProtectionStatus } from "./api/tscli";
 import { deviceLabel, primaryIp, relTime, sortDevices } from "./lib/format";
 import { isMullvad } from "./types";
 
@@ -20,16 +20,19 @@ interface MenuState {
   error?: string;
   /** FR-B9 (ADR-0007): present only when the opt-in is on and Surge responded */
   dataplane?: { summary?: string; state: string; derpOnly: boolean; home?: string; direct: number; relay: number };
+  /** FR-C5: effective Write Protection state */
+  wpOn?: boolean;
 }
 
 async function loadMenuState(): Promise<MenuState> {
   try {
     const ttlMs = backgroundTtlMs();
-    const [devices, self, tailnet, dp] = await Promise.all([
+    const [devices, self, tailnet, dp, wp] = await Promise.all([
       listDevices({ ttlMs }),
       resolveSelfDevice({ ttlMs }),
       getStoredActiveTailnet(),
-      getDataplane(), // FR-B9: null unless opted-in / degraded
+      getDataplane(),
+      writeProtectionStatus(),
     ]);
     const onlinePeers = dp?.peers.filter((p) => p.online && p.handshakeCompleted) ?? [];
     const dataplane = dp
@@ -60,6 +63,7 @@ async function loadMenuState(): Promise<MenuState> {
       mullvadCount,
       lastSeen: selfDevice?.lastSeen,
       dataplane,
+      wpOn: wp.on,
     };
   } catch (e: any) {
     return {
@@ -144,6 +148,12 @@ export default function MenuBar() {
           }}
         />
         <MenuBarExtra.Item title={`Tailnet: ${s.tailnet}`} icon={Icon.Network} />
+        <MenuBarExtra.Item
+          title={s.wpOn === false ? "Write Protection: OFF (writes allowed)" : "Write Protection: ON"}
+          icon={s.wpOn === false ? Icon.LockUnlocked : Icon.Lock}
+          onAction={() => launchCommand({ name: "write-protection", type: LaunchType.UserInitiated })}
+          tooltip="Open the Write Protection control"
+        />
       </MenuBarExtra.Section>
 
       {s.dataplane && (

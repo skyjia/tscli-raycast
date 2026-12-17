@@ -402,6 +402,8 @@ export interface GlobalPreferences {
   // Surge local data-plane channel (FR-B9 / ADR-0007) — explicit opt-in, default off
   surgeDataplaneEnabled?: boolean;
   surgeCliPath?: string;
+  /** FR-C5 Write Protection default (true = block write API calls); the toggle command overrides persistently */
+  writeProtection?: boolean;
   // status (command-level, visible in that command's getPreferenceValues)
   statusShowHostname?: boolean;
   statusShowIP?: boolean;

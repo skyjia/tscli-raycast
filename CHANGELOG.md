@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added — Write Protection 全局写保护（2026-12-17，FR-C5/N19，✅ M3）
+- **动机**：本扩展经 API 操作管理后台，权限较大；默认应收敛为只读。
+- **实现（fail-closed）**：适配层新增 `writeProtectionStatus()/setWriteProtectionOverride()/assertWritable()` 与错误 kind `write-blocked`（hint 指向开关）；5 个现存写函数（create/revoke key、MagicDNS、nameservers、searchpaths）spawn 前一律守卫——**拦截发生在进程启动之前**（冒烟以 binary-missing 反证放行路径，未产生真实密钥）。
+- **双轨开关**：偏好 `writeProtection`（checkbox，默认 true）提供默认值；新命令 **Toggle Write Protection**（view）显示生效态+来源，支持 开/关 切换与"重置回偏好"（LocalStorage `writeProtectionOverride` 持久覆盖——命令无法写偏好，故实态存 LocalStorage，与 ADR-0005 模式一致）。
+- **状态可视化**：keys/dns 列表顶部"ON 时锁条"（可一键跳转开关命令）、menubar Status 区锁行（点击直达）、doctor 新增检查项（off 时 warn + 提示及时回锁）、ErrorList write-blocked 图标/提示。
+- **冒烟矩阵**（node 桩）：默认无覆盖→write-blocked ✓；override off→放行 ✓；override on→再拦 ✓；reset→回偏好 true ✓；偏好 false 无覆盖→off ✓。tsc/lint(0)/build 全绿。
+- 文档：REQUIREMENTS FR-C5、COMPARISON N19（➕ 计数 16）、CLAUDE.md（架构"写前必 assertWritable"红线 + LocalStorage 键清单）。M3 新增写面（FR-B6/B5）实施时**必须继承守卫**。
+
 ### Changed/Docs — M3 启动（2026-12-17）
 - **显示名称大小写修订**：扩展名/菜单栏命令名/doctor 链接文案中的 `Tscli` → `tscli`，与命令行工具本名一致（`Tailscale (tscli)` / `Menu Bar Tailscale (tscli)` / "tscli Releases"）；`TscliError` 等代码标识符不动。README/CLAUDE.md 展示名同步。
 - **M3 补授清单定稿**（API-SCOPES §五，scope ID 逐条对照 trust-credentials 官方页核实）：批次 A 只读 10 项（`users:read, device_invites:read, account_settings:read, feature_settings:read, webhooks:read, oauth_apps:read, logs:configuration:read, log_streaming:read, logs:network:read, networking_settings:read`）；批次 B 写能力随功能实施分批（含 policy_file 捆绑 `devices:core:read` 建议）；**FR-B6 设备写操作零补授即可动工**（devices:core/devices:routes/dns 已授）。

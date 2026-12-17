@@ -82,6 +82,7 @@
 - FR-C2 `tscliPath` 偏好 + 自动发现（`which tscli` → `/opt/homebrew/bin/tscli` → `/usr/local/bin/tscli`）。
 - FR-C3 破坏性操作（delete/set 类）必须二次确认，文案含影响面与可逆性说明。
 - FR-C4 敏感值（API Key 不出现在任何命令输出/日志中；`config show` 类输出渲染时脱敏）。
+- FR-C5 **Write Protection**：全局写操作守卫，**默认开启（fail-closed）**——开启时一切写性 API 调用（create/revoke key、DNS 写、M3 设备写与 policy 编辑等）在适配层 `assertWritable` 直接拒绝，进程不 spawn；关闭方可放行。状态可在配置界面（`writeProtection` 偏好=默认值）与本扩展命令 `write-protection`（LocalStorage 持久覆盖，支持"重置回偏好"）双轨切换，命令态优先。UI 须显式呈现当前态（keys/dns 顶部锁条、menubar 状态行、doctor 检查项），读取类功能不受影响。（➕ 官方扩展无，N19）
 
 ## 5. 非功能需求（NFR）
 

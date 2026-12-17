@@ -16,6 +16,8 @@ type ExtensionPreferences = {
   "selfDeviceName"?: string,
   /** Background Refresh Interval - Target API refresh cadence for Status, Menu Bar and Widgets (drives the adapter cache TTL). Platform floors: Status/Menu Bar re-run every 1m, Widgets every 5m — longer values reduce API calls; shorter values only speed up the Menu Bar (its process stays alive). */
   "refreshInterval": "10s" | "30s" | "1m" | "5m" | "10m" | "30m" | "1h",
+  /** Write Protection - When on, all write-type Tailscale API calls (create/revoke keys, DNS edits, future device & policy writes) are blocked in the adapter. Use the Toggle Write Protection command to override at runtime; the override persists until reset. */
+  "writeProtection": boolean,
   /** Debug Logging - Dump tscli HTTP requests/responses and adapter diagnostics to the extension console. */
   "debugLogging": boolean,
   /** Admin Console URL - URL to the Tailscale Admin Console. */
@@ -65,6 +67,8 @@ declare namespace Preferences {
   export type PolicyView = ExtensionPreferences & {}
   /** Preferences accessible in the `tailnet-info` command */
   export type TailnetInfo = ExtensionPreferences & {}
+  /** Preferences accessible in the `write-protection` command */
+  export type WriteProtection = ExtensionPreferences & {}
   /** Preferences accessible in the `menubar` command */
   export type Menubar = ExtensionPreferences & {
   /** Menu Bar Display - Show your device hostname next to the menu bar icon */
@@ -114,6 +118,8 @@ declare namespace Arguments {
   export type PolicyView = {}
   /** Arguments passed to the `tailnet-info` command */
   export type TailnetInfo = {}
+  /** Arguments passed to the `write-protection` command */
+  export type WriteProtection = {}
   /** Arguments passed to the `menubar` command */
   export type Menubar = {}
 }

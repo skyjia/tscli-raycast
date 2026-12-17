@@ -51,6 +51,15 @@
       ]
     },
     {
+      "name": "writeProtection",
+      "type": "checkbox",
+      "required": false,
+      "title": "Write Protection",
+      "label": "Block write operations by default (read-only mode)",
+      "description": "When on, all write-type Tailscale API calls (create/revoke keys, DNS edits, future device & policy writes) are blocked in the adapter. Use the Toggle Write Protection command to override at runtime; the override persists until reset.",
+      "default": true
+    },
+    {
       "name": "debugLogging",
       "type": "checkbox",
       "required": false,
@@ -211,6 +220,13 @@
       "title": "Tailnet Info",
       "subtitle": "Tailscale (tscli)",
       "description": "Show org tailnets and current tailnet settings (read-only)",
+      "mode": "view"
+    },
+    {
+      "name": "write-protection",
+      "title": "Toggle Write Protection",
+      "subtitle": "Tailscale (tscli)",
+      "description": "View and flip the extension-wide read-only guard for write-type API calls (default: protected)",
       "mode": "view"
     },
     {

@@ -1,6 +1,6 @@
-import { Action, ActionPanel, Form, Icon, List, Toast, showToast, popToRoot, showHUD } from "@raycast/api";
+import { Action, ActionPanel, Form, Icon, LaunchType, List, Toast, launchCommand, popToRoot, showToast, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
-import { DnsDetails, getDnsDetails, setDnsNameservers, setDnsSearchPaths, setMagicDns } from "./api/tscli";
+import { DnsDetails, getDnsDetails, setDnsNameservers, setDnsSearchPaths, setMagicDns, writeProtectionStatus } from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
 
 /**
@@ -81,6 +81,7 @@ function SearchPathsForm({ current, onSaved }: { current: string[]; onSaved: () 
 
 export default function Dns() {
   const { data, isLoading, error, revalidate } = usePromise(() => getDnsDetails(), []);
+  const { data: wp } = usePromise(() => writeProtectionStatus(), []);
   if (error) return <ErrorList error={error} onRetry={() => void revalidate()} originalTitle="DNS" />;
 
   const d: DnsDetails = data ?? { nameservers: [], searchPaths: [], splitDNS: {} };
@@ -88,6 +89,24 @@ export default function Dns() {
 
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Filter DNS settings…">
+      {wp?.on && (
+        <List.Section title="Write Protection: ON">
+          <List.Item
+            title="DNS edits are currently blocked (read-only)"
+            subtitle="Turn the guard off in the Write Protection command"
+            icon={Icon.Lock}
+            actions={
+              <ActionPanel>
+                <Action
+                  title="Open Write Protection"
+                  icon={Icon.LockUnlocked}
+                  onAction={() => launchCommand({ name: "write-protection", type: LaunchType.UserInitiated })}
+                />
+              </ActionPanel>
+            }
+          />
+        </List.Section>
+      )}
       <List.Section title="MagicDNS">
         <List.Item
           title={d.magicDNS ? "MagicDNS enabled" : "MagicDNS disabled"}

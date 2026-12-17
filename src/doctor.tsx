@@ -9,6 +9,7 @@ import {
   prefs,
   resolveSelfDevice,
   tscliVersion,
+  writeProtectionStatus,
 } from "./api/tscli";
 import { deviceLabel } from "./lib/format";
 
@@ -29,6 +30,17 @@ interface Check {
 async function runChecks(): Promise<Check[]> {
   const checks: Check[] = [];
   const active = await getStoredActiveTailnet();
+
+  // 0) FR-C5 Write Protection (adapter-level guard, no spawn)
+  const wp = await writeProtectionStatus();
+  checks.push({
+    id: "write-protection",
+    title: wp.on ? "Write Protection ON (read-only)" : "Write Protection OFF — write calls allowed",
+    ok: true,
+    warn: !wp.on,
+    detail: `Effective state: ${wp.on ? "writes blocked in the adapter before any spawn" : "writes pass the guard"} · source: ${wp.source === "override" ? "runtime toggle (persisted)" : "preference default"}`,
+    hint: wp.on ? undefined : "Turn Write Protection back on from the Toggle Write Protection command when you are done writing.",
+  });
 
   // 1) binary + version
   let version: string | undefined;
@@ -239,7 +251,7 @@ export default function Doctor() {
                 />
                 <Action title="Run Doctor Again" icon={Icon.ArrowClockwise} onAction={() => void revalidate()} />
                 {c.id === "binary" && (
-                  <Action.OpenInBrowser title="tscli Releases" url="https://github.com/jaxxstorm/tscli/releases" icon={Icon.Globe} />
+                  <Action.OpenInBrowser title="Tscli Releases" url="https://github.com/jaxxstorm/tscli/releases" icon={Icon.Globe} />
                 )}
                 <Action.OpenInBrowser
                   title="Open Admin Console"

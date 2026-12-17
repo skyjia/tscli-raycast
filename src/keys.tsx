@@ -1,7 +1,20 @@
-import { Action, ActionPanel, Detail, Form, Icon, List, Toast, showToast, popToRoot, showHUD } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Detail,
+  Form,
+  Icon,
+  LaunchType,
+  List,
+  Toast,
+  launchCommand,
+  popToRoot,
+  showToast,
+  showHUD,
+} from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useState } from "react";
-import { createAccessKey, listAccessKeys, revokeAccessKey } from "./api/tscli";
+import { createAccessKey, listAccessKeys, revokeAccessKey, writeProtectionStatus } from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
 import { relTime } from "./lib/format";
 import { AccessKey } from "./types";
@@ -119,6 +132,7 @@ function RevokeKeyForm({ k, onRevoked }: { k: AccessKey; onRevoked: () => void }
 
 export default function Keys() {
   const { data, isLoading, error, revalidate } = usePromise(() => listAccessKeys(), []);
+  const { data: wp } = usePromise(() => writeProtectionStatus(), []);
   const [justCreated, setJustCreated] = useState<string | undefined>();
 
   if (error) return <ErrorList error={error} onRetry={() => void revalidate()} originalTitle="Access Keys" />;
@@ -126,6 +140,24 @@ export default function Keys() {
   const keys = data ?? [];
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Filter keys…">
+      {wp?.on && (
+        <List.Section title="Write Protection: ON">
+          <List.Item
+            title="Create/revoke are currently blocked (read-only)"
+            subtitle="Turn the guard off in the Write Protection command to mutate keys"
+            icon={Icon.Lock}
+            actions={
+              <ActionPanel>
+                <Action
+                  title="Open Write Protection"
+                  icon={Icon.LockUnlocked}
+                  onAction={() => launchCommand({ name: "write-protection", type: LaunchType.UserInitiated })}
+                />
+              </ActionPanel>
+            }
+          />
+        </List.Section>
+      )}
       {justCreated && (
         <List.Section title="Newly created — copy now, shown once">
           <List.Item

@@ -99,6 +99,7 @@
 | N16 | profiles 管理 | 并入 `switch-tailnet` 列表（auth-type 标注） | `tscli config profiles list` / `config show` | ✅ M2 | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
 | N17 | tscli agent/completion 子树 | — | — | 不适用 | 不适用 | 与 Raycast 场景无关 |
 | N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | 代码完成（12-17 真机冒烟通过，待 Raycast 验收） | P2 | **显式 opt-in**（偏好 `surgeDataplaneEnabled`，默认关闭；未勾选=零探测零 UI，spawn 级封锁）；勾选后无 Surge/未启外部控制→空态+指引；语义严格限"本机↔peer"视角；join 主键 nodeId |
+| N19 | Write Protection 全局写保护 | 适配层 fail-closed 守卫 + `write-protection` 命令（view：状态/来源/切换/重置/说明）；keys/dns 列表顶部锁条、menubar 状态行、doctor 检查项 | 纯扩展层，无 tscli 依赖 | ✅ M3（12-17 守卫矩阵冒烟通过） | P1 | 官方扩展无此概念（其写面本身小）；默认 ON=只读；LocalStorage 覆盖 + 偏好 `writeProtection` 默认值双轨；M3 新写功能自动继承守卫 |
 
 ## 三、汇总统计
 
@@ -109,7 +110,7 @@
 | 🔁 替代实现 | 3 | #4（profiles）、#13（doctor）、A4 |
 | ❌ 未实现 | 6 | #5（启用动作 + tscli 字段缺口双因素）、#8、#9、#10、#11、#12 |
 | ⚪ 不需要 | 1 | P2 |
-| ➕ 新增功能域 | 15 | N1–N14、N16、N18（N15/N17 不排期/不适用） |
+| ➕ 新增功能域 | 16 | N1–N14、N16、N18、N19（N15/N17 不排期/不适用） |
 
 > 统计口径：命令 14 项 + Widget 2 项 + 动作 6 项 + 偏好 8 项 = 30 个对照点；其中官方 22 个点（含 5 个 ❌）。
 

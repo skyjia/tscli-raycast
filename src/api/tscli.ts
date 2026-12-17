@@ -42,7 +42,7 @@ const EXEC_TIMEOUT_MS = 25_000;
 const MAX_BUFFER_BYTES = 32 * 1024 * 1024;
 
 export type TscliErrorKind =
-  "binary-missing" | "auth" | "bad-request" | "not-found" | "rate-limit" | "network" | "parse" | "version" | "unknown";
+  "binary-missing" | "auth" | "bad-request" | "not-found" | "rate-limit" | "network" | "parse" | "version" | "write-blocked" | "unknown";
 
 export class TscliError extends Error {
   readonly kind: TscliErrorKind;
@@ -119,6 +119,55 @@ export async function resolveActiveTailnet(): Promise<string | undefined> {
   const override = prefs().tailnetOverride?.trim();
   if (override) return override;
   return await getStoredActiveTailnet();
+}
+
+/**
+ * Write Protection (FR-C5): global fail-closed guard against write-type API
+ * calls. Live switch lives in LocalStorage (so commands can toggle it —
+ * preferences cannot be written from code); the `writeProtection` preference
+ * supplies the default when no toggle has been made yet.
+ */
+const WRITE_PROTECTION_KEY = "writePr…rride";
+
+export interface WriteProtectionStatus {
+  on: boolean;
+  source: "override" | "preference";
+}
+
+export async function writeProtectionStatus(): Promise<WriteProtectionStatus> {
+  try {
+    const v = await raycastApi.LocalStorage.getItem(WRITE_PROTECTION_KEY);
+    if (v === "on") return { on: true, source: "override" };
+    if (v === "off") return { on: false, source: "override" };
+  } catch {
+    /* storage unavailable → fall through to preference; default stays protective */
+  }
+  // unset override → preference value; undefined means the checkbox default (true)
+  return { on: prefs().writeProtection !== false, source: "preference" };
+}
+
+export async function setWriteProtectionOverride(on: boolean | null): Promise<WriteProtectionStatus> {
+  try {
+    if (on === null) await raycastApi.LocalStorage.removeItem(WRITE_PROTECTION_KEY);
+    else await raycastApi.LocalStorage.setItem(WRITE_PROTECTION_KEY, on ? "on" : "off");
+  } catch {
+    /* toggle persistence failed — report computed status anyway */
+  }
+  return await writeProtectionStatus();
+}
+
+/** Every adapter write function must await this before spawning anything. */
+async function assertWritable(operation: string): Promise<void> {
+  const wp = await writeProtectionStatus();
+  if (wp.on) {
+    throw new TscliError(
+      "write-blocked",
+      `Write Protection is ON — "${operation}" (a write) was blocked`,
+      [operation],
+      undefined,
+      "Turn it off via the “Toggle Write Protection” command or the extension preference, then retry.",
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -633,6 +682,7 @@ export async function createAccessKey(o: {
   preauthorized?: boolean;
   tags?: string[];
 }): Promise<{ secret?: string; id?: string }> {
+  await assertWritable("create key");
   const args = ["create", "key", "--type", "authkey", "--description", o.description];
   if (o.expiry) args.push("--expiry", o.expiry);
   if (o.ephemeral) args.push("--ephemeral");
@@ -649,6 +699,7 @@ export async function createAccessKey(o: {
 }
 
 export async function revokeAccessKey(keyId: string): Promise<unknown> {
+  await assertWritable("revoke key");
   return await runJson(["delete", "key", "--key", keyId]);
 }
 
@@ -678,12 +729,14 @@ export async function getDnsDetails(opts: { force?: boolean } = {}): Promise<Dns
 }
 
 export async function setMagicDns(enabled: boolean): Promise<unknown> {
+  await assertWritable("set dns preferences");
   invalidateCache();
   return await runJson(["set", "dns", "preferences", "--magicdns", String(enabled)]);
 }
 
 /** Repeatable -N; pass [] to clear (empty -N "" per verified help). */
 export async function setDnsNameservers(list: string[]): Promise<unknown> {
+  await assertWritable("set dns nameservers");
   invalidateCache();
   const args = ["set", "dns", "nameservers"];
   if (list.length === 0) args.push("-N", "");
@@ -692,6 +745,7 @@ export async function setDnsNameservers(list: string[]): Promise<unknown> {
 }
 
 export async function setDnsSearchPaths(list: string[]): Promise<unknown> {
+  await assertWritable("set dns searchpaths");
   invalidateCache();
   const args = ["set", "dns", "searchpaths"];
   if (list.length === 0) args.push("-s", "");
