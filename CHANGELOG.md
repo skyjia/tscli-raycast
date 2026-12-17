@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed/Docs — M3 启动（2026-12-17）
+- **显示名称大小写修订**：扩展名/菜单栏命令名/doctor 链接文案中的 `Tscli` → `tscli`，与命令行工具本名一致（`Tailscale (tscli)` / `Menu Bar Tailscale (tscli)` / "tscli Releases"）；`TscliError` 等代码标识符不动。README/CLAUDE.md 展示名同步。
+- **M3 补授清单定稿**（API-SCOPES §五，scope ID 逐条对照 trust-credentials 官方页核实）：批次 A 只读 10 项（`users:read, device_invites:read, account_settings:read, feature_settings:read, webhooks:read, oauth_apps:read, logs:configuration:read, log_streaming:read, logs:network:read, networking_settings:read`）；批次 B 写能力随功能实施分批（含 policy_file 捆绑 `devices:core:read` 建议）；**FR-B6 设备写操作零补授即可动工**（devices:core/devices:routes/dns 已授）。
+
 ### Added — FR-B9 Surge 数据面实施（2026-12-17，代码完成 + 真机冒烟，待 Raycast 验收）
 - `src/api/surge.ts`：只读通道适配层。命令面钉死 `proxy-runtime-status Tailnet --raw`；二进制定位（`surgeCliPath` 偏好 → `which` → App 内置 `/Applications/Surge.app/Contents/Applications/surge-cli`（首选固定项，本机核实）→ homebrew/usr/local/~/.local/bin）；10s TTL + 在途去重；`SurgeError`（`cli-missing|api-denied|not-running|parse|network|unknown`）镜像 TscliError 诊断契约；**spawn 层 opt-in 封锁**（关闸时 loadDataplane 直接抛 `api-denied`，绝不执行进程）。
 - **真机修复（doctor 报 cli-missing）**：Raycast 偏好值不经 shell 展开，用户填的 `~/...` 字面量直达 `existsSync` 必然失败（fish 里 `which` 正常系 shell 展开所致）。新增 `src/lib/path.ts:expandHome`（`~` 前缀/`~` 独立/trim），`tscliPath` 与 `surgeCliPath` 双适配层接入——**tscliPath 同坑同修**；偏好文案标注 `~` 支持；tilde 冒烟通过（`~/.local/bin/surge-cli` → state=ready、5 peers）。

@@ -1,7 +1,7 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "tscli",
-  "title": "Tailscale (Tscli)",
+  "title": "Tailscale (tscli)",
   "description": "Manage Tailscale from the API side via tscli: list tailnet devices and copy IPs, browse services and exit nodes, switch tailnets, run doctor. Works when the local tailscale CLI is unavailable (e.g. Surge-managed connections).",
   "icon": "command-icon.png",
   "author": "skyjia",
@@ -215,7 +215,7 @@
     },
     {
       "name": "menubar",
-      "title": "Menu Bar Tailscale (Tscli)",
+      "title": "Menu Bar Tailscale (tscli)",
       "subtitle": "Tailscale (tscli)",
       "description": "Show tailnet status in the menu bar with your devices, exit nodes and tailnet switcher",
       "mode": "menu-bar",

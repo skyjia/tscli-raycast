@@ -239,7 +239,7 @@ export default function Doctor() {
                 />
                 <Action title="Run Doctor Again" icon={Icon.ArrowClockwise} onAction={() => void revalidate()} />
                 {c.id === "binary" && (
-                  <Action.OpenInBrowser title="Tscli Releases" url="https://github.com/jaxxstorm/tscli/releases" icon={Icon.Globe} />
+                  <Action.OpenInBrowser title="tscli Releases" url="https://github.com/jaxxstorm/tscli/releases" icon={Icon.Globe} />
                 )}
                 <Action.OpenInBrowser
                   title="Open Admin Console"

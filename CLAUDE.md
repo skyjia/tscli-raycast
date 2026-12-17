@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Raycast Extension (`tscli`, "Tailscale (Tscli)") that benchmarks feature-for-feature against the official Raycast Tailscale extension (baseline commit `aac55db85d95e345886a7f5b331f9f36ff1fbcc3`), but sources everything from the **Tailscale SaaS API via the local `tscli` CLI** instead of the `tailscale` binary. The motivating environment: the developer's Mac runs its Tailscale tunnel through **Surge**, so the `tailscale` CLI path (which the official extension spawns) is dead here.
+A Raycast Extension (`tscli`, "Tailscale (tscli)") that benchmarks feature-for-feature against the official Raycast Tailscale extension (baseline commit `aac55db85d95e345886a7f5b331f9f36ff1fbcc3`), but sources everything from the **Tailscale SaaS API via the local `tscli` CLI** instead of the `tailscale` binary. The motivating environment: the developer's Mac runs its Tailscale tunnel through **Surge**, so the `tailscale` CLI path (which the official extension spawns) is dead here.
 
 Docs are written in Chinese and are **normative**, not decorative — read them before changing behavior:
 

@@ -113,7 +113,24 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | M1 `status`/`menubar`/`devices`/`doctor` | devices:core:read + dns:read | ✅ | 无需动作 |
 | M2 policy-view（N8） | `policy_file:read` + 捆绑读 | ✅ 已生效 | M2 实现时注意 HuJSON 文本形态 |
 | M2 设备 posture 属性读写 | `devices:posture_attributes(:read)` | ✅ 读已生效（写待 M2 实测） | 无 |
-| M3 settings/webhooks/oauth-apps/users 等 | `feature_settings*`, `webhooks*`, `oauth_apps*`, `users*`, `account_settings*`, `logs:*`, `log_streaming*`, `networking_settings*` | ❌ 有意未授（用户决定，404 行为符合预期） | M3 排期时再申请（最小授权原则） |
+| M3 settings/webhooks/oauth-apps/users 等 | 见下方"M3 启动补授清单" | ❌ 待授（2026-12-17 M3 启动） | 分批授予 |
+
+**M3 启动补授清单（2026-12-17，scope ID 已对照 trust-credentials 官方页核实）**
+
+*批次 A——只读视图（M3 首批全授，无写风险）*：
+`users:read`、`device_invites:read`、`account_settings:read`、`feature_settings:read`、`webhooks:read`、`oauth_apps:read`、`logs:configuration:read`、`log_streaming:read`、`logs:network:read`、`networking_settings:read`
+
+*批次 B——写能力（随对应功能实施时才授，最小授权）*：
+| 功能 | 需追加（裸名=写） | 捆绑要求 |
+|---|---|---|
+| FR-B5 policy-edit | `policy_file` | `devices:posture_attributes` ✓已有 + `devices:core:read`（建议随批加入，当前只有裸 `devices:core`，捆绑字面要求 :read 变体） |
+| FR-B7 users/invites/contacts 写 | `users`, `device_invites`, `account_settings` | — |
+| FR-B8 settings/posture 写 | `feature_settings` | — |
+| FR-B8 webhooks/oauth-apps 管理 | `webhooks`, `oauth_apps` | oauth_apps(node-attribute) 需 `devices:posture_attributes` ✓已有 |
+| FR-B8 logs 投递/流配置 | `log_streaming`, `logs:network`（配置审计日志官方仅提供 `logs:configuration:read`，无写变体） | 私有投递目标另需 `device_invites`+`policy_file` |
+| HTTPS 证书设置 | `networking_settings` | — |
+
+*无需补授*：**FR-B6 设备写操作**（rename/tags/authorize/expiry/ip/routes 审批/删除）——`devices:core`、`devices:routes`、`dns` 已在当前授权集，可即刻实施。
 | 跨 tailnet 发现 | `tailnets:read`（组织级） | ✅ 已授且生效（org 端点 200；返回 displayName/id，无 DNS 名，见 §三） | 无；后续做"组织内多 tailnet 全景"视图时再消费 id |
 
 **结论（2026-12-16 三轮定版）**：**M1 全命令 scope 面已齐**（含 services 与跨 tailnet 发现）；M2 的 N1–N5、N7、N8 权限就绪，仅 M3 类端点按最小授权原则有意未开。当前完整授权集：`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`。
