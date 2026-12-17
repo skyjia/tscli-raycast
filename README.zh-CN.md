@@ -38,6 +38,26 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 | 写安全 | — | ➕ Write Protection（默认开启，fail-closed） |
 | Surge 数据面 | — | ➕ 可选的本机 P2P/中继/延迟徽标（只读） |
 
+## 截图
+
+**All Devices** — 在线状态、操作系统、Tailscale IP、Write Protection 锁条、批量清理：
+
+![All Devices](store/screenshot-devices.png)
+
+**Report Issue / Feedback** — 脱敏诊断上下文，可复制粘贴到 GitHub issue/PR（不自动上报）：
+
+![Report Issue / Feedback](store/screenshot-report-issue.png)
+
+**Widgets** — Tailnet Devices（在线优先、逐 peer 路径）与 Tailscale Status：
+
+![Widgets](store/screenshot-widgets.png)
+
+**配置界面** — 二进制路径、tailnet 覆盖、本机设备绑定、刷新节奏、Write Protection（默认开启）、调试与 Surge 可选开关：
+
+![配置界面](store/screenshot-preferences.png)
+
+_截图使用脱敏演示数据（占位设备名/IP/邮箱）。_
+
 ## 使用前提
 
 - macOS + [Raycast](https://www.raycast.com/)

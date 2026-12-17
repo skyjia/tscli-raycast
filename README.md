@@ -38,6 +38,26 @@ This project instead fetches data and performs management actions through **tscl
 | Write safety | — | ➕ Write Protection (default ON, fail-closed) |
 | Surge data-plane | — | ➕ opt-in local P2P/relay/latency badges (read-only) |
 
+## Screenshots
+
+**All Devices** — online state, OS, Tailscale IP, Write Protection lock row, bulk cleanup:
+
+![All Devices](store/screenshot-devices.png)
+
+**Report Issue / Feedback** — privacy-safe diagnostic context you can copy into a GitHub issue/PR (nothing auto-uploaded):
+
+![Report Issue / Feedback](store/screenshot-report-issue.png)
+
+**Widgets** — Tailnet Devices (online-first, per-peer path) and Tailscale Status:
+
+![Widgets](store/screenshot-widgets.png)
+
+**Preferences** — binary paths, tailnet override, self-device binding, refresh cadence, Write Protection (default ON), debug and Surge opt-in:
+
+![Preferences](store/screenshot-preferences.png)
+
+_Screenshots use redacted demo data (placeholder device names, IPs, emails)._
+
 ## Prerequisites
 
 - macOS + [Raycast](https://www.raycast.com/)
