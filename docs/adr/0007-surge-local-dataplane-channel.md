@@ -1,6 +1,6 @@
 # 0007. Surge 本地数据面状态通道（只读、可选、降级）
 
-- 状态：Proposed（待用户验收后转 Accepted）
+- 状态：Accepted（2026-12-17 用户验收通过）
 - 日期：2026-12-17
 - 关联：修订 [ADR-0003](0003-tscli-only-data-channel.md) 的通道边界；部分取代 [ADR-0004](0004-local-daemon-gap-policy.md) 决策 1/5 与 ❌ 清单；扩展 [ADR-0006](0006-tracking-alignment-baseline.md) 的基线集合
 

@@ -74,6 +74,7 @@
 - FR-B6 设备写操作与删除：rename/tags/routes/authorize/expiry/ip/key + delete（P2，全部二次确认；批量删除需输入设备名确认）（N2/N3）
 - FR-B7 用户/邀请：users list/detail/delete、invites（P2）
 - FR-B8 Webhooks/OAuth Apps/Posture/Logs 配置：P3（N10–N13）
+- FR-B9 Surge 本地数据面状态（N18，P2，[ADR-0007](adr/0007-surge-local-dataplane-channel.md)）：显式 opt-in 偏好 `surgeDataplaneEnabled`（默认 false，未勾选=零探测零 UI）；勾选后只读呈现本机实时态、逐 peer P2P/relay/延迟、home DERP/netcheck 观测（来源强制标"本地 (Surge)"，语义限"本机↔peer"）；无 Surge/未启外部控制→空态+指引。不新增命令、不写 Surge。
 
 ### FR-C 横切需求
 
@@ -100,8 +101,8 @@
 |---|---|---|
 | **M0（当前）** | 项目初始化：README / 需求分析 / 对照表 / ADR / git 仓库 | 本文档 + 6 篇 ADR 评审通过 |
 | **M1** ✅（12-16 交付，12-17 真机验收通过） | 扩展骨架 + FR-A 全部（对标组）+ FR-C1/C2；用真实 tailnet 数据回填对照表 §四的字段核实项 | 14 命令清单中可实现的 9 个 + menubar + 错误视图可用；对照表状态全部核实 |
-| **M2** 🚧（12-17 代码完成 + 真机只读冒烟，待真机验收） | FR-B1–B4 + Widgets（FR-A10）+ policy-view/tailnet-info（P1 读）；contacts-view 因 `account_settings:read` 未授顺延 | P1 只读管理面全量；小组件入 Raycast 小组件面板 |
-| **M3** | FR-B5–B8（P2/P3 写操作，含二次确认体系） | 破坏性操作全部带确认与留档机制 |
+| **M2** ✅（12-17 真机验收关闭：三轮反馈修复完毕，keys 写路径闭环实测） | FR-B1–B4 + Widgets（FR-A10）+ policy-view/tailnet-info（P1 读）；contacts-view 因 `account_settings:read` 未授顺延 | P1 只读管理面全量；小组件入 Raycast 小组件面板 |
+| **M3** | FR-B5–B8（P2/P3 写操作，含二次确认体系）+ FR-B9（Surge 数据面 opt-in 增强，ADR-0007） | 破坏性操作全部带确认与留档机制；FR-B9 三态语义（未勾选/降级/启用）经真机双环境验证 |
 | **M4** | 打磨与（可选）发布：图标/命名合规、README 使用文档、版本号与 CHANGELOG 流程 | 若发布 Store：以个人 owner 名，避开官方美术资产 |
 
 ## 7. 约束与依赖
