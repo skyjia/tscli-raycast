@@ -113,7 +113,7 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | M1 `status`/`menubar`/`devices`/`doctor` | devices:core:read + dns:read | ✅ | 无需动作 |
 | M2 policy-view（N8） | `policy_file:read` + 捆绑读 | ✅ 已生效 | M2 实现时注意 HuJSON 文本形态 |
 | M2 设备 posture 属性读写 | `devices:posture_attributes(:read)` | ✅ 读已生效（写待 M2 实测） | 无 |
-| M3 settings/webhooks/oauth-apps/users 等 | 见下方"M3 启动补授清单" | 🟡 批次 A 已授并核实（6/10 确认生效，见下方验证表；2 项待复核，2 项 tscli 通道受限） | 复核 2 项后继续 |
+| M3 settings/webhooks/oauth-apps/users 等 | 见下方"M3 启动补授清单" | 🟡 批次 A 核实 7/10 生效（含复核轮 device_invites）；`logs:network:read` 待补勾（picker 标签 "Network flow logs (read-only)"）；2 项 tscli 通道受限 | 补勾 logs:network:read 后重跑探针 |
 
 **M3 启动补授清单（2026-12-17，scope ID 已对照 trust-credentials 官方页核实）**
 
@@ -130,8 +130,8 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | `webhooks:read` | `list webhooks` | 200（空表；tscli 输出 `null` 而非 `{webhooks:[…]}` 包裹——实施 webhooks 视图时注意适配层解包形状） | ✅ 生效 |
 | `oauth_apps:read` | `list oauth-apps` | 200 `{oauthApps:[…]}` | ✅ 生效 |
 | `log_streaming:read` | `get logs stream --type configuration` | **403** `feature not available on current billing plan` | ✅ scope 已通过（403=过了权限门再撞计费门，对照"未授权 404 伪装"）；本 tailnet **套餐不含日志投递**——FR-B8 该视图按 plan 不可用做降级展示 |
-| `device_invites:read` | `list invites user` | 404 `/user-invites` | ❓ 三因未定：未授落盘 / tscli 路径存疑 / 该 tailnet 未启用邀请。先控制台复核勾选；确认已授则转上游 issue 候选 |
-| `logs:network:read` | `list logs network` | 404 `/logging/network?start&end` | ❓ 未授（若已授，预期同 stream 撞 403 计划门或直接 200）——控制台复核 |
+| `device_invites:read` | 复核轮 `list invites device --device <nodeId>` | **200**（空表 null；原 `list invites user` 404） | ✅ **生效**。官方 scope 目录中 `device_invites(:read)` 只覆盖 `/device/{id}/device-invites` 与 `/device-invites/{id}`；**`user-invites` 端点全文 0 处、不在任何 OAuth scope 下**——tscli `list invites user` 对 trust credentials 结构性不可用（上游 issue 候选/文档缺口），非授权问题 |
+| `logs:network:read` | `list logs network` | 404 `/logging/network?start&end` | ❌ **未授**（控制台复核确认勾选列表无此项）。名称核实无误：现行 ID 即 `logs:network:read`（"read network flow logs"，端点 `GET /logging/network` + `GET /settings` network-logging 部分）。**控制台 scope picker 按人类标签展示而非原始 ID**（实测截图）：Tailnet 分组 **"Network flow logs (read-only)"** ↔ `logs:network:read`、"Network flow logs" ↔ `logs:network`（写，批次 B）；**Legacy 分组** "Logs (read-only)"/"Logs" ↔ `network-logs:read`/`network-logs`（旧端点 `/network-logs`，映射 `network-logs→logs:network`）——legacy 端点面不同，误授仍会 404，一律不勾 |
 | `logs:configuration:read` | `list logs config` | tscli 本地报 `Either api-key or both oauth-client-id…`，**HTTP 未发出**（同凭据其余命令全正常；补 `-s 7d` 依旧） | ⚠️ tscli 0.12 缺陷：该子命令凭据校验不读全局配置（上游 issue 候选）。**scope 验证被通道阻塞**，待 tscli 修复或随功能实施时再验 |
 | `networking_settings:read` | — | tscli 0.12 命令面无对应端点 | ⚠️ 无法经适配器验证（ADR-0004 同根缺口：能力等 tscli 补）；勾选保留无妨 |
 | （控制组）`devices:core:read` | `list devices` | 200（6 设备字段全） | ✅ 基线自洽，实验可信 |
@@ -150,7 +150,7 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | 跨 tailnet 发现 | `tailnets:read`（组织级） | ✅ 已授且生效（org 端点 200；返回 displayName/id，无 DNS 名，见 §三） | 无；后续做"组织内多 tailnet 全景"视图时再消费 id |
 
 **结论（2026-12-16 三轮定版）**：**M1 全命令 scope 面已齐**（含 services 与跨 tailnet 发现）；M2 的 N1–N5、N7、N8 权限就绪，仅 M3 类端点按最小授权原则有意未开。当前完整授权集：`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`。
-**批次 A 追加（2026-12-17 验证）**：`users:read, account_settings:read, feature_settings:read, webhooks:read, oauth_apps:read, log_streaming:read`（6 项确认生效；log_streaming 受套餐门控）＋已勾选待核/待通道的 `device_invites:read, logs:network:read, logs:configuration:read, networking_settings:read, devices:core:read`。
+**批次 A 追加（2026-12-17 验证）**：确认生效 7 项 `users:read, account_settings:read, feature_settings:read, webhooks:read, oauth_apps:read, log_streaming:read, device_invites:read`（log_streaming 受套餐门控；device_invites 经复核轮 200——注意 tscli `list invites user` 走 `/user-invites` 不在任何 OAuth scope 下，结构性不可用）；待补勾 `logs:network:read`（picker 标签 "Network flow logs (read-only)"）；tscli 通道受限 2 项 `logs:configuration:read`（子命令凭据 bug）、`networking_settings:read`（无对应端点）。
 
 **实测约束（2026-12-17，keys 写路径）**：Tailscale API 有两种认证方式（[tailscale-api#authentication](https://tailscale.com/docs/reference/tailscale-api#authentication)），本项目要求**两者均兼容**——**完整授权 API key**（有创建者用户属主）与 **trust credentials**（OAuth 客户端，delegated fine-grained control；本环境用后者，授权集见上）。认证方式决定 auth key 的默认可建归属：API key → **user-owned**（不带 tags 即可，设备随该用户离场而失联）；trust credentials 无用户属主，**只能建 tailnet/tag-owned**：空 tags → 400 `tailnet-owned auth key must have tags set`；tag 不在客户端预选集 → 400 `requested tags [...] are invalid or not permitted`（`devices:core` 仅覆盖预选 tag 绑定，见 §一）。`keys` 表单的 Owner 下拉即表达这一凭据相关能力（默认 tag-owned；tag 模式校验 tags 非空，user 模式忽略 tags——配 API key 时才走得通）。tscli 0.12 无 `--user` 只影响"指定他人为属主"，不影响凭据属主默认路径。400 归类见 `classifyExit` 的 `bad-request`（勿误判为 auth）。
 

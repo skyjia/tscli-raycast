@@ -6,8 +6,8 @@
 
 ### Docs — M3 批次 A scope 对照实验验证（2026-12-17，用户在控制台完成授权后探针核实）
 - 只读探针 ×11（仅回显端点形状/状态码语义，零真实标识），结果矩阵写入 API-SCOPES §五"批次 A 验证表"。
-- **确认生效 6**：`users:read`、`account_settings:read`（contacts）、`feature_settings:read`（settings 全字段）、`webhooks:read`（注意 tscli 空表输出 `null` 非 `{webhooks:[…]}` 包裹，实施时适配层解包要兼容）、`oauth_apps:read`、`log_streaming:read`（**403 billing-plan 门**——证明权限已过，本 tailnet 套餐不含日志投递，FR-B8 该视图按 plan 降级）。
-- **待复核 2**：`device_invites:read`（`/user-invites` 404）、`logs:network:read`（`/logging/network` 404）——按 §四对照法更像未落盘；待控制台勾选复核后重跑（首轮 M2 授权曾发生过同类"勾了没落"）。
+- **首轮确认生效 6**：`users:read`、`account_settings:read`（contacts）、`feature_settings:read`（settings 全字段）、`webhooks:read`（注意 tscli 空表输出 `null` 非 `{webhooks:[…]}` 包裹，实施时适配层解包要兼容）、`oauth_apps:read`、`log_streaming:read`（**403 billing-plan 门**——证明权限已过，本 tailnet 套餐不含日志投递，FR-B8 该视图按 plan 降级）。
+- **复核轮**：`device_invites:read` → **✅ 生效**（`list invites device --device <nodeId>` 200 空表）；首轮 404 系 tscli `list invites user` 打 `/user-invites`——该端点在官方 scope 目录 0 处提及、不受任何 OAuth scope 覆盖，属通道覆盖缺口（上游 issue 候选），非授权问题。`logs:network:read` → 确认**未授**：控制台 scope picker 按人类标签分组（"Network flow logs (read-only)" ↔ `logs:network:read`；Legacy 组 "Logs (read-only)" ↔ `network-logs:read` 旧端点，不可混用）；补勾后重跑探针。
 - **通道阻塞 2**：`logs:configuration:read`——tscli 0.12 `list logs config` 本地凭据校验缺陷（不读全局配置，HTTP 未发出，同凭据其余命令正常；上游 issue 候选）；`networking_settings:read`——tscli 0.12 无对应端点命令（ADR-0004 同根缺口）。
 - 控制组 `list devices` 200，实验自洽。
 
