@@ -8,6 +8,10 @@
   "access": "public",
   "categories": ["Developer Tools", "System"],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyjia/tscli-raycast.git"
+  },
   "platforms": ["macOS"],
   "preferences": [
     {
