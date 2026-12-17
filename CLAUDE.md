@@ -39,12 +39,22 @@ npm run icons        # regenerate assets/*.png via scripts/make-icons.mjs (zero-
 
 No test framework. Verification = `tsc` + `ray build` + read-only real-data probes against the live tailnet (`tscli … -o json`, see "Ground truth"), plus manual acceptance in Raycast via `npm run dev`.
 
-**Continuous integration** (`.github/workflows/`, runs on PRs to `main` + pushes to `main`): `ci.yml` is the verification gate (`npm ci` → `tsc --noEmit` → `ray build` → `ray lint`, Node 22; `ray` ships in `@raycast/api`'s bin). `pr-conventions.yml` encodes the binding rules generic CI can't: **comparison-sync** (a change to a command entry `src/<name>.tsx` / `src/widgets/<name>.tsx` or `package.json` requires `docs/COMPARISON.md` in the same PR — ADR-0006/NFR-7), **privacy-guard** (hard-fail on committed `tskey-…`/Bearer tokens/private keys — FR-C4), **doc-language** (CJK hard-fail in `docs/`/`CLAUDE.md`/`CHANGELOG.md`/`RELEASE.md`/`src`; `README*.md` exempt). `dependency-review.yml` flags new high-severity vulnerable deps (public repos only — skips while private, since the dependency graph needs GHAS on private repos). Issue forms + PR template live in `.github/`.
+**Continuous integration** (`.github/workflows/`, runs on PRs to `main` + pushes to `main`): `ci.yml` is the verification gate (`npm ci` → `tsc --noEmit` → `ray build` → `ray lint`, Node 22; `ray` ships in `@raycast/api`'s bin). `pr-conventions.yml` encodes the binding rules generic CI can't: **comparison-sync** (a change to a command entry `src/<name>.tsx` / `src/widgets/<name>.tsx` or `package.json` requires `docs/COMPARISON.md` in the same PR — ADR-0006/NFR-7), **privacy-guard** (hard-fail on committed `tskey-…`/Bearer tokens/private keys — FR-C4), **doc-language** (CJK hard-fail in `docs/`/`CLAUDE.md`/`CHANGELOG.md`/`RELEASE.md`/`AGENTS.md`/`skills/`/`src`; `README*.md` exempt). `dependency-review.yml` flags new high-severity vulnerable deps (public repos only — skips while private, since the dependency graph needs GHAS on private repos). Issue forms + PR template live in `.github/`.
 
 Adapter smoke test outside Raycast: bundle with an `@raycast/api` stub —
 `npx esbuild src/api/tscli.ts --bundle --platform=node --format=cjs --alias:@raycast/api=/tmp/raycast-stub.cjs --outfile=/tmp/tscli-adapter.cjs`, then `require()` it in node (stub exports `{ getPreferenceValues: () => ({}), LocalStorage: <getItem/setItem/removeItem shim> }`). Standard way to validate adapter functions against the real tailnet before touching the UI. Write functions can be smoke-tested safely with Write Protection ON (they throw `write-blocked` before spawning).
 
 Lint baseline: 0 errors. `owner` is deliberately **omitted** from package.json — `ray lint` validates a set owner only against `/api/v1/organizations/<handle>`, which 404s for personal accounts; an unset owner is valid. Publishing uses the personal GitHub-linked Raycast account via `ray publish` (attributes automatically). Do not add an owner field to "fix" anything.
+
+## Project runbooks (skills)
+
+Tool-agnostic plain-Markdown procedures in [`skills/`](skills/README.md) — readable by any AI tool or human, no tool-specific format. Load the one whose "When to use" matches the task; each is the *procedure* and points to the authoritative docs for facts (single source of truth):
+
+- **verify-adapter** — smoke-test the tscli/surge adapter against the real tailnet (esbuild-stub recipe, read-only probes, WP-ON write-safety). Use after changing `src/api/*`.
+- **cut-release** — SemVer release checklist (CHANGELOG promotion, `EXTENSION_VERSION` sync, verify, tag, push, GitHub Release). Builds on RELEASE.md.
+- **tscli-upgrade** — ADR-0006 tracking inventory (command-tree diff, ground-truth re-probe, doc write-back, min-version bump via new ADR).
+
+`AGENTS.md` is the cross-tool entry pointer to this file and the runbooks.
 
 ## Architecture
 

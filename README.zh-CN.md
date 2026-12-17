@@ -68,6 +68,7 @@ npx tsc --noEmit   # 类型检查
 - **Write Protection（FR-C5，fail-closed）：** 每个适配层写函数 spawn 前必须 `await assertWritable()`；默认开启。破坏性操作另走 `confirmAlert`。
 - **隐私：** 禁止提交真实标识（tailnet DNS 名、账号邮箱、设备列表、探针 token）——文档用占位符。禁止记录凭据（`tscli --debug` 会明文 dump Authorization 头）。
 - **验证（无测试框架）：** `npx tsc --noEmit` + `npm run build` + `npm run lint`，外加只读真机探针（`tscli … -o json`）与 esbuild-stub 适配层冒烟（配方见 CLAUDE.md）。任何增删/改动命令或其语义的 PR 须同 PR 更新 COMPARISON.md（[ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)）。GitHub Actions 在每个 PR 上强制执行：`ci.yml` 跑类型检查/构建/lint 门禁，`pr-conventions.yml` 检查 COMPARISON 同步、提交密钥、英文文档/代码。
+- **任务 runbook：** [`skills/`](skills/README.md) 中的工具无关纯 Markdown 流程（verify-adapter、cut-release、tscli-upgrade），任何 AI 工具或人均可用。[`AGENTS.md`](AGENTS.md) 为跨工具入口。
 
 ## 文档地图
 
@@ -83,6 +84,8 @@ npx tsc --noEmit   # 类型检查
 | [docs/upstream-issues.md](docs/upstream-issues.md) | tscli 上游 issue 草稿（已核实的缺口） |
 | [CHANGELOG.md](CHANGELOG.md) | 发布历史 |
 | [RELEASE.md](RELEASE.md) | SemVer 版本管理与发布流程（基线 `v1.0.0`） |
+| [skills/](skills/README.md) | 工具无关的任务 runbook：verify-adapter、cut-release、tscli-upgrade |
+| [AGENTS.md](AGENTS.md) | 跨工具 AI 入口（指向 CLAUDE.md + runbook） |
 
 ## 基线
 

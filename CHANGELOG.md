@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+### Added
+- **Tool-agnostic task runbooks** (`skills/`): `verify-adapter`, `cut-release`, `tscli-upgrade` — plain Markdown usable by any AI coding tool or human (no tool-specific format), each pointing to the authoritative docs for facts. `AGENTS.md` added as a cross-tool entry point; CLAUDE.md and README reference the runbooks; the CI doc-language guard now also covers `skills/` and `AGENTS.md`.
+
 ## [1.0.0] — 2026-12-18
 
 First public release and SemVer baseline (`v1.0.0`). A Raycast extension that manages Tailscale through the local `tscli` CLI (Tailscale SaaS API), benchmarking the official Raycast Tailscale extension while working where the `tailscale` CLI is unavailable (e.g. Surge-managed tunnels). Milestones M1–M3 feature-complete plus M4 release preparation.
