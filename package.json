@@ -227,6 +227,13 @@
       "mode": "view"
     },
     {
+      "name": "contacts-view",
+      "title": "Tailnet Contacts",
+      "subtitle": "Tailscale (tscli)",
+      "description": "Show account/security/support contacts of the active tailnet (read-only)",
+      "mode": "view"
+    },
+    {
       "name": "write-protection",
       "title": "Toggle Write Protection",
       "subtitle": "Tailscale (tscli)",

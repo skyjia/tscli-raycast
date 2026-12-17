@@ -4,7 +4,7 @@
 >
 > - 官方基线：`raycast/extensions` commit `aac55db85d95e345886a7f5b331f9f36ff1fbcc3` → `extensions/tailscale`
 > - tscli 基线：`v0.12.0`（本机实测 `--help` 命令树）
-> - 更新日期：2026-12-16
+> - 更新日期：2026-12-17
 
 ## 图例
 
@@ -89,7 +89,7 @@
 | N6 | 用户与邀请 | `list-users` / `user-detail` / `delete-user(s)` / `list-invites` / `create-invite` / `set-invite` | `tscli list/get/delete/set users·invites`、`get/set contact` | M3 | P2 | 删用户高危 |
 | N7 | DNS（tailnet 级） | `dns`（overview + MagicDNS 开关 + nameservers/search paths 编辑；split-dns 编辑留 M3） | `tscli get/set dns …`、`tscli list nameservers` | ✅ M2 | P1 | MagicDNS 开关与官方 ❌ 的 accept-dns 是不同层（tailnet vs 本机） |
 | N8 | Policy / ACL | `policy-view`（HUJSON/JSON 高亮） / `policy-edit` | `tscli get policy` / `tscli set policy` | ✅ M2 (读) | P1（读）/ P3（写） | 写为整文件替换，风险高，编辑前自动留档 |
-| N9 | Tailnet 管理与设置 | `tailnet-info`（org tailnets + settings 只读；edit/contacts 未做，contacts 缺 account_settings:read） | `tscli list tailnets`、`get/set settings`、`get/set contact` | ✅ M2 (读) | P1（读）/ P3（写） |  |
+| N9 | Tailnet 管理与设置 | `tailnet-info`（org tailnets + settings 只读）+ `contacts-view`（12-17 增：account/security/support 三槽联系人只读，`needsVerification` 感叹号标注，Copy Email + Admin 跳转；settings 编辑仍未做，需批次 B 写授） | `tscli list tailnets`、`get/set settings`、`get contacts` | ✅ M2 (读) + 12-17 contacts | P1（读）/ P3（写） | M2"contacts 因 account_settings:read 未授顺延"承诺已由批次 A 补授解锁并兑现；实测形状 `{account,security,support}×{email,needsVerification}`（email 空=未设）；PII 仅内存渲染（NFR-5） |
 | N10 | Webhooks | `webhooks-list·get·create·update·delete·rotate` | `tscli list/get/create/set/delete webhook …` | M3 | P3 |  |
 | N11 | OAuth Apps | `oauth-apps-list·get·create·update·delete` + token | `tscli list/get/create/set/delete oauth-app(s)`、`create token` | M3 | P3 |  |
 | N12 | Posture Integrations | `posture-list·get·create·update·delete` + device posture attributes | `tscli */posture-integration(s)`、`set device posture/attributes` | M3 | P3 |  |

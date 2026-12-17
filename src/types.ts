@@ -85,6 +85,19 @@ export interface Tailnet {
   [k: string]: unknown;
 }
 
+/** `get contacts` slot (N9 contacts-view). Verified 2026-12-17: flat lowerCamelCase
+ * {email, needsVerification}; empty/absent email = role unset. */
+export interface ContactInfo {
+  email?: string;
+  needsVerification?: boolean;
+}
+
+export interface TailnetContacts {
+  account?: ContactInfo;
+  security?: ContactInfo;
+  support?: ContactInfo;
+}
+
 /** tscli auth-key record (defensive; verified list output is `null` when empty). */
 export interface AccessKey {
   id: string;

@@ -126,7 +126,7 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 | scope | 探针命令 | 结果 | 判读 |
 |---|---|---|---|
 | `users:read` | `list users` | 200（数组：id/displayName/role/status/deviceCount…） | ✅ 生效 |
-| `account_settings:read` | `get contacts` | 200 `{account,security,support}` | ✅ 生效 |
+| `account_settings:read` | `get contacts` | 200 `{account,security,support}` | ✅ 生效（12-17 已由 `contacts-view` 消费；写 scope `account_settings` 属批次 B，有意未授，编辑留 Admin Console） |
 | `feature_settings:read` | `get settings` | 200（approval/autoUpdate/keyDuration/httpsEnabled…全字段） | ✅ 生效 |
 | `webhooks:read` | `list webhooks` | 200（空表；tscli 输出 `null` 而非 `{webhooks:[…]}` 包裹——实施 webhooks 视图时注意适配层解包形状） | ✅ 生效 |
 | `oauth_apps:read` | `list oauth-apps` | 200 `{oauthApps:[…]}` | ✅ 生效 |

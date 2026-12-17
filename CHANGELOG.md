@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added — contacts-view（2026-12-17，M3 首批 · 零补授，N9 残项）
+- 新命令 `src/contacts-view.tsx`：account/security/support 三槽联系人只读视图（M2"contacts 因 `account_settings:read` 未授顺延"的承诺，批次 A 补授后兑现）。头部行=active tailnet + Admin Console 跳转；行内 Copy Email；`needsVerification=true` 时 `Icon.ExclamationMark` + "verification pending" 文案；`setCount/3` 汇总节标题。
+- 适配层 `getContacts()`（cachedJson 60s TTL）：实测形状 `{account,security,support}×{email,needsVerification}`（lowerCamelCase，email 空=未设）；类型 `TailnetContacts`/`ContactInfo`。
+- 边界：编辑联系人需批次 B 写 scope（`account_settings` 裸名），有意未授——视图保持只读、指向 Admin Console；emails 属 PII，仅内存渲染、不落盘不记日志（NFR-5）。
+- 验证：tsc ✓；`ray lint` 0 errors（2 条 title-case warning 为既有、与本改动无关）；esbuild+stub 冒烟直连真实 tailnet，三槽解析正确（2026-12-17，输出脱敏）。Raycast 内手动验收待跑。
+
+### Fixed — 适配层源码混入裸 NUL 字节（2026-12-17）
+- `cachedJson` 缓存键分隔符 `args.join("<0x00>")` 以**裸 0x00 字符**写入源码：字符串语义本就正确（无碰撞分隔符），但使 `src/api/tscli.ts` 被 grep/ripgrep/`git diff` 判为二进制——grep 静默零命中、日后该文件的 diff 会显示 "Binary files differ"（本次开工导航时被绊出）。改为 `"\0"` 转义，语义完全不变。
+- 全 src+scripts 控制字符扫描：仅此一处；`file` 恢复文本判定。与 `a9fda41`（U+2026 腐化）同属"不可见字符入源码"类事故，但此次在纯内存键位、无持久化影响。
+
 ### Chore — 项目/仓库更名 `tscli-raycast-scripts` → `tscli-raycast`（2026-12-17）
 - 本地目录、GitHub 仓库、origin remote、README/CLAUDE.md 引用、doctor 报告头统一更名；Raycast 扩展 `name` 仍为 `tscli`（不受影响，扩展注册标识不变）。
 - GitHub 旧 URL 自动重定向到新仓库（clone/API 过渡期有效）。更名后需在新路径重跑 `npm run dev`（旧 watcher 随目录移动失效）。

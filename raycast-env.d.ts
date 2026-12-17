@@ -67,6 +67,8 @@ declare namespace Preferences {
   export type PolicyView = ExtensionPreferences & {}
   /** Preferences accessible in the `tailnet-info` command */
   export type TailnetInfo = ExtensionPreferences & {}
+  /** Preferences accessible in the `contacts-view` command */
+  export type ContactsView = ExtensionPreferences & {}
   /** Preferences accessible in the `write-protection` command */
   export type WriteProtection = ExtensionPreferences & {}
   /** Preferences accessible in the `device-cleanup` command */
@@ -120,6 +122,8 @@ declare namespace Arguments {
   export type PolicyView = {}
   /** Arguments passed to the `tailnet-info` command */
   export type TailnetInfo = {}
+  /** Arguments passed to the `contacts-view` command */
+  export type ContactsView = {}
   /** Arguments passed to the `write-protection` command */
   export type WriteProtection = {}
   /** Arguments passed to the `device-cleanup` command */

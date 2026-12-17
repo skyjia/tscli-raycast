@@ -25,6 +25,7 @@ import {
   GlobalPreferences,
   Service,
   Tailnet,
+  TailnetContacts,
   TailnetProfile,
   normalizeDevice,
   normalizeDnsConfiguration,
@@ -897,6 +898,30 @@ export async function applyDeviceCleanup(o: CleanupFilters): Promise<string> {
 export async function getTailnetSettings(): Promise<Record<string, unknown>> {
   const raw = await runJson<any>(["get", "settings"]);
   return (Array.isArray(raw) ? raw[0] : raw) ?? {};
+}
+
+/**
+ * N9 contacts read (`get contacts`). Verified 2026-12-17 under
+ * `account_settings:read`: 200, flat `{account,security,support}` each
+ * `{email,needsVerification}` (lowerCamelCase); "" / absent email = role unset.
+ * Read-only by design — writing contacts needs the batch-B `account_settings`
+ * scope (docs/API-SCOPES.md §五), intentionally not granted.
+ */
+export async function getContacts(opts: { force?: boolean } = {}): Promise<TailnetContacts> {
+  const raw = await cachedJson<any>(["get", "contacts"], 60_000, opts.force);
+  const one = (c: unknown) => {
+    if (!c || typeof c !== "object") return undefined;
+    const o = c as Record<string, unknown>;
+    return {
+      email: pick<string>(o, "email", "Email") ?? "",
+      needsVerification: pick<boolean>(o, "needsVerification", "NeedsVerification") ?? false,
+    };
+  };
+  return {
+    account: one(raw?.account ?? raw?.Account),
+    security: one(raw?.security ?? raw?.Security),
+    support: one(raw?.support ?? raw?.Support),
+  };
 }
 
 /** `get policy` returns HuJSON **text** (verified), not JSON. */
