@@ -19,6 +19,7 @@ import { promisify } from "node:util";
 import { expandHome } from "../lib/path";
 import {
   AccessKey,
+  ApiRecord,
   Device,
   DeviceRoute,
   DnsConfiguration,
@@ -27,12 +28,15 @@ import {
   Tailnet,
   TailnetContacts,
   TailnetProfile,
+  User,
   normalizeDevice,
   normalizeDnsConfiguration,
   normalizeKey,
   normalizeProfile,
+  normalizeRecord,
   normalizeRoutes,
   normalizeService,
+  normalizeUser,
   pick,
 } from "../types";
 
@@ -938,6 +942,66 @@ export async function getContacts(opts: { force?: boolean } = {}): Promise<Tailn
     security: one(raw?.security ?? raw?.Security),
     support: one(raw?.support ?? raw?.Support),
   };
+}
+
+// ---------------------------------------------------------------------------
+// N6 / N10 / N11 read-only admin surfaces (batch-A read scopes, all granted).
+// List unwrapping is defensive: verified empty shapes differ per endpoint —
+// `list webhooks` and `list invites device` return bare `null`, `list oauth-apps`
+// returns {oauthApps:[…]}, `list users` returns a bare array. Item shapes for
+// webhook/oauth-app/invite are unverified (none on the dev tailnet) → ApiRecord.
+// ---------------------------------------------------------------------------
+
+/** N6 `list users` — verified bare array of user objects (lowerCamelCase). */
+export async function listUsers(opts: { force?: boolean } = {}): Promise<User[]> {
+  const raw = await cachedJson<any>(["list", "users"], 60_000, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.users ?? []);
+  return (arr ?? []).map(normalizeUser);
+}
+
+/** N6 `get user --user <email-or-UID>` — verified identical shape to a list item. */
+export async function getUser(userId: string): Promise<User | undefined> {
+  const raw = await runJson<any>(["get", "user", "--user", userId]);
+  return raw ? normalizeUser(raw) : undefined;
+}
+
+/** N10 `list webhooks` — verified empty returns bare `null` (NOT a wrapper). */
+export async function listWebhooks(opts: { force?: boolean } = {}): Promise<ApiRecord[]> {
+  const raw = await cachedJson<any>(["list", "webhooks"], 60_000, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.webhooks ?? []);
+  return (arr ?? []).map(normalizeRecord);
+}
+
+/** N10 `get webhook --id <id>`. */
+export async function getWebhook(id: string): Promise<ApiRecord | undefined> {
+  const raw = await runJson<any>(["get", "webhook", "--id", id]);
+  return raw ? normalizeRecord(raw) : undefined;
+}
+
+/** N11 `list oauth-apps` — verified {oauthApps:[…]} wrapper (empty list here). */
+export async function listOAuthApps(opts: { force?: boolean } = {}): Promise<ApiRecord[]> {
+  const raw = await cachedJson<any>(["list", "oauth-apps"], 60_000, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.oauthApps ?? []);
+  return (arr ?? []).map(normalizeRecord);
+}
+
+/** N11 `get oauth-app --id <id>`. */
+export async function getOAuthApp(id: string): Promise<ApiRecord | undefined> {
+  const raw = await runJson<any>(["get", "oauth-app", "--id", id]);
+  return raw ? normalizeRecord(raw) : undefined;
+}
+
+/**
+ * N6 device invites (`list invites device --device <nodeId> --state all`).
+ * Verified empty returns bare `null`. Per-device by design (avoids N+1, NFR-1);
+ * surfaced in device-detail. `list invites user` (/user-invites) is structurally
+ * unusable under OAuth — not under any scope (docs/API-SCOPES.md §五) — so it is
+ * intentionally NOT exposed.
+ */
+export async function listDeviceInvites(nodeId: string, opts: { force?: boolean } = {}): Promise<ApiRecord[]> {
+  const raw = await cachedJson<any>(["list", "invites", "device", "--device", nodeId, "--state", "all"], 60_000, opts.force);
+  const arr = Array.isArray(raw) ? raw : (raw?.invites ?? raw?.deviceInvites ?? []);
+  return (arr ?? []).map(normalizeRecord);
 }
 
 /** `get policy` returns HuJSON **text** (verified), not JSON. */

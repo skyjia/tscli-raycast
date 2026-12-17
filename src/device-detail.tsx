@@ -1,10 +1,10 @@
 import { Action, ActionPanel, Detail, Icon, List } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { getDataplane, peerForDevice } from "./api/surge";
-import { getDeviceByNodeId, getDevicePosture, listDevices, listRoutesForDevice } from "./api/tscli";
+import { getDeviceByNodeId, getDevicePosture, listDeviceInvites, listDevices, listRoutesForDevice } from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
 import { deviceLabel, deviceStateLabel, relTime, statusIcon } from "./lib/format";
-import { dataplaneBadge, Device, DeviceRoute } from "./types";
+import { ApiRecord, dataplaneBadge, Device, DeviceRoute } from "./types";
 
 /**
  * N1 — Device detail (read). A dedicated entry that lazily fetches the richer
@@ -45,15 +45,16 @@ export default function DeviceDetail() {
 
 function RichDevice({ nodeId, fallback }: { nodeId: string; fallback: Device }) {
   const { data, isLoading, error } = usePromise(async () => {
-    const [full, posture, routes, dp] = await Promise.all([
+    const [full, posture, routes, dp, invites] = await Promise.all([
       getDeviceByNodeId(nodeId),
       getDevicePosture(nodeId).catch(() => undefined),
       listRoutesForDevice(nodeId).catch(() => [] as DeviceRoute[]),
       getDataplane(),
+      listDeviceInvites(nodeId).catch(() => [] as ApiRecord[]),
     ]);
     const base = full ?? fallback;
     const peer = peerForDevice(dp, base.id, base.name, base.ips);
-    return { full: base, posture, routes, dp, peer };
+    return { full: base, posture, routes, dp, peer, invites };
   }, []);
 
   if (error) return <Detail markdown={`## Detail error\n\n\`${String(error)}\``} />;
@@ -88,6 +89,14 @@ function RichDevice({ nodeId, fallback }: { nodeId: string; fallback: Device }) 
     "",
     "## Posture attributes",
     postureRows.join("\n"),
+    "",
+    "## Device invites",
+    ...(data.invites.length
+      ? data.invites.flatMap((iv, i) => [
+          `  - invite ${i + 1}:`,
+          ...Object.entries(iv).map(([k, v]) => `    - ${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`),
+        ])
+      : ["  (none)"]),
     data.dp
       ? [
           "",

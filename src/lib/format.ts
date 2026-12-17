@@ -1,5 +1,5 @@
 import { Color, Icon, Image } from "@raycast/api";
-import { Device, Service, ServiceHost, isIPv4 } from "../types";
+import { ApiRecord, Device, Service, ServiceHost, isIPv4 } from "../types";
 
 /**
  * Leading icon for an online/offline state: green filled dot vs grey hollow
@@ -100,4 +100,23 @@ export function sortDevices(devices: Device[]): Device[] {
     if (lb !== la) return lb - la;
     return (a.hostname || a.name).localeCompare(b.hostname || b.name);
   });
+}
+
+/** Best-effort list-row label for an open API record (webhook/oauth-app/invite —
+ * item shapes unverified). Only a display hint; the pushed detail renders every
+ * raw field honestly via recordMarkdown, so no guessed semantics are asserted. */
+export function recordLabel(rec: ApiRecord): string {
+  for (const k of ["name", "displayName", "endpointUrl", "url", "description"]) {
+    const v = rec[k];
+    if (typeof v === "string" && v) return v;
+  }
+  return rec.id ? shortId(rec.id) : "(record)";
+}
+
+/** Honest KV markdown for an open API record: render the raw fields as-is. */
+export function recordMarkdown(title: string, rec: Record<string, unknown>): string {
+  const rows = Object.entries(rec)
+    .filter(([, v]) => v !== undefined && v !== null && v !== "")
+    .map(([k, v]) => `- **${k}**: ${typeof v === "object" ? `\`${JSON.stringify(v)}\`` : String(v)}`);
+  return [`# ${title}`, "", ...(rows.length ? rows : ["_No fields returned._"])].join("\n");
 }

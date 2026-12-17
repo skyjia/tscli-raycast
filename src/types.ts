@@ -98,6 +98,53 @@ export interface TailnetContacts {
   support?: ContactInfo;
 }
 
+/** Tailnet user (`list users` / `get user`). Verified 2026-12-18: list item and
+ * single-get return the identical lowerCamelCase field set. */
+export interface User {
+  id: string;
+  loginName?: string;
+  displayName?: string;
+  role?: string;
+  status?: string;
+  type?: string;
+  deviceCount?: number;
+  currentlyConnected?: boolean;
+  lastSeen?: string;
+  created?: string;
+  profilePicUrl?: string;
+  tailnetId?: string;
+}
+
+export function normalizeUser(raw: any): User {
+  return {
+    id: pick<string>(raw, "id", "ID") ?? "",
+    loginName: pick<string>(raw, "loginName", "LoginName"),
+    displayName: pick<string>(raw, "displayName", "DisplayName"),
+    role: pick<string>(raw, "role", "Role"),
+    status: pick<string>(raw, "status", "Status"),
+    type: pick<string>(raw, "type", "Type"),
+    deviceCount: pick<number>(raw, "deviceCount", "DeviceCount"),
+    currentlyConnected: pick<boolean>(raw, "currentlyConnected", "CurrentlyConnected"),
+    lastSeen: pick<string>(raw, "lastSeen", "LastSeen"),
+    created: pick<string>(raw, "created", "Created"),
+    profilePicUrl: pick<string>(raw, "profilePicUrl", "ProfilePicUrl"),
+    tailnetId: pick<string>(raw, "tailnetId", "TailnetId"),
+  };
+}
+
+/** Open API record for webhook / OAuth-app / device-invite items. Their item
+ * shapes are UNVERIFIED (the dev tailnet has none), so this stays an open record:
+ * extract `id` best-effort and preserve every raw field for honest KV rendering
+ * (NFR-3 — no guessed semantics presented as truth). */
+export interface ApiRecord {
+  id?: string;
+  [k: string]: unknown;
+}
+
+export function normalizeRecord(raw: any): ApiRecord {
+  return { ...(raw ?? {}), id: pick<string>(raw, "id", "ID") };
+}
+
 /** tscli auth-key record (defensive; verified list output is `null` when empty). */
 export interface AccessKey {
   id: string;

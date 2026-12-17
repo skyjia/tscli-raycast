@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added — users / webhooks / oauth-apps 只读视图 + device invites（2026-12-18，N6/N10/N11 读 · 零补授）
+- 三个新命令（batch-A 只读 scope 均已授，零补授）：
+  - `users`（N6）：`list users` 列表 + `get user` 推送详情（实测 list 与单 get 同字段集，12 字段 lowerCamelCase）；行内 Copy Login Name / Open Admin；`currentlyConnected` 用 PersonCircle 图标 + connected 徽标。loginName 属 PII，仅内存渲染（NFR-5）。
+  - `webhooks`（N10）：`list webhooks` + `get webhook` 详情。**空表返回裸 `null`**（非包裹）已适配；item 形状本 tailnet 无、未实测 → 开放记录 `ApiRecord` + 诚实 KV 详情（NFR-3，不臆测语义）。
+  - `oauth-apps`（N11）：`list oauth-apps`（`{oauthApps:[…]}` 解包）+ `get oauth-app` 详情；同 ApiRecord 诚实渲染。
+- **device invites 并入 `device-detail`**（N6）：`list invites device --device <nodeId> --state all`（空表亦裸 null），按设备取避免 N+1（NFR-1），RichDevice 新增 "## Device invites" 节。`list invites user`（/user-invites）结构性不可用（不在任何 OAuth scope，API-SCOPES §五已定性）→ 不暴露。
+- 共享件：`ApiRecord`/`normalizeRecord`/`normalizeUser`/`User` 类型；`recordMarkdown`/`recordLabel` 助手；`RecordDetail` 通用详情组件（webhooks/oauth-apps 复用）。写操作（delete-user / webhook·oauth-app CRUD / invite 写）需批次 B 写 scope，有意未授，留 Admin Console。
+- 验证：tsc ✓；`ray lint` 0 errors（Prettier 经 fix-lint）；`ray build` ✓；esbuild+stub 真机只读冒烟：listUsers 12 字段全解析（role=owner/deviceCount=6）、webhooks/oauth-apps/invites 三处 null·wrapper 解包均 → []、getUser id 匹配 ✓。webhook/oauth-app/invite 的 item 详情与写入路径因本 tailnet 无数据，待有数据时真机验收。
+
 ### Added — split-dns 编辑（2026-12-18，N7 残项 · 零补授）
 - `dns` 命令 Split DNS 节新增 "Edit split DNS…" 动作 → `SplitDnsForm`（`Action.Push`，沿用 nameservers/searchpaths 的全量替换表单模式）。逐行 `domain=nameserver`（一行一个 nameserver，同域名重复行=多 nameserver；支持 DoH `https://…`），`parseSplitEntries` 对缺 `=`/空域名/空值的行抛描述性错误经 showToast 呈现，不静默丢弃。
 - 适配层 `setDnsSplitDns(entries)`：`assertWritable("set dns split-dns")`（FR-C5 继承）→ `invalidateCache()` → `set dns split-dns --replace --entry domain=ns …`（`--replace`=PUT 全量替换，实测 help；空 entries=清空全部）。**走 `runText` 而非 `runJson`**：该子命令写回执形状未实测，exit 0=成功，避免解析假失败（同 FR-B6 设备写理由）。`dns` 写 scope 早在 M1 授权集，零补授。

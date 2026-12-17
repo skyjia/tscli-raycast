@@ -69,6 +69,12 @@ declare namespace Preferences {
   export type TailnetInfo = ExtensionPreferences & {}
   /** Preferences accessible in the `contacts-view` command */
   export type ContactsView = ExtensionPreferences & {}
+  /** Preferences accessible in the `users` command */
+  export type Users = ExtensionPreferences & {}
+  /** Preferences accessible in the `webhooks` command */
+  export type Webhooks = ExtensionPreferences & {}
+  /** Preferences accessible in the `oauth-apps` command */
+  export type OauthApps = ExtensionPreferences & {}
   /** Preferences accessible in the `write-protection` command */
   export type WriteProtection = ExtensionPreferences & {}
   /** Preferences accessible in the `device-cleanup` command */
@@ -124,6 +130,12 @@ declare namespace Arguments {
   export type TailnetInfo = {}
   /** Arguments passed to the `contacts-view` command */
   export type ContactsView = {}
+  /** Arguments passed to the `users` command */
+  export type Users = {}
+  /** Arguments passed to the `webhooks` command */
+  export type Webhooks = {}
+  /** Arguments passed to the `oauth-apps` command */
+  export type OauthApps = {}
   /** Arguments passed to the `write-protection` command */
   export type WriteProtection = {}
   /** Arguments passed to the `device-cleanup` command */

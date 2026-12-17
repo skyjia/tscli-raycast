@@ -234,6 +234,27 @@
       "mode": "view"
     },
     {
+      "name": "users",
+      "title": "Tailnet Users",
+      "subtitle": "Tailscale (tscli)",
+      "description": "List tailnet users and view user detail (read-only)",
+      "mode": "view"
+    },
+    {
+      "name": "webhooks",
+      "title": "Webhooks",
+      "subtitle": "Tailscale (tscli)",
+      "description": "List tailnet webhooks and view detail (read-only)",
+      "mode": "view"
+    },
+    {
+      "name": "oauth-apps",
+      "title": "OAuth Apps",
+      "subtitle": "Tailscale (tscli)",
+      "description": "List tailnet OAuth apps and view detail (read-only)",
+      "mode": "view"
+    },
+    {
       "name": "write-protection",
       "title": "Toggle Write Protection",
       "subtitle": "Tailscale (tscli)",
