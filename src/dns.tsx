@@ -1,11 +1,19 @@
 import { Action, ActionPanel, Form, Icon, LaunchType, List, Toast, launchCommand, popToRoot, showToast, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
-import { DnsDetails, getDnsDetails, setDnsNameservers, setDnsSearchPaths, setMagicDns, writeProtectionStatus } from "./api/tscli";
+import {
+  DnsDetails,
+  getDnsDetails,
+  setDnsNameservers,
+  setDnsSearchPaths,
+  setDnsSplitDns,
+  setMagicDns,
+  writeProtectionStatus,
+} from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
 
 /**
  * N7 — DNS (tailnet-level). Read overview + MagicDNS toggle + edit nameservers /
- * search paths. Write scope `dns` is granted (docs/API-SCOPES.md §五).
+ * search paths / split DNS. Write scope `dns` is granted (docs/API-SCOPES.md §五).
  * Distinct from the ❌ per-device accept-dns (local action, ADR-0004).
  * Mutations call invalidateCache() internally, so revalidate() re-fetches.
  * Forms open via `Action.Push` — `Action.onAction` returning a JSX <Form> is a
@@ -75,6 +83,59 @@ function SearchPathsForm({ current, onSaved }: { current: string[]; onSaved: () 
       }
     >
       <Form.TextArea id="paths" title="Search Paths" info="One per line. Leave empty to clear." defaultValue={current.join("\n")} />
+    </Form>
+  );
+}
+
+/** Parse "domain=nameserver" lines (one nameserver per line; repeat a domain for
+ * multiple). Throws a descriptive error on a malformed line so the form surfaces
+ * it via showToast instead of silently dropping it. */
+function parseSplitEntries(text: string): Array<{ domain: string; nameserver: string }> {
+  const entries: Array<{ domain: string; nameserver: string }> = [];
+  for (const raw of text.split(/\n+/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const idx = line.indexOf("=");
+    const domain = idx < 0 ? "" : line.slice(0, idx).trim();
+    const nameserver = idx < 0 ? "" : line.slice(idx + 1).trim();
+    if (!domain || !nameserver) throw new Error(`Each line needs domain=nameserver (got: "${line}")`);
+    entries.push({ domain, nameserver });
+  }
+  return entries;
+}
+
+function SplitDnsForm({ current, onSaved }: { current: Record<string, string[]>; onSaved: () => void }) {
+  const defaultValue = Object.entries(current)
+    .flatMap(([domain, servers]) => servers.map((ns) => `${domain}=${ns}`))
+    .join("\n");
+  return (
+    <Form
+      actions={
+        <ActionPanel>
+          <Action.SubmitForm
+            title="Save Split DNS"
+            onSubmit={async (v: { mappings: string }) => {
+              try {
+                const entries = parseSplitEntries(v.mappings ?? "");
+                await setDnsSplitDns(entries);
+                await showHUD(`Saved ${entries.length} split-DNS entr${entries.length === 1 ? "y" : "ies"}`);
+                onSaved();
+                popToRoot();
+              } catch (e) {
+                const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
+                await showToast({ style: Toast.Style.Failure, title: "tscli failed", message: msg.slice(0, 200) });
+              }
+            }}
+          />
+        </ActionPanel>
+      }
+    >
+      <Form.TextArea
+        id="mappings"
+        title="Split DNS Mappings"
+        info="One per line: domain=nameserver (IP or DoH https://…). Repeat a domain for multiple nameservers. REPLACES the entire mapping — leave empty to clear all split DNS."
+        defaultValue={defaultValue}
+      />
     </Form>
   );
 }
@@ -185,6 +246,16 @@ export default function Dns() {
           />
         ))}
         {Object.keys(d.splitDNS).length === 0 && <List.Item title="No split DNS mappings" icon={Icon.Info} />}
+        <List.Item
+          title="Edit split DNS…"
+          icon={Icon.Pencil}
+          keywords={["edit", "save", "domain", "resolver"]}
+          actions={
+            <ActionPanel>
+              <Action.Push title="Edit Split DNS" icon={Icon.Pencil} target={<SplitDnsForm current={d.splitDNS} onSaved={refresh} />} />
+            </ActionPanel>
+          }
+        />
       </List.Section>
     </List>
   );

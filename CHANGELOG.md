@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added — split-dns 编辑（2026-12-18，N7 残项 · 零补授）
+- `dns` 命令 Split DNS 节新增 "Edit split DNS…" 动作 → `SplitDnsForm`（`Action.Push`，沿用 nameservers/searchpaths 的全量替换表单模式）。逐行 `domain=nameserver`（一行一个 nameserver，同域名重复行=多 nameserver；支持 DoH `https://…`），`parseSplitEntries` 对缺 `=`/空域名/空值的行抛描述性错误经 showToast 呈现，不静默丢弃。
+- 适配层 `setDnsSplitDns(entries)`：`assertWritable("set dns split-dns")`（FR-C5 继承）→ `invalidateCache()` → `set dns split-dns --replace --entry domain=ns …`（`--replace`=PUT 全量替换，实测 help；空 entries=清空全部）。**走 `runText` 而非 `runJson`**：该子命令写回执形状未实测，exit 0=成功，避免解析假失败（同 FR-B6 设备写理由）。`dns` 写 scope 早在 M1 授权集，零补授。
+- 验证：tsc ✓；`ray lint` 0 errors（Prettier 经 fix-lint 规整）；`ray build` ✓；esbuild+stub 冒烟：写保护默认 ON → `write-blocked` 零 spawn ✓；解析逻辑多 nameserver/空表/畸形行三例 ✓。真实 tailnet 当前 split-dns 为空，写入路径真机验收待跑（`npm run dev`）。
+
 ### Added — contacts-view（2026-12-17，M3 首批 · 零补授，N9 残项）
 - 新命令 `src/contacts-view.tsx`：account/security/support 三槽联系人只读视图（M2"contacts 因 `account_settings:read` 未授顺延"的承诺，批次 A 补授后兑现）。头部行=active tailnet + Admin Console 跳转；行内 Copy Email；`needsVerification=true` 时 `Icon.ExclamationMark` + "verification pending" 文案；`setCount/3` 汇总节标题。
 - 适配层 `getContacts()`（cachedJson 60s TTL）：实测形状 `{account,security,support}×{email,needsVerification}`（lowerCamelCase，email 空=未设）；类型 `TailnetContacts`/`ContactInfo`。

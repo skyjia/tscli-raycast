@@ -4,7 +4,7 @@
 >
 > - 官方基线：`raycast/extensions` commit `aac55db85d95e345886a7f5b331f9f36ff1fbcc3` → `extensions/tailscale`
 > - tscli 基线：`v0.12.0`（本机实测 `--help` 命令树）
-> - 更新日期：2026-12-17
+> - 更新日期：2026-12-18
 
 ## 图例
 
@@ -87,7 +87,7 @@
 | N4 | 子网路由 | `subnet-routes` | `tscli list routes` | ✅ M2 | P1 | 配合 N2 routes 开关 |
 | N5 | Auth Keys | `keys`（单命令：list+create form+revoke 确认） | `tscli list/get/create/delete key` | ✅ M2 | P2 | create 默认 ephemeral+最小 scope 并展示风险提示；输出敏感需提示复制语义。归属双模式（Owner 下拉，默认 tag-owned）取决于 tscli 所配认证方式（tailscale-api#authentication 两种均兼容）：trust credentials（本环境）只能建 tag-owned，需 tags ⊆ 客户端预选集（400 实测）；完整授权 API key 可不带 tags 建 user-owned。tscli 0.12 缺 `--user` 仅阻塞"指定他人为属主"（issue 候选），不影响凭据属主默认路径 |
 | N6 | 用户与邀请 | `list-users` / `user-detail` / `delete-user(s)` / `list-invites` / `create-invite` / `set-invite` | `tscli list/get/delete/set users·invites`、`get/set contact` | M3 | P2 | 删用户高危 |
-| N7 | DNS（tailnet 级） | `dns`（overview + MagicDNS 开关 + nameservers/search paths 编辑；split-dns 编辑留 M3） | `tscli get/set dns …`、`tscli list nameservers` | ✅ M2 | P1 | MagicDNS 开关与官方 ❌ 的 accept-dns 是不同层（tailnet vs 本机） |
+| N7 | DNS（tailnet 级） | `dns`（overview + MagicDNS 开关 + nameservers/search paths/split-dns 编辑；split-dns 12-18 增：`domain=nameserver` 逐行表单 → `set dns split-dns --replace` 全量 PUT，空表清空） | `tscli get/set dns …`、`tscli list nameservers` | ✅ M2 + 12-18 split-dns | P1 | MagicDNS 开关与官方 ❌ 的 accept-dns 是不同层（tailnet vs 本机）；split-dns 写走 runText（回执形状未实测，exit 0=成功，同 FR-B6 防解析假失败）；`dns` 写 scope 早已授，零补授 |
 | N8 | Policy / ACL | `policy-view`（HUJSON/JSON 高亮） / `policy-edit` | `tscli get policy` / `tscli set policy` | ✅ M2 (读) | P1（读）/ P3（写） | 写为整文件替换，风险高，编辑前自动留档 |
 | N9 | Tailnet 管理与设置 | `tailnet-info`（org tailnets + settings 只读）+ `contacts-view`（12-17 增：account/security/support 三槽联系人只读，`needsVerification` 感叹号标注，Copy Email + Admin 跳转；settings 编辑仍未做，需批次 B 写授） | `tscli list tailnets`、`get/set settings`、`get contacts` | ✅ M2 (读) + 12-17 contacts | P1（读）/ P3（写） | M2"contacts 因 account_settings:read 未授顺延"承诺已由批次 A 补授解锁并兑现；实测形状 `{account,security,support}×{email,needsVerification}`（email 空=未设）；PII 仅内存渲染（NFR-5） |
 | N10 | Webhooks | `webhooks-list·get·create·update·delete·rotate` | `tscli list/get/create/set/delete webhook …` | M3 | P3 |  |

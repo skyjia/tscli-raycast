@@ -784,6 +784,22 @@ export async function setDnsSearchPaths(list: string[]): Promise<unknown> {
   return await runJson(args);
 }
 
+/**
+ * `set dns split-dns --replace` — PUT the entire domain→nameserver mapping
+ * (verified help: --replace = PUT vs default PATCH; `--entry "domain=ns"` is
+ * repeatable, one nameserver per entry, repeat a domain for multiple). An empty
+ * entry list PUTs an empty map = clears all split DNS. runText (not runJson):
+ * this subcommand's write回执 shape is unverified — exit 0 = success avoids a
+ * parse false-failure (same rationale as the FR-B6 device writes).
+ */
+export async function setDnsSplitDns(entries: Array<{ domain: string; nameserver: string }>): Promise<string> {
+  await assertWritable("set dns split-dns");
+  invalidateCache();
+  const args = ["set", "dns", "split-dns", "--replace"];
+  for (const e of entries) args.push("--entry", `${e.domain}=${e.nameserver}`);
+  return (await runText(args)).trim();
+}
+
 // ---------------------------------------------------------------------------
 // FR-B6 device writes (COMPARISON N2/N3).
 // Hard rules (CLAUDE.md): every write awaits assertWritable() BEFORE spawn
