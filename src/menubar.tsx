@@ -1,10 +1,19 @@
 import { Clipboard, Color, Icon, Image, LaunchType, MenuBarExtra, launchCommand, open, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useEffect } from "react";
-import { dataplaneSummary, getDataplane } from "./api/surge";
+import { dataplaneSummary, getDataplane, peerForDevice } from "./api/surge";
 import { backgroundTtlMs, getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice, writeProtectionStatus } from "./api/tscli";
 import { deviceLabel, primaryIp, relTime, sortDevices } from "./lib/format";
-import { isMullvad } from "./types";
+import { dataplaneBadge, isMullvad } from "./types";
+
+/** One device in a menu section — carries real online state + local path badge. */
+interface MenuRow {
+  label: string;
+  online: boolean;
+  ip?: string;
+  /** FR-B9: "P2P · Nms" / "relay · P2P ready" / "relay · DERP xx" when opted in */
+  path?: string;
+}
 
 interface MenuState {
   online: boolean;
@@ -12,9 +21,9 @@ interface MenuState {
   ip?: string;
   tailnet?: string;
   selfFound: boolean;
-  myDevices: string[];
-  otherDevices: string[];
-  exitNodes: string[];
+  myDevices: MenuRow[];
+  otherDevices: MenuRow[];
+  exitNodes: MenuRow[];
   mullvadCount: number;
   lastSeen?: string;
   error?: string;
@@ -50,16 +59,24 @@ async function loadMenuState(): Promise<MenuState> {
     const selfDevice = self.device;
     const mine = selfDevice?.user ? visible.filter((d) => d.user === selfDevice.user) : visible.filter((d) => d.id === selfDevice?.id);
     const others = visible.filter((d) => !mine.includes(d));
-    const sorted = (xs: typeof visible) => sortDevices(xs).slice(0, 12);
+    const rows = (xs: typeof visible): MenuRow[] =>
+      sortDevices(xs)
+        .slice(0, 12)
+        .map((d) => ({
+          label: deviceLabel(d),
+          online: d.online,
+          ip: primaryIp(d),
+          path: dp ? dataplaneBadge(peerForDevice(dp, d.id, d.name, d.ips)) : undefined,
+        }));
     return {
       online: selfDevice?.online ?? false,
       selfFound: !!selfDevice,
       hostname: selfDevice ? deviceLabel(selfDevice) : undefined,
       ip: selfDevice ? primaryIp(selfDevice) : undefined,
       tailnet: tailnet ?? "tscli default",
-      myDevices: sorted(mine).map(deviceLabel),
-      otherDevices: sorted(others).map(deviceLabel),
-      exitNodes: sorted(visible.filter((d) => d.advertisesExitNode)).map(deviceLabel),
+      myDevices: rows(mine),
+      otherDevices: rows(others),
+      exitNodes: rows(visible.filter((d) => d.advertisesExitNode)),
       mullvadCount,
       lastSeen: selfDevice?.lastSeen,
       dataplane,
@@ -116,7 +133,12 @@ export default function MenuBar() {
   if (p.menubarShowIP && s.ip) titleParts.push(s.ip);
   if (p.menubarShowTailnetName !== false && s.tailnet) titleParts.push(s.tailnet);
 
-  const copyDevice = async (name: string) => {
+  const copyDevice = async (name: string, knownIp?: string) => {
+    if (knownIp) {
+      await Clipboard.copy(knownIp);
+      await showHUD(`Copied ${knownIp}`);
+      return;
+    }
     const d = (await listDevices()).find((x) => deviceLabel(x) === name);
     const ip = d ? primaryIp(d) : undefined;
     if (ip) {
@@ -127,11 +149,21 @@ export default function MenuBar() {
     }
   };
 
-  const deviceRows = (names: string[], section: string) => (
+  const deviceRows = (list: MenuRow[], section: string) => (
     <MenuBarExtra.Section title={section}>
-      {names.length === 0 && <MenuBarExtra.Item title="none" />}
-      {names.map((n) => (
-        <MenuBarExtra.Item key={n} title={n} icon={Icon.Circle} onAction={() => copyDevice(n)} tooltip="Copy primary IP" />
+      {list.length === 0 && <MenuBarExtra.Item title="none" />}
+      {list.map((r) => (
+        <MenuBarExtra.Item
+          key={r.label}
+          title={r.label}
+          subtitle={r.path ?? (r.online ? "online" : "offline")}
+          icon={{
+            source: r.online ? Icon.CircleFilled : Icon.Circle,
+            tintColor: r.online ? Color.Green : Color.SecondaryText,
+          }}
+          onAction={() => copyDevice(r.label, r.ip)}
+          tooltip={r.ip ? `Copy IP · ${r.ip}` : "No IP"}
+        />
       ))}
     </MenuBarExtra.Section>
   );

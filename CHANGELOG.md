@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed — Menu Bar 设备行连接状态（2026-12-17，真机截图反馈）
+- **根因**：`loadMenuState` 把设备映射成纯 label 字符串，行图标硬编码 `Icon.Circle`（空心=离线样式），API 在线态在数据装配时丢失——六个设备无论在线与否全部空心（iPhone 明明在线）。
+- **修复**：分组行升级为 `MenuRow {label, online, ip, path?}`——图标按 `d.online` 取绿实心/灰空心，副标题优先显示本机↔设备路径徽标（FR-B9 开启时 `P2P · Nms`/`relay · P2P ready`），否则 `online/offline`；tooltip 带 IP；复制动作直接用行内 IP（不再二次全表查找）。
+- tsc/lint(0)/build 全绿。
+
 ### Added — Write Protection 全局写保护（2026-12-17，FR-C5/N19，✅ M3）
 - **动机**：本扩展经 API 操作管理后台，权限较大；默认应收敛为只读。
 - **实现（fail-closed）**：适配层新增 `writeProtectionStatus()/setWriteProtectionOverride()/assertWritable()` 与错误 kind `write-blocked`（hint 指向开关）；5 个现存写函数（create/revoke key、MagicDNS、nameservers、searchpaths）spawn 前一律守卫——**拦截发生在进程启动之前**（冒烟以 binary-missing 反证放行路径，未产生真实密钥）。
