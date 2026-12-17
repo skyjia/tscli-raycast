@@ -32,6 +32,7 @@
 - ❌ 不绕过 tscli 直接调用 Tailscale HTTP API（保持"能力跟踪对齐 tscli"的单通道约束）；
 - ❌ 不在扩展内存储或代管 API Key（复用 tscli 配置体系）；
 - ❌ 不提供 `create/delete tailnet` 等超高危操作（N15 不排期）；
+- ❌ **不支持 Personal 订阅之外的能力面**（用户裁定 2026-12-17）：本扩展功能范围仅针对 Tailscale 官方 **Personal 订阅**可用的能力；付费/企业套餐独有功能（实测锚点：Log streaming 端点 403 `feature not available on current billing plan`、Network flow logs 在新版 scope 编辑器中根本不出现）一律不纳入 FR/视图/授权清单，对应条目按套餐边界标注"范围外"而非"待实现"；
 - ❌ 不以发布到 Raycast Store 为 M0–M3 的前置条件（发布属 M4 议题，含命名/图标合规评审）。
 
 ## 3. 用户与使用场景
@@ -73,7 +74,7 @@
 - FR-B5 Policy/ACL：`policy-view`（P1）→ `policy-edit`（P3，编辑前留档）（N8）
 - FR-B6 设备写操作与删除：rename/tags/routes/authorize/expiry/ip/key + delete（P2，全部二次确认；批量删除需输入设备名确认）（N2/N3）
 - FR-B7 用户/邀请：users list/detail/delete、invites（P2）
-- FR-B8 Webhooks/OAuth Apps/Posture/Logs 配置：P3（N10–N13）
+- FR-B8 Webhooks/OAuth Apps/Posture：P3（N10–N12；**N13 日志投递配置范围外**——Personal 订阅边界裁定 2026-12-17，log_streaming/网络流量日志为付费能力）
 - FR-B9 Surge 本地数据面状态（N18，P2，[ADR-0007](adr/0007-surge-local-dataplane-channel.md)）：显式 opt-in 偏好 `surgeDataplaneEnabled`（默认 false，未勾选=零探测零 UI）；勾选后只读呈现本机实时态、逐 peer P2P/relay/延迟、home DERP/netcheck 观测（来源强制标"本地 (Surge)"，语义限"本机↔peer"）；无 Surge/未启外部控制→空态+指引。不新增命令、不写 Surge。
 
 ### FR-C 横切需求
@@ -109,7 +110,7 @@
 ## 7. 约束与依赖
 
 - **运行依赖**：Raycast（macOS）、本地 tscli 二进制、tscli 侧已配置的 API Key/OAuth（`~/.tscli.yaml` 或 `TAILSCALE_API_KEY`/`TAILSCALE_TAILNET` 环境变量）。
-- **授权约束**：所需 scope 逐条声明于 [docs/API-SCOPES.md](API-SCOPES.md)；当前已授 9 项并全部验证生效（`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`）；contacts 相关功能需 `account_settings:read`（有意未授，M3 再议）；新增功能 PR 须同步更新该文档（ADR-0006 流程的一部分）。
+- **授权约束**：所需 scope 逐条声明于 [docs/API-SCOPES.md](API-SCOPES.md)；基线 9 项验证生效（`auth_keys, devices:core, devices:routes, dns, services:read, policy_file:read, devices:posture_attributes:read, devices:posture_attributes, tailnets:read`），2026-12-17 **批次 A 追加 10 项只读已授**（`users/account_settings/feature_settings/webhooks/oauth_apps/networking_settings/device_invites/logs:configuration:read` 全部核实或通道待修 + `log_streaming:read` + `devices:core:read`；`logs:network:read` 套餐门控不可得）；**能力面按 Personal 订阅边界裁剪**（§2.2），`log_streaming:read` 虽授但对应功能范围外。新增功能 PR 须同步更新该文档（ADR-0006 流程的一部分）。
 - **上游约束**：能力面完全受限于 tscli 命令树（见对照表 §二/§四）；"tscli 能力保持跟踪对齐"是项目长期义务而非一次性动作。
 - **开发工具链**：`@raycast/api` + TypeScript + `npm`（官方同款技术栈，利于对标实现细节比对；开发期 `npm run dev` 走 `ray develop`）。
 

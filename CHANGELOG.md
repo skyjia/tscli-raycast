@@ -4,10 +4,17 @@
 
 ## [Unreleased]
 
+### Docs — M3 能力边界裁定：仅支持 Personal 订阅（2026-12-17，用户裁定）
+- **决策**：本扩展功能范围仅针对 Tailscale 官方 **Personal 订阅**可用能力，付费/企业套餐独有功能不纳入（写入 REQUIREMENTS §2.2 非目标、CLAUDE.md「Deliberate non-goals」硬约束）。
+- **触发**：批次 A 复核发现 `logs:network:read`（网络流量日志）与 `log_streaming:read`（日志投递流）在 Personal 环境不可得——前者新版 scope 配置界面 Logging 分组**无此条目**（只有 Log Streaming / Audit Logs），后者实测 **403 `feature not available on current billing plan`**（scope 已授仍撞套餐门）。判定为**平台套餐门控**，非名称/版本错配。
+- **tscli 对齐核实**（回应用户"若 tscli 未对齐新版授权则标注"）：tscli 端点与新版 scope 命名**已对齐**——`list logs network`→`/logging/network`✓、`get logs stream`→`/logging/configuration/stream`✓、`get contacts`✓。唯二偏差属通道/结构性问题：① `list logs config` 子命令本地凭据校验不读全局配置（HTTP 未发出，上游 issue 候选）；② `list invites user`→`/user-invites` 在官方 scope 目录 0 处提及（不受任何 OAuth scope 覆盖，`device_invites:read` 仅 `/device/{id}/device-invites`；用 `list invites device` 作该 scope 探针，实测 200）→ ADR-0004 同根通道缺口。
+- **落地**：COMPARISON N13（日志投递配置视图）**作废**；➕ 新增功能域计数 16→15；批次 A 清单划去 `logs:network:read`/`log_streaming:read`，验证表两行改判"范围外"；API-SCOPES 结论更新为"确认生效 8 项 + 范围外 2 项"。M3 读视图按剩余项动工，无阻塞。
+- **作废更正**：上一轮"picker 标签 Network flow logs (read-only) ↔ `logs:network:read`"的补勾指引基于旧版对话框截图推断，与最新 UI 实测不符，已作废并更正（CLAUDE.md/API-SCOPES 同步）。
+
 ### Docs — M3 批次 A scope 对照实验验证（2026-12-17，用户在控制台完成授权后探针核实）
 - 只读探针 ×11（仅回显端点形状/状态码语义，零真实标识），结果矩阵写入 API-SCOPES §五"批次 A 验证表"。
 - **首轮确认生效 6**：`users:read`、`account_settings:read`（contacts）、`feature_settings:read`（settings 全字段）、`webhooks:read`（注意 tscli 空表输出 `null` 非 `{webhooks:[…]}` 包裹，实施时适配层解包要兼容）、`oauth_apps:read`、`log_streaming:read`（**403 billing-plan 门**——证明权限已过，本 tailnet 套餐不含日志投递，FR-B8 该视图按 plan 降级）。
-- **复核轮**：`device_invites:read` → **✅ 生效**（`list invites device --device <nodeId>` 200 空表）；首轮 404 系 tscli `list invites user` 打 `/user-invites`——该端点在官方 scope 目录 0 处提及、不受任何 OAuth scope 覆盖，属通道覆盖缺口（上游 issue 候选），非授权问题。`logs:network:read` → 确认**未授**：控制台 scope picker 按人类标签分组（"Network flow logs (read-only)" ↔ `logs:network:read`；Legacy 组 "Logs (read-only)" ↔ `network-logs:read` 旧端点，不可混用）；补勾后重跑探针。
+- **复核轮**：`device_invites:read` → **✅ 生效**（`list invites device --device <nodeId>` 200 空表）；首轮 404 系 tscli `list invites user` 打 `/user-invites`——该端点在官方 scope 目录 0 处提及、不受任何 OAuth scope 覆盖，属通道覆盖缺口（上游 issue 候选），非授权问题。`logs:network:read` → 初判"未授可补勾"，后经最新 UI 实测与套餐边界裁定改判**范围外**（见上节，本条补勾指引作废）。
 - **通道阻塞 2**：`logs:configuration:read`——tscli 0.12 `list logs config` 本地凭据校验缺陷（不读全局配置，HTTP 未发出，同凭据其余命令正常；上游 issue 候选）；`networking_settings:read`——tscli 0.12 无对应端点命令（ADR-0004 同根缺口）。
 - 控制组 `list devices` 200，实验自洽。
 

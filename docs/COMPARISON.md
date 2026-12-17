@@ -93,7 +93,7 @@
 | N10 | Webhooks | `webhooks-list·get·create·update·delete·rotate` | `tscli list/get/create/set/delete webhook …` | M3 | P3 |  |
 | N11 | OAuth Apps | `oauth-apps-list·get·create·update·delete` + token | `tscli list/get/create/set/delete oauth-app(s)`、`create token` | M3 | P3 |  |
 | N12 | Posture Integrations | `posture-list·get·create·update·delete` + device posture attributes | `tscli */posture-integration(s)`、`set device posture/attributes` | M3 | P3 |  |
-| N13 | Logs（审计日志配置） | `logs-config-view·edit·delete` | `tscli get/list/set/delete logs` | M3 | P3 | 是日志**投递配置**管理，非查日志 |
+| N13 | Logs（日志投递配置） | `logs-config-view·edit·delete` | `tscli get/list/set/delete logs` | **范围外** | — | 是日志**投递配置**管理，非查日志。**Personal 订阅边界裁定（2026-12-17）**：log_streaming 端点实测 403 `feature not available on current billing plan`（scope 已授仍撞套餐门），Network flow logs 在新版 scope 编辑器中不提供——均为付费套餐能力，整体移出实施范围（非"待实现"） |
 | N14 | Services 详情 | 并入 `services` 行内 Detail | `tscli get service` | ✅ M2 | P1 | 与对标命令 #3 合并实现 |
 | N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 不排期 | 风险 > 收益；留在 Admin Console |
 | N16 | profiles 管理 | 并入 `switch-tailnet` 列表（auth-type 标注） | `tscli config profiles list` / `config show` | ✅ M2 | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
@@ -110,7 +110,7 @@
 | 🔁 替代实现 | 3 | #4（profiles）、#13（doctor）、A4 |
 | ❌ 未实现 | 6 | #5（启用动作 + tscli 字段缺口双因素）、#8、#9、#10、#11、#12 |
 | ⚪ 不需要 | 1 | P2 |
-| ➕ 新增功能域 | 16 | N1–N14、N16、N18、N19（N15/N17 不排期/不适用） |
+| ➕ 新增功能域 | 15 | N1–N12、N14、N16、N18、N19（N13 范围外/套餐边界、N15 不排期、N17 不适用） |
 
 > 统计口径：命令 14 项 + Widget 2 项 + 动作 6 项 + 偏好 8 项 = 30 个对照点；其中官方 22 个点（含 5 个 ❌）。
 
