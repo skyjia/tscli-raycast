@@ -1,22 +1,22 @@
-# 0001. 采用架构决策记录（ADR）
+# 0001. Adopt Architecture Decision Records (ADRs)
 
-- 状态：Accepted
-- 日期：2026-12-16
+- Status: Accepted
+- Date: 2026-12-16
 
-## 上下文
+## Context
 
-本项目存在多组容易被反复动摇、且决定成本远高于记录成本的选型（交付形态、数据通道、能力缺口策略、凭据模型）。同时项目有两条长期"对标线"（官方扩展、上游 tscli），决策需要可追溯到当时的基线事实。
+The project has several choices that are easily re-litigated and whose decision cost far exceeds their recording cost (deliverable form, data channel, capability-gap policy, credential model). It also has two long-term "benchmark lines" (the official extension, upstream tscli), so decisions must be traceable to the baseline facts of their time.
 
-## 决策
+## Decision
 
-采用 MADR 风格的轻量 ADR：`docs/adr/NNNN-title.md`，每篇含 状态/日期/上下文/决策/后果/备选方案。决策变更不修改历史 ADR，而是新写一篇将其标记为 Superseded，并同步更新 `docs/COMPARISON.md`。
+Adopt lightweight MADR-style ADRs: `docs/adr/NNNN-title.md`, each with Status / Date / Context / Decision / Consequences / Alternatives. A decision change does not edit a historical ADR; instead a new ADR is written marking the old one Superseded, and `docs/COMPARISON.md` is updated in sync.
 
-## 后果
+## Consequences
 
-- 正面：任何"为什么没有 Connect 命令"类问题都有权威答案可指；新贡献者可自行恢复上下文。
-- 负面：多一层文档维护义务；需自律保证 ADR 与代码同步。
+- Positive: any "why is there no Connect command" question has an authoritative answer to point at; new contributors can reconstruct context themselves.
+- Negative: an extra layer of documentation maintenance; discipline is needed to keep ADRs and code in sync.
 
-## 备选方案
+## Alternatives
 
-- 只在 README 写设计说明：无法表达决策过程与被否备选，弃。
-- RFC 流程（逐条编号评审）：对个人项目过重，弃。
+- Design notes only in the README: cannot express the decision process or rejected alternatives — rejected.
+- An RFC process (numbered per-item review): too heavy for a personal project — rejected.

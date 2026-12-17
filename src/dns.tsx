@@ -13,7 +13,7 @@ import { ErrorList } from "./components/ErrorList";
 
 /**
  * N7 — DNS (tailnet-level). Read overview + MagicDNS toggle + edit nameservers /
- * search paths / split DNS. Write scope `dns` is granted (docs/API-SCOPES.md §五).
+ * search paths / split DNS. Write scope `dns` is granted (docs/API-SCOPES.md, Current grant set).
  * Distinct from the ❌ per-device accept-dns (local action, ADR-0004).
  * Mutations call invalidateCache() internally, so revalidate() re-fetches.
  * Forms open via `Action.Push` — `Action.onAction` returning a JSX <Form> is a

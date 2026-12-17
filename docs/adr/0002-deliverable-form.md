@@ -1,30 +1,30 @@
-# 0002. 交付形态：单一 TypeScript 全功能 Extension
+# 0002. Deliverable form: a single full-featured TypeScript extension
 
-- 状态：Accepted
-- 日期：2026-12-16
+- Status: Accepted
+- Date: 2026-12-16
 
-## 上下文
+## Context
 
-需求表述存在两种候选形态：
+Two candidate forms existed:
 
-1. **Raycast Script Commands**（shell 脚本直接调 tscli）：实现轻，但无法提供 List/Detail 视图、动作菜单、`mode: "view"` 交互、菜单栏命令（`mode: "menu-bar"`）与小组件（widgets）——而这些正是官方扩展功能清单的主体（14 命令中 6 个 view 模式 + menubar + 2 widgets + 动作体系）。
-2. **完整 Raycast Extension**（`@raycast/api` + React/TS，官方同款技术栈）：可逐项对标官方清单；官方 package.json 已证实其全部数据获取均为 spawn CLI 所致，我们用 spawn tscli 同构替换。
+1. **Raycast Script Commands** (shell scripts calling tscli directly): lightweight, but cannot provide List/Detail views, action menus, `mode: "view"` interaction, menu-bar commands (`mode: "menu-bar"`), or widgets — which are the bulk of the official extension's feature list (6 of 14 commands in view mode + menubar + 2 widgets + the action system).
+2. **A full Raycast Extension** (`@raycast/api` + React/TS, the official stack): can benchmark the official list item-by-item; the official package.json confirms all its data fetching is CLI spawning, which we replace isomorphically with spawning tscli.
 
-另外"一组扩展"存在单扩展 vs 多扩展之分：官方为单扩展（owner `tailscale`，name `tailscale`）；多扩展会复制适配层与偏好，且菜单项/小组件需要聚合取数，拆分收益仅在 Store 命名隔离。
+"A set of extensions" also splits into single vs multiple: the official is a single extension (owner `tailscale`, name `tailscale`); multiple extensions would duplicate the adapter and preferences, and menu items/widgets would need aggregated fetching — the only benefit of splitting is Store naming isolation.
 
-## 决策
+## Decision
 
-- **M1 起交付单一扩展**，manifest `name: "tscli"`，title 表述为 "Tailscale via tscli" 一类可区分命名（避开官方 name 冲突与商标问题）。
-- 命令入口与官方命令逐一对名/对位（见 COMPARISON.md），技术栈对齐官方：TypeScript + `@raycast/api` + `ray build/develop/publish` 工具链。
-- Script Commands 不作为交付形态；若个人工作流需要零构建脚本，可作为**附带产物**由适配层同源码另出（不在 M0–M4 范围）。
-- 若 M3 管理增量（FR-B 写操作）体量膨胀，允许届时拆分出第二扩展 `tscli-admin`（本文留口子，拆分本身需新 ADR）。
+- **Deliver a single extension from M1**, manifest `name: "tscli"`, with a distinguishable title such as "Tailscale via tscli" (avoiding the official name conflict and trademark issues).
+- Command entries map one-to-one to the official commands (see COMPARISON.md); the stack aligns with the official: TypeScript + `@raycast/api` + the `ray build/develop/publish` toolchain.
+- Script Commands are not a deliverable form; if a personal workflow needs zero-build scripts, they may be emitted as a **by-product** from the same adapter source (out of M0–M4 scope).
+- If the M3 management increments (FR-B writes) grow too large, splitting out a second extension `tscli-admin` is permitted then (this ADR leaves the door open; the split itself needs a new ADR).
 
-## 后果
+## Consequences
 
-- 正面：功能清单 100% 可表达；与官方实现可逐文件比对差异；一套适配层与偏好。
-- 负面：需要构建链（npm + ray CLI）；扩展名/图标发布合规需自行处理（R6）。
+- Positive: 100% of the feature list is expressible; file-by-file comparison with the official implementation is possible; one adapter and preference set.
+- Negative: requires a build chain (npm + ray CLI); extension name/icon publication compliance must be handled (R6).
 
-## 备选方案
+## Alternatives
 
-- 纯 Script Commands（`tscli list devices -o json | jq` 渲染文本）：无法满足 views/menubar/widgets 对标，违背"功能清单保持对齐"的首要需求，弃。
-- 按功能域拆多扩展（devices / admin / dns…）：M0 阶段规模不支持；维护 N 份 manifest 与适配层重复，延后到 M3 再议，暂弃。
+- Pure Script Commands (`tscli list devices -o json | jq` rendering text): cannot meet views/menubar/widgets parity, violating the primary "keep the feature list aligned" requirement — rejected.
+- Splitting into multiple extensions by domain (devices / admin / dns…): unsupported by M0-scale; maintaining N manifests and duplicated adapters — deferred to M3, rejected for now.

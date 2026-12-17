@@ -1,87 +1,118 @@
 # tscli-raycast
 
-> 基于 Raycast + tscli（Tailscale API CLI）的 Tailscale 管理扩展集合，对标 Raycast 官方 Tailscale 扩展。
+> A Tailscale management extension for Raycast, built on [tscli](https://github.com/jaxxstorm/tscli) (the Tailscale API CLI). Benchmarks feature-for-feature against the official Raycast Tailscale extension.
 
-**仓库**：<https://github.com/skyjia/tscli-raycast>（私有开发中，稳定后转 public）。
-Raycast 个人发布链路依赖该 GitHub 关联账号（owner `skyjia`，manifest 已省略 `owner` 字段，见 [CLAUDE.md](CLAUDE.md)）。文档中出现的 `<your-tailnet>.ts.net` / `<user-relay-email>` 为刻意脱敏的占位符，真实值仅存在于本机 `~/.tscli.yaml` 与实测记录，不入仓库。
+**English** · [简体中文](README.zh-CN.md)
 
-## 项目背景
+*This README serves both end users and contributors (human or AI). Users: start with "Why this exists" and "Prerequisites". Contributors: read [CLAUDE.md](CLAUDE.md) and "For developers and AI agents" below.*
 
-Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac55db85d95e345886a7f5b331f9f36ff1fbcc3/extensions/tailscale) 的底层实现是 **spawn 本机 `tailscale` 命令行工具**（读取本地 `tailscaled` / Tailscale for Mac 守护进程）。这要求本机必须运行官方 Tailscale 客户端且 CLI 可用。
+Repository: <https://github.com/skyjia/tscli-raycast>. Identifiers like `<your-tailnet>.ts.net` / `<user-relay-email>` in the docs are deliberate placeholders; real values live only in your local `~/.tscli.yaml` and never enter the repo.
 
-但某些环境下 `tailscale` CLI 不可用，典型场景：**本机 Tailscale 连接由 Surge 托管**（Surge 的 Tailscale/隧道模块接管了连接面，系统里没有可驱动的官方 `tailscale` CLI 会话）。此时官方扩展整体失效。
+## Why this exists
 
-本项目改为通过 **[tscli](https://github.com/jaxxstorm/tscli)** —— 一个纯 Tailscale **HTTP API** 的命令行客户端 —— 来取数与执行管理动作，从而摆脱对本机 tailscale 守护进程的依赖。Raycast 扩展的每个命令都是对本地 `tscli` 子进程的一层封装（`tscli … -o json` → 解析 → 渲染）。
+The official [Raycast Tailscale extension](https://github.com/raycast/extensions/tree/aac55db85d95e345886a7f5b331f9f36ff1fbcc3/extensions/tailscale) works by **spawning the local `tailscale` CLI** (talking to the local `tailscaled` / Tailscale-for-Mac daemon). That requires the official Tailscale client running with a usable CLI.
 
-## 定位与目标
+In some environments the `tailscale` CLI is unavailable — the motivating case is a Mac whose **Tailscale tunnel is managed by Surge** (Surge's tunnel module owns the connection; there is no official `tailscale` CLI session to drive). The official extension fails entirely there.
 
-1. **功能清单对标官方扩展**：命令、小组件（Widget）、菜单栏（Menu Bar）、动作（Action）、偏好项（Preference）逐条对照，对齐程度全部登记在[功能对照表](docs/COMPARISON.md)中，这是本项目的**权威需求基线与长期维护的活文档**。
-2. **tscli 能力跟踪对齐**：本项目能力上限 = tscli 能力上限。tscli 上游演进（新版本、新命令）需持续跟进，见 [ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)。
-3. **不假装能做不到**：官方扩展中依赖本地守护进程的能力（Connect/Disconnect、Netcheck、启用 Exit Node 等），API 路线不可达，明确列为 ❌ 未实现并在对照表说明原因，不做误导性兼容。
-4. **发挥 API 路线的增量价值**：tscli 的 tailnet 管理能力（ACL/Policy、DNS、Auth Keys、用户、Webhook、OAuth App、多 tailnet 切换等）是官方扩展没有的，作为本项目新增功能分期实现。
+This project instead fetches data and performs management actions through **tscli**, a CLI client for the Tailscale **HTTP API**, removing the dependency on a local tailscale daemon. Every Raycast command is a thin wrapper over a local `tscli` subprocess (`tscli … -o json` → parse → render).
 
-## 关键差异速览
+## Goals
 
-| 维度 | 官方 Tailscale 扩展 | 本项目 |
+1. **Feature parity with the official extension** — commands, widgets, menu bar, actions, and preferences compared item-by-item in the [feature matrix](docs/COMPARISON.md), the project's authoritative requirements baseline and living document.
+2. **Track tscli's capabilities** — this project's ceiling is tscli's ceiling; upstream evolution is tracked per [ADR-0006](docs/adr/0006-tracking-alignment-baseline.md).
+3. **Never fake what it can't do** — capabilities that need the local daemon (Connect/Disconnect, Netcheck, exit-node activation) are unreachable via the API and marked ❌ with reasons, not faked.
+4. **Add the API route's extra value** — tailnet management (ACL/policy, DNS, auth keys, users, webhooks, OAuth apps, multi-tailnet switching) that the official extension lacks.
+
+## Key differences at a glance
+
+| Aspect | Official Tailscale extension | This project |
 |---|---|---|
-| 数据来源 | 本机 `tailscale` CLI（本地守护进程） | 本机 `tscli` 子进程（Tailscale SaaS API） |
-| 适用前提 | Tailscale for Mac / tailscale CLI 可用 | tscli + Tailscale API Key（或 OAuth），与本机连接方式无关 |
-| 本机连接控制 | up/down/exit-node/accept-dns 均可 | ❌ 不可达（由 Surge 等连接管理者负责） |
-| Tailnet 管理 | 无（仅查看设备） | ➕ ACL/DNS/Keys/Users/Webhooks 等 |
-| "在线"判定 | 本地实时状态 | API `Connected`/`LastSeen`，分钟级延迟 |
+| Data source | local `tailscale` CLI (local daemon) | local `tscli` subprocess (Tailscale SaaS API) |
+| Prerequisite | Tailscale for Mac / tailscale CLI available | tscli + Tailscale API key (or OAuth), independent of how you connect |
+| Local connection control | up/down/exit-node/accept-dns | ❌ unreachable (owned by Surge or another connection manager) |
+| Tailnet management | none (device viewing only) | ➕ ACL/DNS/keys/users/webhooks/… |
+| "Online" signal | local live state | API `connectedToControl` / `lastSeen`, minute-granular |
+| Write safety | — | ➕ Write Protection (default ON, fail-closed) |
+| Surge data-plane | — | ➕ opt-in local P2P/relay/latency badges (read-only) |
 
-## 文档地图
+## Prerequisites
 
-| 文档 | 内容 |
+- macOS + [Raycast](https://www.raycast.com/)
+- `brew install tscli` (or another install method, ≥ 0.12.0)
+- tscli configured: `tscli config setup`, or env vars `TAILSCALE_API_KEY` / `TAILSCALE_TAILNET` (see the tscli README)
+- The extension **stores no credentials** — it fully reuses tscli's configuration ([ADR-0005](docs/adr/0005-credentials-and-tailnet-context.md))
+- For management features, grant the matching Tailscale OAuth scopes ([API-SCOPES.md](docs/API-SCOPES.md)). Write actions are blocked by Write Protection until you turn it off.
+
+## Development
+
+```bash
+npm install
+npm run icons      # regenerate assets/*.png (zero-dep writer)
+npm run dev        # ray develop — hot-reload into local Raycast
+npm run build      # ray build
+npm run lint       # ray lint
+npx tsc --noEmit   # type check
+```
+
+## For developers and AI agents
+
+**Read [CLAUDE.md](CLAUDE.md) first** — it is the onboarding anchor: architecture, verified tscli/API behaviors ("Ground truth"), Raycast platform gotchas, and the deliberate non-goals. Everything needed to work on the project is there plus the docs it links; no chat history is required, so context survives switching tools/models or restarting a session.
+
+Essentials:
+
+- **Stack:** `@raycast/api` 2.17.1 + TypeScript, Node ≥ 22.22.2; the `ray build/develop/lint` toolchain. Command entries are `src/<name>.tsx`, widgets `src/widgets/<name>.tsx` (manifest `name` = file name).
+- **Single data channel ([ADR-0003](docs/adr/0003-tscli-only-data-channel.md), hard rule):** every Tailscale read/write goes through `src/api/tscli.ts` (argv-array spawn of `tscli … -o json`, TTL cache + in-flight dedup, a unified `TscliError` model). Never call the Tailscale HTTP API directly — capability gaps are recorded in [COMPARISON.md](docs/COMPARISON.md) as ❌, not worked around. The Surge data-plane (`src/api/surge.ts`) is the only other spawn: read-only, opt-in, command-pinned ([ADR-0007](docs/adr/0007-surge-local-dataplane-channel.md)).
+- **Write Protection (FR-C5, fail-closed):** every adapter write must `await assertWritable()` before spawning; default ON. Destructive operations additionally use `confirmAlert`.
+- **Privacy:** never commit real identifiers (tailnet DNS name, account emails, device lists, tokens from live probes) — docs use placeholders. Never log credentials (`tscli --debug` dumps the Authorization header in plaintext).
+- **Verification (no test framework):** `npx tsc --noEmit` + `npm run build` + `npm run lint`, plus read-only real-tailnet probes (`tscli … -o json`) and an esbuild-stub adapter smoke test (recipe in CLAUDE.md). Any PR that adds/removes/changes a command or its semantics updates COMPARISON.md in the same PR ([ADR-0006](docs/adr/0006-tracking-alignment-baseline.md)).
+
+## Documentation map
+
+English is the default and normative documentation language. `README.zh-CN.md` is a Chinese translation kept for end users; AI/engineering-facing docs are English-only.
+
+| Doc | Content |
 |---|---|
-| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 需求分析：目标/非目标、功能与非功能需求、约束、里程碑、风险 |
-| [docs/COMPARISON.md](docs/COMPARISON.md) | **功能对照表**：官方扩展 ↔ 本项目 ↔ tscli 能力，逐条实现状态 |
-| [docs/API-SCOPES.md](docs/API-SCOPES.md) | **API scope 声明**：每个功能所需的 Tailscale OAuth scope ID、当前授权状态与缺口行动项 |
-| [docs/adr/](docs/adr/) | 架构决策记录（ADR），共 6 条，索引见 [ADR README](docs/adr/README.md) |
+| [CLAUDE.md](CLAUDE.md) | AI/engineer onboarding: architecture, commands, verified behaviors, platform gotchas |
+| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | goals/non-goals, functional & non-functional requirements, milestones, risks |
+| [docs/COMPARISON.md](docs/COMPARISON.md) | **feature matrix**: official ↔ this project ↔ tscli, per-item status |
+| [docs/API-SCOPES.md](docs/API-SCOPES.md) | required OAuth scope IDs per feature, current grant set, diagnosis rules |
+| [docs/adr/](docs/adr/) | architecture decision records (7), index in the [ADR README](docs/adr/README.md) |
+| [docs/upstream-issues.md](docs/upstream-issues.md) | drafted tscli upstream issue reports (verified gaps) |
+| [CHANGELOG.md](CHANGELOG.md) | release history |
 
-## 基线（Baseline）
+## Baseline
 
-对照与跟踪的固定基线，更新基线须同步更新对照表与 ADR：
+Fixed baselines for comparison and tracking (updating a baseline requires updating the matrix and ADRs):
 
-- 官方扩展基线：`raycast/extensions` commit `aac55db85d95e345886a7f5b331f9f36ff1fbcc3`（`extensions/tailscale`，`@raycast/api ^2.16.1`）
-- tscli 基线：`v0.12.0`（本机 `/opt/homebrew/bin/tscli`）
-- Tailscale API 基线：以 tscli 所封装的 API 为准
-- 确定日期：2026-12-16
+- Official extension: `raycast/extensions` commit `aac55db85d95e345886a7f5b331f9f36ff1fbcc3` (`extensions/tailscale`)
+- tscli: `v0.12.0`
+- Tailscale API: as wrapped by tscli
 
-## 目录结构
-
-当前进度：**M2 已交付待真机验收**（15 命令 + 2 widgets；`tsc`/`ray build`/`ray lint` 全绿，适配层已用真实 tailnet 只读冒烟）。M1 已通过真机验收。
+## Layout
 
 ```
 tscli-raycast/
-├── README.md / CHANGELOG.md
-├── docs/
-│   ├── REQUIREMENTS.md
-│   ├── COMPARISON.md
-│   └── adr/
-├── package.json              # 单扩展 manifest（name: "tscli"，见 ADR-0002）
-├── assets/                   # 原创图标（scripts/make-icons.mjs 生成，不用官方美术资产）
-├── scripts/
-│   └── make-icons.mjs        # 零依赖 PNG 生成器（npm run icons）
+├── README.md / README.zh-CN.md / CHANGELOG.md
+├── CLAUDE.md                 # AI/engineer onboarding anchor
+├── docs/                     # REQUIREMENTS / COMPARISON / API-SCOPES / adr / upstream-issues
+├── package.json              # single-extension manifest (name: "tscli", ADR-0002)
+├── assets/                   # original icons (scripts/make-icons.mjs; no official art)
+├── scripts/make-icons.mjs    # zero-dep PNG generator (npm run icons)
 └── src/
-    ├── <command>.tsx         # 15 个命令入口（ray build 约定：直接放 src/ 下）
-    ├── widgets/              # 2 个小组件（入口必须在 src/widgets/ 下）
+    ├── <command>.tsx         # command entries (ray build convention: directly under src/)
+    ├── widgets/              # widget entries (must be under src/widgets/)
     ├── api/
-    │   └── tscli.ts          # 唯一 tscli 适配层（spawn/JSON/缓存/错误模型/tailnet 上下文）
-    ├── components/           # DeviceListView、ErrorList
-    ├── lib/format.ts         # 排序、相对时间、MagicDNS/服务 URL 构造
-    └── types.ts              # Device/Service/Profile 域模型（防御性 normalize）
+    │   ├── tscli.ts          # the single tscli adapter (spawn/JSON/cache/errors/tailnet context)
+    │   └── surge.ts          # the only surge-cli channel (read-only, opt-in, ADR-0007)
+    ├── components/           # shared views and forms
+    ├── lib/                  # formatting, paths, helpers
+    └── types.ts              # domain models (defensive normalize)
 ```
-
-开发命令：`npm install` → `npm run icons`（重生成图标）→ `npm run dev`（ray develop 挂到本机 Raycast 实测）。
-
-## 使用前提（M1 后）
-
-- macOS + [Raycast](https://www.raycast.com/)
-- `brew install tscli`（或其他方式安装 tscli，≥ 基线版本）
-- 已配置 tscli：`tscli config setup` 或环境变量 `TAILSCALE_API_KEY` / `TAILSCALE_TAILNET`（见 tscli README）
-- 扩展本身**不存储任何凭据**，完全复用 tscli 的配置（见 [ADR-0005](docs/adr/0005-credentials-and-tailnet-context.md)）
 
 ## License
 
-待定（官方扩展为 MIT；本项目建议 MIT，发布前确认）。
+Licensed under the **MIT License** — see [LICENSE](LICENSE). Copyright (c) 2026 Sky Jia.
+
+You are free to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of the software, provided you retain the copyright notice and this permission notice in all copies or substantial portions. The software is provided "as is", without warranty of any kind; the authors are not liable for any claim or damages arising from its use.
+
+The extension's icons are original artwork generated by `scripts/make-icons.mjs` — no official Tailscale or Raycast art assets are used. The manifest name `tscli` and title "Tailscale (tscli)" are chosen to avoid confusion with the official extension. "Tailscale" is a trademark of Tailscale Inc.; this project is an independent community extension, not affiliated with or endorsed by Tailscale Inc. or Raycast.

@@ -18,7 +18,7 @@ export default async function StatusCommand() {
   const p = prefs() as StatusPrefs;
   try {
     // manifest re-runs every 1m (platform tick); the pref-driven TTL decides whether
-    // this tick actually calls the API (cache hit otherwise) — docs/COMPARISON.md NFR-1
+    // this tick actually calls the API (cache hit otherwise) — docs/REQUIREMENTS.md NFR-1
     const [{ device }, tailnet, dp] = await Promise.all([
       resolveSelfDevice({ ttlMs: backgroundTtlMs() }),
       getStoredActiveTailnet(),

@@ -5,7 +5,7 @@ import { failureText } from "./components/DeviceForms";
 
 /**
  * FR-B6 / N3 — bulk cleanup of disconnected devices.
- * Three deliberate gates (REQUIREMENTS §2.2 strong-confirmation rule):
+ * Three deliberate gates (REQUIREMENTS FR-C3 confirmation + FR-B6 triple gate):
  *   1. tscli itself defaults to a DRY RUN (`delete devices` without --confirm);
  *      the preview shows its raw text verbatim — nothing is parsed away.
  *   2. Applying requires typing DELETE in a form.

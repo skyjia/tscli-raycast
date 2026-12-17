@@ -56,7 +56,7 @@ export default function TailnetInfo() {
         {tailnets.length === 0 && (
           <List.Item
             title="Org tailnet list unavailable"
-            subtitle="Needs org-level tailnets:read, or an org-scoped key (docs/API-SCOPES.md §三)"
+            subtitle="Needs org-level tailnets:read, or an org-scoped key (docs/API-SCOPES.md)"
             icon={Icon.Info}
           />
         )}

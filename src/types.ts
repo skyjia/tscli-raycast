@@ -2,9 +2,9 @@
  * Domain models for the tscli adapter.
  *
  * Raw `tscli ... -o json` payloads are normalized here (see normalizeDevice/...).
- * Field-name candidates are conservative until backfilled with real tailnet data
- * (COMPARISON.md §四 tracking checklist); adapters accept PascalCase API fields
- * and lowercase variants.
+ * Field shapes are verified against a real tailnet (CLAUDE.md Ground truth;
+ * COMPARISON.md §4 tracking triggers). Normalization is defensive: lowerCamelCase
+ * API fields with fallbacks.
  */
 
 export interface DeviceUserIdentity {
@@ -85,7 +85,7 @@ export interface Tailnet {
   [k: string]: unknown;
 }
 
-/** `get contacts` slot (N9 contacts-view). Verified 2026-12-17: flat lowerCamelCase
+/** `get contacts` slot (N9 contacts-view). Verified: flat lowerCamelCase
  * {email, needsVerification}; empty/absent email = role unset. */
 export interface ContactInfo {
   email?: string;
@@ -98,8 +98,8 @@ export interface TailnetContacts {
   support?: ContactInfo;
 }
 
-/** Tailnet user (`list users` / `get user`). Verified 2026-12-18: list item and
- * single-get return the identical lowerCamelCase field set. */
+/** Tailnet user (`list users` / `get user`). Verified: list item and single-get
+ * return the identical lowerCamelCase field set. */
 export interface User {
   id: string;
   loginName?: string;
@@ -429,7 +429,7 @@ export function normalizeSurgeDataplane(raw: any): SurgeDataplane {
  * Peer path badge (ADR-0007 semantics, null-safe). Distinguishes instantaneous
  * PATH from P2P CAPABILITY because the direct path is activity-driven: idle →
  * NAT mapping expires → session falls back to always-on DERP; traffic → hole is
- * re-punched → direct (verified on real machines, COMPARISON §四.2).
+ * re-punched → direct (verified on real machines, CLAUDE.md Ground truth).
  *  - `P2P · Nms`        — direct right now
  *  - `relay · P2P ready` — on DERP now, but a direct address exists: will
  *                          upgrade on its own as soon as traffic flows
@@ -458,7 +458,7 @@ export interface GlobalPreferences {
   tailnetOverride?: string;
   /** background API refresh target: "10s"|"30s"|"1m"|"5m"|"10m"|"30m"|"1h" (default "1m") */
   refreshInterval?: string;
-  /** explicit self-device mapping (COMPARISON §四.4.2: Surge hides CGNAT IPs, names may not match) */
+  /** explicit self-device mapping (CLAUDE.md Ground truth: Surge hides CGNAT IPs, names may not match) */
   selfDeviceName?: string;
   debugLogging?: boolean;
   adminConsoleURL?: string;

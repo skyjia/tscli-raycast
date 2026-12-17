@@ -7,9 +7,9 @@ import { relTime } from "./lib/format";
 import { User } from "./types";
 
 /**
- * N6 (read) — tailnet users. `list users` / `get user` under `users:read`
- * (batch A, granted & verified 2026-12-18). Read-only: delete-user / invite
- * writes need batch-B scopes (intentionally ungranted) and stay in Admin Console.
+ * N6 — tailnet users. `list users` / `get user` under `users:read`; delete-user
+ * under the batch-B `users` write scope (gated by Write Protection). Invite
+ * writes stay in the Admin Console (`/user-invites` is under no OAuth scope).
  * Login names are PII — rendered in memory only, never persisted/logged (NFR-5).
  */
 const ADMIN_USERS = "https://login.tailscale.com/admin/users";

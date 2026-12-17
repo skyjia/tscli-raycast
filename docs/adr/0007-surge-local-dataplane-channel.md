@@ -1,53 +1,53 @@
-# 0007. Surge 本地数据面状态通道（只读、可选、降级）
+# 0007. Surge local data-plane state channel (read-only, optional, degradable)
 
-- 状态：Accepted（2026-12-17 用户验收通过）
-- 日期：2026-12-17
-- 关联：修订 [ADR-0003](0003-tscli-only-data-channel.md) 的通道边界；部分取代 [ADR-0004](0004-local-daemon-gap-policy.md) 决策 1/5 与 ❌ 清单；扩展 [ADR-0006](0006-tracking-alignment-baseline.md) 的基线集合
+- Status: Accepted (user acceptance passed 2026-12-17)
+- Date: 2026-12-17
+- Related: revises [ADR-0003](0003-tscli-only-data-channel.md)'s channel boundary; partially supersedes [ADR-0004](0004-local-daemon-gap-policy.md) decisions 1/5 and its ❌ list; extends [ADR-0006](0006-tracking-alignment-baseline.md)'s baseline set
 
-## 上下文
+## Context
 
-ADR-0004 曾把"驱动 Surge 的界面/接口"列为弃案，理由是耦合另一产品的私有接口。2026-12-17 的新证据推翻了"不可得"的前提：
+ADR-0004 listed "driving Surge's UI/interface" as a rejected alternative, on the grounds of coupling to another product's private interface. New evidence on 2026-12-17 overturned the "unavailable" premise:
 
-1. **本机 Surge（macOS 6.13.0，实测）内嵌 Tailscale 运行时**，`surge-cli proxy-runtime-status Tailnet --raw` 返回结构化 JSON，包含**本机 ↔ 各 peer 的数据面路径状态**：
-   - 逐 peer：`connectionType`（`direct`/`relay`，当前实际路径）、`directAddress`（已建立的直连地址，即 P2P 能力）、`derpRegionID/Code`（中继区域）、`handshakeCompleted`、`online/status`、`latencyMs`、`candidateEndpoints`；
-   - 本机全局：`state`（如 `ready`）、`derpOnly`、`homeDERPRegionID/Code`、`derpConnections[]`、`reportedEndpoints/localEndpoints`、`netcheck`（STUN 探测统计、各 DERP region 延迟、`lastNetcheckAgo`）、`exitNode.status/enabled/selector`（本机 Surge 侧退出节点选择态，只读观测）。
-2. **SaaS API 无此信息**：`client_connectivity` 只描述单设备→控制面，pairwise 数据面路径仅连接两端的本地运行时可知。tscli 永远不会长出这个能力（其定位即 API 封装），ADR-0004 §5 预留的"待 tscli 补能力"触发器等不来。
-3. 该项目立项动机正是"Surge 托管 Tailscale 的 Mac"——对目标用户（含开发者本人），`surge-cli` 恰是**其环境下唯一可用**的本地数据面状态源；而官方扩展的 `tailscale status --json` peer 直连/中继展示，在此环境本无替代（对标缺口）。
+1. **The local Surge (macOS 6.13.0, measured) embeds a Tailscale runtime**; `surge-cli proxy-runtime-status Tailnet --raw` returns structured JSON containing **this-machine ↔ each-peer data-plane path state**:
+   - Per peer: `connectionType` (`direct`/`relay`, the current actual path), `directAddress` (the established direct address, i.e. P2P capability), `derpRegionID/Code` (relay region), `handshakeCompleted`, `online/status`, `latencyMs`, `candidateEndpoints`;
+   - Local global: `state` (e.g. `ready`), `derpOnly`, `homeDERPRegionID/Code`, `derpConnections[]`, `reportedEndpoints/localEndpoints`, `netcheck` (STUN probe stats, per-DERP-region latency, `lastNetcheckAgo`), `exitNode.status/enabled/selector` (the local Surge-side exit-node selection state, read-only observation).
+2. **The SaaS API has no such information**: `client_connectivity` describes only a single device → control plane; pairwise data-plane paths are knowable only to the local runtimes at the two ends of a connection. tscli will never grow this capability (its role is an API wrapper); the "wait for tscli to add it" trigger reserved in ADR-0004 §5 will never fire.
+3. The project's founding motivation is precisely "a Mac with Surge-managed Tailscale" — for the target user (including the developer), `surge-cli` is **the only available** local data-plane state source in that environment; the official extension's `tailscale status --json` peer direct/relay display has no substitute here (a parity gap).
 
-同时必须正视反向理由（ADR-0004 当时的顾虑仍然部分成立）：接口非 Tailscale 官方、文档少、字段随 Surge 版本变动、且**并非所有用户都装 Surge**。
+The reverse reasons must also be faced (ADR-0004's concerns still partly hold): the interface is not official Tailscale, sparsely documented, fields drift across Surge versions, and **not every user has Surge installed**.
 
-## 决策
+## Decision
 
-1. **通道边界修订**（对 ADR-0003）：
-   - Tailscale **SaaS API 的数据与操作仍只经 tscli**——这条不变；
-   - 新增一条**正交的、只读的"本地数据面状态通道"**：spawn 本地 `surge-cli`（argv 数组、无 shell 拼接，纪律同 ADR-0003），命令面**永久限定为 `proxy-runtime-status Tailnet --raw`** 这一只读查询；**禁止**调用 surge-cli 任何写/控制子命令、禁止触碰 Surge 配置接口。
-   - 实现归适配层独占：新模块 `src/api/surge.ts`（与 `tscli.ts` 并列，commands 仍只 import `src/api/*`），复用 TTL 缓存（`refreshInterval` 偏好同源）与错误分类模式；**任何 spawn 前必须先过 `surgeDataplaneEnabled` 开关（决策 3）**；新增错误形态：`surge-cli-missing`（二进制不可发现：偏好 `surgeCliPath` → `which` → 常见安装路径）、`api-denied`（Surge 未启用外部控制）、`parse`。
-2. **能力范围（严格限定"本机 ↔ peer"视角）**：
-   - 填补 ADR-0004 ❌ 清单中的两项：**"本机是否已连接"实时态**（`state=ready` 为真本地信号，取代 API LastSeen 弱替代）与 **Netcheck 的只读观测**（`netcheck`/`homeDERP` 为 Surge 周期探测的结果，不主动触发）；
-   - 新增能力（N18 ➕）：**逐 peer 的 P2P/中继路径徽标**（direct/relay/directAddress/region/latency）——对标官方 `tailscale status` 的 peer 路径展示；
-   - **不填补**的仍为 ❌：Connect/Disconnect/Toggle、Toggle-DNS、exit-node 的**启用动作**（只读观测 `exitNode.status` 不构成启用能力）；`peerRelay`（本机为其他设备做中继的配置）不进 v1 范围。
-   - 语义红线：UI 一律标注来源"**本地 (Surge)**"；不得由"本机↔A 直连、本机↔B 直连"外推"A↔B 直连"；offline peer 的 `directAddress`/`derpRegion` 是上次会话残留，展示时按 `online/handshakeCompleted` 门控。
-3. **显式 opt-in 功能项（用户裁定，2026-12-17）**：整块能力挂在新增全局偏好 **`surgeDataplaneEnabled`（checkbox，默认 false）**之下，对用户是一个可选功能项，三态语义：
-   - **未勾选**：适配层对 surge-cli **零探测、零 spawn**；所有数据面 UI（本机实时态、P2P/relay 徽标、netcheck 观测）不渲染；doctor 对应项显示"未启用（可在偏好中开启）"。即——不勾选 = 功能不存在。
-   - **已勾选、检测失败**（无 Surge / CLI 不在 PATH / 外部控制未启用 / tailnet 模块未开）：既有命令行为仍不变；数据面 UI 区块显示明确空态 + 启用指引（含 Surge 版本要求与外部控制开关位置）。
-   - **已勾选、检测成功**：N18 能力完整启用。
-   `surgeCliPath`（可选，覆盖自动发现）与上述探测链进全局偏好；doctor 增"Surge 本地通道"检测项（同 A6 诊断面）。
-4. **隐私纪律**：`--raw` 输出含真实 FQDN、node ID（`n…CNTRL`）、内/外网端点与流量计数——**原始样例永不入仓库**；文档/COMPARISON §四 只登记脱敏字段形状；UI 仅本机展示，Copy 类动作默认不复制整机 peers 全量（防截图外泄时信息过载，逐字段复制即可）。
-5. **基线跟踪（对 ADR-0006）**：`Surge Mac + surge-cli` 记为**条件性第三基线**——仅在通道存在时跟踪；已验证基线 6.13.0（2026-12-17）。`proxy-runtime-status Tailnet` 字段增删/改名按 §四触发器流程实测后回填适配层，不做静默兼容猜测。
-6. **UI 落点（M3 实施，不在本 ADR 内动代码）**——以下全部受决策 3 的 opt-in 开关门控：
-   - `status`/`menubar`：本机实时连接态（本地源优先，API 源并注，NFR-3 双语义标签）；
-   - `my-devices`/`device-detail`/`devices`：对**在线** peer 显示 P2P/relay + region + 延迟徽标；
-   - 新增命令不批——避免 manifest 膨胀，全部并入既有视图与 doctor。
+1. **Channel boundary revision** (to ADR-0003):
+   - Tailscale **SaaS API data and operations still go only through tscli** — unchanged;
+   - Add an **orthogonal, read-only "local data-plane state channel"**: spawn the local `surge-cli` (argv array, no shell interpolation, same discipline as ADR-0003), with the command surface **permanently limited to the single read-only query `proxy-runtime-status Tailnet --raw`**; **forbidden** to call any surge-cli write/control subcommand or touch Surge's configuration interface.
+   - Implementation belongs exclusively to the adapter: a new module `src/api/surge.ts` (alongside `tscli.ts`; commands still import only `src/api/*`), reusing TTL caching (same `refreshInterval` preference source) and the error-classification pattern; **any spawn must first pass the `surgeDataplaneEnabled` gate (decision 3)**; new error kinds: `surge-cli-missing` (binary undiscoverable: preference `surgeCliPath` → `which` → common install paths), `api-denied` (Surge external control not enabled), `parse`.
+2. **Capability scope (strictly limited to the "this machine ↔ peer" view)**:
+   - Fill two items from ADR-0004's ❌ list: **"is this machine connected" live state** (`state=ready` is a true local signal, replacing the weak API lastSeen substitute) and **read-only netcheck observation** (`netcheck`/`homeDERP` are results of Surge's periodic probes, not actively triggered);
+   - New capability (N18 ➕): **per-peer P2P/relay path badges** (direct/relay/directAddress/region/latency) — benchmarking the official `tailscale status` peer path display;
+   - **Still ❌ (not filled)**: Connect/Disconnect/Toggle, Toggle-DNS, exit-node **activation** (read-only observation of `exitNode.status` is not an activation capability); `peerRelay` (configuring this machine to relay for other devices) is out of v1 scope.
+   - Semantic red lines: the UI always labels the source "**local (Surge)**"; never extrapolate "A↔B direct" from "this↔A direct, this↔B direct"; an offline peer's `directAddress`/`derpRegion` are last-session residue, gated by `online/handshakeCompleted` when displayed.
+3. **Explicit opt-in feature (user ruling, 2026-12-17)**: the whole capability hangs under a new global preference **`surgeDataplaneEnabled` (checkbox, default false)** — an optional feature for the user, with three-state semantics:
+   - **Unchecked**: the adapter does **zero probing, zero spawning** of surge-cli; all data-plane UI (local live state, P2P/relay badges, netcheck observation) is not rendered; the doctor item shows "not enabled (enable in preferences)". I.e. unchecked = the feature does not exist.
+   - **Checked, detection fails** (no Surge / CLI not on PATH / external control not enabled / tailnet module off): existing command behavior is unchanged; the data-plane UI block shows a clear empty state + enablement guidance (including the Surge version requirement and where the external-control toggle is).
+   - **Checked, detection succeeds**: N18 capabilities fully enabled.
+   `surgeCliPath` (optional, overrides auto-discovery) and the probe chain go into global preferences; doctor adds a "Surge local channel" check item (same diagnostic surface as A6).
+4. **Privacy discipline**: `--raw` output contains real FQDNs, node IDs (`n…CNTRL`), internal/external endpoints, and traffic counts — **raw samples never enter the repo**; docs/COMPARISON §4 record only redacted field shapes; the UI displays locally only, and Copy actions do not copy the whole peers list by default (per-field copy suffices, to avoid information overload on screenshot leaks).
+5. **Baseline tracking (to ADR-0006)**: `Surge Mac + surge-cli` is recorded as a **conditional third baseline** — tracked only when the channel exists; verified baseline 6.13.0 (2026-12-17). Field additions/removals/renames in `proxy-runtime-status Tailnet` are measured per the §4 trigger process and backfilled into the adapter, with no silent compatibility guessing.
+6. **UI landing points (implemented in M3, no code changed within this ADR)** — all gated by decision 3's opt-in:
+   - `status`/`menubar`: local live connection state (local source preferred, API source annotated alongside, NFR-3 dual-semantic labels);
+   - `my-devices`/`device-detail`/`devices`: P2P/relay + region + latency badges for **online** peers;
+   - No new commands approved — avoid manifest bloat; everything folds into existing views and doctor.
 
-## 后果
+## Consequences
 
-- 正面：目标环境下最大的一块体验缺口（本机实时态、P2P/中继可见性）以零凭据成本补上；通道只读且命令面钉死，耦合风险被压缩到一个 JSON 解析点；默认关闭的 opt-in 保证对不使用者零扰动（无勾选 = 无探测 = 无 UI 痕迹）。
-- 负面：第三个外部依赖、私有接口无稳定性承诺（字段漂移由基线流程吸收）；"本机视角"与"tailnet 视角"并存后 UI 文案复杂度上升（以强制来源标签对冲）；能力仅 macOS 子集可用（项目本就 platform: macOS）。
-- 文档义务（实施 PR 内完成）：COMPARISON 增 **N18**（➕ Surge 本地数据面状态，随里程碑定级）、§四.2 回填脱敏字段形状、#7/#14 备注补"本地实时态来源"、ADR-0004 的 ❌ 表加"由 ADR-0007 部分补全"指针；REQUIREMENTS 增补对应 FR。
+- Positive: the largest experience gap in the target environment (local live state, P2P/relay visibility) is filled at zero credential cost; the channel is read-only with a pinned command surface, compressing coupling risk to a single JSON parsing point; the default-off opt-in guarantees zero disturbance for non-users (unchecked = no probing = no UI trace).
+- Negative: a third external dependency, a private interface with no stability promise (field drift absorbed by the baseline process); UI copy complexity rises with "local view" and "tailnet view" coexisting (offset by forced source labels); the capability is available only on the macOS subset (the project is platform: macOS anyway).
+- Documentation obligations (completed in the implementation PR): COMPARISON adds **N18** (➕ Surge local data-plane state, graded per milestone), §4.2 backfills redacted field shapes, #7/#14 notes add "local live-state source", ADR-0004's ❌ table gets a "partially filled by ADR-0007" pointer; REQUIREMENTS adds the corresponding FR.
 
-## 备选方案
+## Alternatives
 
-- **等 tscli 补本地状态能力**：与其定位（API 封装）冲突，等不来；弃。
-- **回退调用 `tailscale` CLI**：目标场景（Surge 托管、CLI 路径失效）恰好不成立——即 ADR-0004 立项前提；弃。
-- **保持纯 API 视角，不补本地态**（维持 ❌）：项目立项动机（Surge 场景的体验）正是本机连接可见性，实测已证明可靠本地源存在且成本极低；弃。
-- **把 surge-cli 升级为通用第二通道**（写操作也走它）：违反决策 1 的只读钉死原则，且引入 Surge 侧权限/自动化不可控面；弃。
+- **Wait for tscli to add local-state capability**: conflicts with its role (API wrapper), will never arrive — rejected.
+- **Fall back to calling the `tailscale` CLI**: precisely fails in the target scenario (Surge-managed, CLI path invalid) — i.e. ADR-0004's founding premise — rejected.
+- **Stay pure-API, no local state** (keep ❌): the founding motivation (the Surge-scenario experience) is precisely local connection visibility, and measurement proved a reliable local source exists at very low cost — rejected.
+- **Promote surge-cli to a general second channel** (writes too): violates decision 1's read-only pinning and introduces an uncontrollable Surge-side permission/automation surface — rejected.

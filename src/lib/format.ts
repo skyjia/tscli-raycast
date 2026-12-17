@@ -63,9 +63,9 @@ function firstAddress(svc: Service, h: ServiceHost): string {
 }
 
 /**
- * Short display label for a device. Verified reality (COMPARISON §四.4.2): API
- * `name` is the FQDN (`host.tailnet.ts.net`) while `hostname` may be a uniform
- * custom value — the FQDN's first label is the human-meaningful name.
+ * Short display label for a device. Verified reality (CLAUDE.md Ground truth):
+ * API `name` is the FQDN (`host.tailnet.ts.net`) while `hostname` may be a
+ * uniform custom value — the FQDN's first label is the human-meaningful name.
  */
 export function deviceLabel(d: Device): string {
   const n = d.name || d.hostname;

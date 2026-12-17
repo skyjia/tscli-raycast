@@ -1,16 +1,16 @@
-# tscli 上游 issue 草稿（待提交）
+# tscli upstream issue drafts (not yet filed)
 
-> 目标仓库：`jaxxstorm/tscli`　基线版本：`v0.12.0`
-> 复核日期：2026-12-18（含源码核实 `pkg/apitype/models.go` + 本机命令面/行为探针）
-> 状态：**草稿，尚未 filing**。标识符用占位符（`<tailnet>`/`<nodeId>`），不含真实凭据。
+> Target repo: `jaxxstorm/tscli` · Baseline: `v0.12.0`
+> Status: **drafts, not filed**. Identifiers use placeholders (`<tailnet>`/`<nodeId>`); no real credentials.
+> Verified via upstream source (`pkg/apitype/models.go`) plus local command-surface/behavior probes.
 >
-> **复核收敛**：原 6 条候选 → 3 条实质 tscli 缺陷（下列）。撤销/改向：
-> - `tags 被丢弃`：**误判撤销**——Device 结构体含 `Tags []string json:"tags,omitempty"`，输出无 tags 仅因设备未打 tag（omitempty 空值），非丢弃。
-> - `keys create --user`：低危，暂缓（仅阻塞"指定他人为属主"，不影响凭据属主默认路径）。
-> - `list invites user` 404：**改向 Tailscale 平台**——/user-invites 不在任何 OAuth scope 下，属凭据类型/scope 目录缺口，非 tscli bug。
-> - `networking_settings 无命令`：**不成立**——`get/set settings` 已覆盖网络字段（httpsEnabled/regionalRoutingOn/routeSelection）。
+> **Review convergence**: 6 original candidates → 3 genuine tscli defects (below). Withdrawn/redirected:
+> - `tags dropped`: **withdrawn (misdiagnosis)** — the Device struct defines `Tags []string json:"tags,omitempty"`; absent tags in output only means the device is untagged (omitempty hides empty), not dropped.
+> - `keys create --user`: low severity, deferred (only blocks naming a *different* owner user, not the credential-owner default path).
+> - `list invites user` 404: **redirected to the Tailscale platform** — `/user-invites` is under no OAuth scope; a credential-type/scope-catalog gap, not a tscli bug.
+> - `networking_settings no command`: **not valid** — `get/set settings` already covers the networking fields (httpsEnabled/regionalRoutingOn/routeSelection).
 >
-> 套餐排除：本机为 **Personal** 订阅；下列均为结构体/命令面/本地代码层事实，与订阅无关（套餐门控会是 HTTP 之后的 403 `feature not available on current billing plan`，与此不同）。
+> Plan exclusion: the dev account is **Personal**; all three below are struct/command-surface/local-code facts independent of subscription (a plan gate would be a 403 `feature not available on current billing plan` *after* the HTTP request, which is different).
 
 ---
 

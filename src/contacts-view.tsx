@@ -7,10 +7,9 @@ import { TailnetContacts } from "./types";
 
 /**
  * N9 contacts-view — tailnet account/security/support contacts (read-only).
- * Source: `tscli get contacts` under `account_settings:read` (granted & shape
- * verified 2026-12-17, docs/API-SCOPES.md §五 批次 A). Editing contacts needs
- * the batch-B `account_settings` write scope — intentionally NOT granted, so
- * this stays view-only and points at the Admin Console.
+ * Source: `tscli get contacts` under `account_settings:read` (granted; shape
+ * verified, docs/API-SCOPES.md). Editing contacts uses the batch-B
+ * `account_settings` write scope (gated by Write Protection).
  * Privacy: contact emails are PII — rendered in memory only, never persisted
  * to LocalStorage or logs (NFR-5).
  */

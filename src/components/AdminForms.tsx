@@ -37,7 +37,7 @@ function str(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
-/** N8 policy whole-file replace; archives the pre-edit text first (FR-B5 留档). */
+/** N8 policy whole-file replace; archives the pre-edit text first (FR-B5 archival). */
 export function PolicyEditForm({ current, onSaved }: { current: string; onSaved: () => void }) {
   return (
     <Form

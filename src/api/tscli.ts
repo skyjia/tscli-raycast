@@ -554,7 +554,7 @@ function osFamilyMatches(deviceOs: string | undefined): boolean {
 
 /**
  * Resolve "this machine" in the tailnet (🟡 per COMPARISON #2/#7).
- * Verified reality (2026-12-16): devices renamed in the admin console break name
+ * Verified reality: devices renamed in the admin console break name
  * equality; `hostname` is uniform ("dev-hostname-uniform") and useless; under Surge the
  * CGNAT address is invisible from networkInterfaces(). Hence an explicit user
  * BINDING is the primary path; heuristics only fill the gap.
@@ -661,7 +661,7 @@ export function compareSemver(a: string, b: { major: number; minor: number; patc
 }
 
 // ---------------------------------------------------------------------------
-// M2 management surface (scopes per docs/API-SCOPES.md §五)
+// Management surface (scopes per docs/API-SCOPES.md)
 // ---------------------------------------------------------------------------
 
 /** `list routes` requires --device (verified). Returns per-device advertised/enabled sets. */
@@ -702,7 +702,7 @@ export async function listAccessKeys(opts: { force?: boolean } = {}): Promise<Ac
 
 /**
  * Auth key creation. Which owners are creatable depends on the API auth method
- * tscli is configured with (docs/API-SCOPES.md §五): a full-access API key has a
+ * tscli is configured with (docs/API-SCOPES.md, Credential-type auth model): a full-access API key has a
  * creator user, so tags-empty creation yields a user-owned key; trust credentials
  * (OAuth client) have no user owner, so they reject empty tags with 400
  * "tailnet-owned auth key must have tags set" and only allow tags preselected on
@@ -793,8 +793,8 @@ export async function setDnsSearchPaths(list: string[]): Promise<unknown> {
  * (verified help: --replace = PUT vs default PATCH; `--entry "domain=ns"` is
  * repeatable, one nameserver per entry, repeat a domain for multiple). An empty
  * entry list PUTs an empty map = clears all split DNS. runText (not runJson):
- * this subcommand's write回执 shape is unverified — exit 0 = success avoids a
- * parse false-failure (same rationale as the FR-B6 device writes).
+ * this subcommand's write-receipt shape is unverified — exit 0 = success avoids
+ * a parse false-failure (same rationale as the device writes).
  */
 export async function setDnsSplitDns(entries: Array<{ domain: string; nameserver: string }>): Promise<string> {
   await assertWritable("set dns split-dns");
@@ -921,11 +921,10 @@ export async function getTailnetSettings(): Promise<Record<string, unknown>> {
 }
 
 /**
- * N9 contacts read (`get contacts`). Verified 2026-12-17 under
- * `account_settings:read`: 200, flat `{account,security,support}` each
- * `{email,needsVerification}` (lowerCamelCase); "" / absent email = role unset.
- * Read-only by design — writing contacts needs the batch-B `account_settings`
- * scope (docs/API-SCOPES.md §五), intentionally not granted.
+ * N9 contacts read (`get contacts`). Verified under `account_settings:read`:
+ * 200, flat `{account,security,support}` each `{email,needsVerification}`
+ * (lowerCamelCase); "" / absent email = role unset. Writing contacts is
+ * `setContact` (batch-B `account_settings` scope, gated by Write Protection).
  */
 export async function getContacts(opts: { force?: boolean } = {}): Promise<TailnetContacts> {
   const raw = await cachedJson<any>(["get", "contacts"], 60_000, opts.force);
@@ -995,7 +994,7 @@ export async function getOAuthApp(id: string): Promise<ApiRecord | undefined> {
  * N6 device invites (`list invites device --device <nodeId> --state all`).
  * Verified empty returns bare `null`. Per-device by design (avoids N+1, NFR-1);
  * surfaced in device-detail. `list invites user` (/user-invites) is structurally
- * unusable under OAuth — not under any scope (docs/API-SCOPES.md §五) — so it is
+ * unusable under OAuth — not under any scope (docs/API-SCOPES.md) — so it is
  * intentionally NOT exposed.
  */
 export async function listDeviceInvites(nodeId: string, opts: { force?: boolean } = {}): Promise<ApiRecord[]> {
@@ -1005,17 +1004,17 @@ export async function listDeviceInvites(nodeId: string, opts: { force?: boolean 
 }
 
 // ---------------------------------------------------------------------------
-// M3 batch-B write surfaces (N6/N8/N9/N10/N11). Hard rules (CLAUDE.md): every
+// Batch-B write surfaces (N6/N8/N9/N10/N11). Hard rules (CLAUDE.md): every
 // write awaits assertWritable() BEFORE spawn (FR-C5 fail-closed); tscli write
 // receipts are human text (no stable JSON) -> runText (exit 0 = success); success
 // invalidates cache so views refetch. Destructive ops add confirmAlert in the UI
-// (FR-C3). Batch-B WRITE scopes must be granted by the user (API-SCOPES §五 批次 B);
-// until then these reach the API and 404 (scope-missing伪装). pflag bool flags
-// need `--flag=value` form (FR-B6 lesson).
+// (FR-C3). Batch-B WRITE scopes must be granted by the user (API-SCOPES, Current
+// grant set); until then these reach the API and 404 (scope-missing disguise).
+// pflag bool flags need the `--flag=value` form.
 // ---------------------------------------------------------------------------
 
 /** N8 `set policy --body <hujson> [--if-match <etag>]` — WHOLE-FILE replace.
- * Caller MUST archive the pre-edit text first (savePolicyBackup, FR-B5 留档). */
+ * Caller MUST archive the pre-edit text first (savePolicyBackup, FR-B5 archival). */
 export async function setPolicy(body: string, ifMatch?: string): Promise<string> {
   await assertWritable("set policy");
   const args = ["set", "policy", "--body", body];
@@ -1150,7 +1149,7 @@ export async function setSettings(o: SettingsInput): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// Policy archival (FR-B5 留档): snapshot the pre-edit policy text in LocalStorage
+// Policy archival (FR-B5): snapshot the pre-edit policy text in LocalStorage
 // so a whole-file replace can be rolled back. Not a credential (NFR-5 unaffected).
 // ---------------------------------------------------------------------------
 
