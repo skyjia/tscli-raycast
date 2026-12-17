@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Docs — M3 批次 A scope 对照实验验证（2026-12-17，用户在控制台完成授权后探针核实）
+- 只读探针 ×11（仅回显端点形状/状态码语义，零真实标识），结果矩阵写入 API-SCOPES §五"批次 A 验证表"。
+- **确认生效 6**：`users:read`、`account_settings:read`（contacts）、`feature_settings:read`（settings 全字段）、`webhooks:read`（注意 tscli 空表输出 `null` 非 `{webhooks:[…]}` 包裹，实施时适配层解包要兼容）、`oauth_apps:read`、`log_streaming:read`（**403 billing-plan 门**——证明权限已过，本 tailnet 套餐不含日志投递，FR-B8 该视图按 plan 降级）。
+- **待复核 2**：`device_invites:read`（`/user-invites` 404）、`logs:network:read`（`/logging/network` 404）——按 §四对照法更像未落盘；待控制台勾选复核后重跑（首轮 M2 授权曾发生过同类"勾了没落"）。
+- **通道阻塞 2**：`logs:configuration:read`——tscli 0.12 `list logs config` 本地凭据校验缺陷（不读全局配置，HTTP 未发出，同凭据其余命令正常；上游 issue 候选）；`networking_settings:read`——tscli 0.12 无对应端点命令（ADR-0004 同根缺口）。
+- 控制组 `list devices` 200，实验自洽。
+
 ### Changed — 状态图标上色（2026-12-17，真机截图反馈：widget 白色实心/空心圆不直观）
 - 新共享助手 `src/lib/format.ts:statusIcon(online)`：在线=绿色实心点（`Icon.CircleFilled` + `Color.Green`），离线=灰色空心环（`Icon.Circle` + `Color.SecondaryText`）——与菜单栏/设备列表既有配色统一成一套视觉语言。
 - 接线四处：`widget-devices` 行首图标（本次反馈主现场）、`widget-status` 首 Action 图标、`device-detail` 设备选择行、`DeviceListView`（原局部 `stateIcon` 删除，改为复用共享助手；顺带清掉 Color/Image 未用导入）。
