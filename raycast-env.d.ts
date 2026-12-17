@@ -19,7 +19,11 @@ type ExtensionPreferences = {
   /** Debug Logging - Dump tscli HTTP requests/responses and adapter diagnostics to the extension console. */
   "debugLogging": boolean,
   /** Admin Console URL - URL to the Tailscale Admin Console. */
-  "adminConsoleURL": string
+  "adminConsoleURL": string,
+  /** Surge Data-Plane (Optional) - Read-only enhancement (ADR-0007): shows whether each peer connects point-to-point or via DERP relay from THIS machine's perspective, via Surge's embedded Tailscale runtime. Requires Surge for macOS with CLI/external control enabled. When unchecked, nothing is probed and no data-plane UI appears. */
+  "surgeDataplaneEnabled": boolean,
+  /** surge-cli Path - Path to the surge-cli binary. Leave empty to find it automatically. */
+  "surgeCliPath"?: string
 }
 
 /** Preferences accessible in all the extension's commands */

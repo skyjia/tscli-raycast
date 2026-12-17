@@ -1,5 +1,6 @@
 import { Action, ActionPanel, Clipboard, Detail, Icon, List, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
+import { dataplaneEnabled, loadDataplane, SurgeError } from "./api/surge";
 import {
   MIN_TSCLI_VERSION,
   apiReachability,
@@ -59,7 +60,7 @@ async function runChecks(): Promise<Check[]> {
       hint: e?.hint ?? "brew install tscli — or set tscli Path in extension preferences",
     });
     checks.push(contextCheck(active));
-    checks.push(SURGE_CHECK);
+    checks.push(await surgeCheck());
     return checks;
   }
 
@@ -85,7 +86,7 @@ async function runChecks(): Promise<Check[]> {
       hint: e?.hint ?? "Configure tscli credentials: `tscli config setup` or TAILSCALE_API_KEY / TAILSCALE_TAILNET.",
     });
     checks.push(contextCheck(active));
-    checks.push(SURGE_CHECK);
+    checks.push(await surgeCheck());
     return checks;
   }
 
@@ -117,18 +118,45 @@ async function runChecks(): Promise<Check[]> {
   }
 
   checks.push(contextCheck(active));
-  checks.push(SURGE_CHECK);
+  checks.push(await surgeCheck());
   return checks;
 }
 
-const SURGE_CHECK: Check = {
-  id: "surge",
-  title: "Local connection control is out of scope by design",
-  ok: true,
-  warn: true,
-  detail:
-    "This extension drives the Tailscale API via tscli. Connect/Disconnect/Toggle-DNS/Netcheck/enable-Exit-Node belong to your local connection manager (e.g. Surge). They are intentionally absent — see docs/COMPARISON.md rows #8–#12.",
-};
+async function surgeCheck(): Promise<Check> {
+  if (!dataplaneEnabled()) {
+    return {
+      id: "surge",
+      title: "Surge data-plane: not enabled (optional)",
+      ok: true,
+      warn: true,
+      detail:
+        "Check “Enable Surge local data-plane status” in extension preferences to see P2P/relay paths from this machine (read-only, ADR-0007). Connect/Disconnect/Toggle-DNS/enable-Exit-Node remain out of scope regardless (COMPARISON #8–#12).",
+    };
+  }
+  try {
+    const dp = await loadDataplane(true);
+    const online = dp.peers.filter((p) => p.online && p.handshakeCompleted);
+    const direct = online.filter((p) => p.connectionType === "direct").length;
+    return {
+      id: "surge",
+      title: `Surge data-plane OK (state: ${dp.state})`,
+      ok: true,
+      warn: dp.derpOnly,
+      detail: `Home DERP: ${dp.homeDerpRegionCode ?? dp.homeDerpRegionID ?? "—"} · connected relays: ${dp.derpConnected} · peers: ${dp.peers.length} (${direct}/${online.length} direct)${dp.derpOnly ? " · DERP-ONLY: no P2P established yet" : ""} · netcheck age: ${dp.netcheckLastSuccessAgo ?? "?"}s`,
+      hint: dp.derpOnly ? "No direct paths yet — try re-running netcheck from Surge or check NAT/UDP on the network." : undefined,
+    };
+  } catch (e: any) {
+    const kind = e instanceof SurgeError ? e.kind : "unknown";
+    return {
+      id: "surge",
+      title: `Surge data-plane enabled but unavailable (${kind})`,
+      ok: false,
+      warn: true,
+      detail: String(e?.message ?? e),
+      hint: e?.hint ?? "Ensure Surge for macOS is running with CLI/external control enabled; set surgeCliPath if it is not on PATH.",
+    };
+  }
+}
 
 function contextCheck(active: string | undefined): Check {
   const p = prefs();

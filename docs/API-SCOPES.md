@@ -122,6 +122,8 @@ devices:posture_attributes:read  devices:posture_attributes  tailnets:read
 
 **人工确认（2026-12-17，Admin Console → OAuth clients）**：本客户端配置的 Tags = **{`tag:tscli`}**（客户端 ID 等标识不入文档）。对照 [docs/features/tags](https://tailscale.com/docs/features/tags) 的 tag 指派规则即可完整解释实测：请求 `[tag:tscli]` 属"与认证实体 tag 全集精确一致"路径 ✓（policy `tagOwners` 指向用户本人是冗余的第二重）；任何其他 tag（含 `tag:mullvad-exit-node`）既不匹配全集、客户端 tag 亦不 own 之 → 400。⚠️ 边界说明：`tag:tscli` 只是**本机当前客户端配置的观测结果**（tag 名为用户自由起名），**不是项目约定**——项目对 tag 名完全中立，任何 tailnet 的扩展安装者按其 OAuth 客户端实际 tag 集使用，表单自由输入、仅做"tag 模式下非空"这一项校验。
 
+**FR-B9（Surge 数据面）无 scope 影响**：该通道为纯本地 `surge-cli` 查询（只读、opt-in），不触任何 Tailscale HTTP 端点，授权集不因它变化。
+
 **发布主体**：`package.json` 已**省略** `owner` 字段（Raycast 未加入组织时该字段可不填；`ray publish` 自动归属到已关联 GitHub 的认证个人账号）。历史上曾尝试填写 org/个人 handle 作为 owner，均因 `ray lint` 仅查 `/api/v1/organizations/<handle>`（个人账号必然 404）而放弃——属校验子项限制，非配置错误。
 
 ## 六、跟踪对齐

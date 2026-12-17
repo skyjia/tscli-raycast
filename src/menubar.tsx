@@ -1,6 +1,7 @@
 import { Clipboard, Color, Icon, Image, LaunchType, MenuBarExtra, launchCommand, open, showHUD } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { useEffect } from "react";
+import { dataplaneSummary, getDataplane } from "./api/surge";
 import { backgroundTtlMs, getStoredActiveTailnet, listDevices, prefs, resolveSelfDevice } from "./api/tscli";
 import { deviceLabel, primaryIp, relTime, sortDevices } from "./lib/format";
 import { isMullvad } from "./types";
@@ -17,12 +18,30 @@ interface MenuState {
   mullvadCount: number;
   lastSeen?: string;
   error?: string;
+  /** FR-B9 (ADR-0007): present only when the opt-in is on and Surge responded */
+  dataplane?: { summary?: string; state: string; derpOnly: boolean; home?: string; direct: number; relay: number };
 }
 
 async function loadMenuState(): Promise<MenuState> {
   try {
     const ttlMs = backgroundTtlMs();
-    const [devices, self, tailnet] = await Promise.all([listDevices({ ttlMs }), resolveSelfDevice({ ttlMs }), getStoredActiveTailnet()]);
+    const [devices, self, tailnet, dp] = await Promise.all([
+      listDevices({ ttlMs }),
+      resolveSelfDevice({ ttlMs }),
+      getStoredActiveTailnet(),
+      getDataplane(), // FR-B9: null unless opted-in / degraded
+    ]);
+    const onlinePeers = dp?.peers.filter((p) => p.online && p.handshakeCompleted) ?? [];
+    const dataplane = dp
+      ? {
+          summary: dataplaneSummary(dp),
+          state: dp.state,
+          derpOnly: dp.derpOnly === true,
+          home: dp.homeDerpRegionCode ?? (dp.homeDerpRegionID ? `region ${dp.homeDerpRegionID}` : undefined),
+          direct: onlinePeers.filter((p) => p.connectionType === "direct").length,
+          relay: onlinePeers.filter((p) => p.connectionType === "relay").length,
+        }
+      : undefined;
     const visible = devices.filter((d) => !isMullvad(d));
     const mullvadCount = devices.length - visible.length;
     const selfDevice = self.device;
@@ -40,6 +59,7 @@ async function loadMenuState(): Promise<MenuState> {
       exitNodes: sorted(visible.filter((d) => d.advertisesExitNode)).map(deviceLabel),
       mullvadCount,
       lastSeen: selfDevice?.lastSeen,
+      dataplane,
     };
   } catch (e: any) {
     return {
@@ -125,6 +145,24 @@ export default function MenuBar() {
         />
         <MenuBarExtra.Item title={`Tailnet: ${s.tailnet}`} icon={Icon.Network} />
       </MenuBarExtra.Section>
+
+      {s.dataplane && (
+        <MenuBarExtra.Section title="Local Data-Plane (Surge)">
+          <MenuBarExtra.Item
+            title={`Module: ${s.dataplane.state}`}
+            subtitle={s.dataplane.summary}
+            icon={{
+              source: s.dataplane.state === "ready" ? Icon.CircleFilled : Icon.Circle,
+              tintColor: s.dataplane.state === "ready" ? Color.Green : Color.SecondaryText,
+            }}
+          />
+          <MenuBarExtra.Item title={`Paths: ${s.dataplane.direct} direct · ${s.dataplane.relay} relay`} icon={Icon.ArrowLeftRight} />
+          <MenuBarExtra.Item
+            title={s.dataplane.derpOnly ? "DERP-only (no P2P possible yet)" : `Home DERP: ${s.dataplane.home ?? "—"}`}
+            icon={s.dataplane.derpOnly ? Icon.ExclamationMark : Icon.Globe}
+          />
+        </MenuBarExtra.Section>
+      )}
 
       {deviceRows(s.myDevices, `My Devices · ${s.myDevices.length}`)}
       {deviceRows(s.otherDevices, `Other Devices · ${s.otherDevices.length}${s.mullvadCount ? ` (mullvad ${s.mullvadCount} hidden)` : ""}`)}

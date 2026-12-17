@@ -276,6 +276,103 @@ export function isIPv4(ip: string): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// Surge local data-plane (FR-B9 / ADR-0007) — READ-ONLY, "this machine ↔ peer" view.
+// Verified shape: surge-cli proxy-runtime-status Tailnet --raw on Surge Mac 6.13.0.
+// Never persist raw output (real FQDNs / node IDs / endpoints).
+// ---------------------------------------------------------------------------
+
+export interface SurgePeer {
+  /** "n…CNTRL" — joins against Device.id (same nodeId space as the API) */
+  stableId: string;
+  /** peer FQDN as reported by Surge (name field) */
+  fqdn: string;
+  /** CGNAT addresses (fallback join key against Device.ips) */
+  addresses?: string[];
+  online: boolean;
+  /** raw status string (online/relay/offline/…) */
+  status?: string;
+  /** CURRENT active path: "direct" | "relay" | undefined (unknown) */
+  connectionType?: string;
+  /** P2P capability: direct endpoint established (residual when offline — gate on online) */
+  directAddress?: string;
+  derpRegionID?: number;
+  derpRegionCode?: string;
+  handshakeCompleted?: boolean;
+  latencyMs?: number;
+  candidateEndpoints?: number;
+}
+
+export interface SurgeDataplane {
+  /** tailnet module state, e.g. "ready" */
+  state: string;
+  selfName?: string;
+  selfIPv4?: string;
+  selfIPv6?: string;
+  derpOnly?: boolean;
+  homeDerpRegionID?: number;
+  homeDerpRegionCode?: string;
+  derpConnected: number;
+  peers: SurgePeer[];
+  netcheckLastSuccessAgo?: number;
+  capturedAt: number;
+}
+
+export function normalizeSurgeDataplane(raw: any): SurgeDataplane {
+  const t = pick<Record<string, unknown>>(raw, "tailscale", "Tailscale") ?? raw ?? {};
+  const peersRaw = pick<any[]>(t, "peers", "Peers") ?? [];
+  const peers: SurgePeer[] = peersRaw
+    .map((p: any) => ({
+      stableId: pick<string>(p, "stableID", "stableId", "StableID") ?? "",
+      fqdn: pick<string>(p, "name", "Name") ?? "",
+      addresses: asStringArray(pick(p, "addresses", "Addresses")),
+      online: pick<boolean>(p, "online", "Online") === true,
+      status: pick<string>(p, "status", "Status"),
+      connectionType: pick<string>(p, "connectionType", "ConnectionType"),
+      directAddress: pick<string>(p, "directAddress", "DirectAddress"),
+      derpRegionID:
+        typeof pick<number>(p, "derpRegionID", "derpRegionId") === "number"
+          ? (pick<number>(p, "derpRegionID", "derpRegionId") as number)
+          : undefined,
+      derpRegionCode: pick<string>(p, "derpRegionCode", "DerpRegionCode"),
+      handshakeCompleted: pick<boolean>(p, "handshakeCompleted", "HandshakeCompleted"),
+      latencyMs:
+        typeof pick<number>(p, "latencyMs", "LatencyMs") === "number" ? (pick<number>(p, "latencyMs", "LatencyMs") as number) : undefined,
+      candidateEndpoints:
+        typeof pick<number>(p, "candidateEndpoints") === "number" ? (pick<number>(p, "candidateEndpoints") as number) : undefined,
+    }))
+    .filter((p) => p.stableId || p.fqdn);
+  const derpConns = pick<any[]>(t, "derpConnections", "DerpConnections") ?? [];
+  const netcheck = pick<Record<string, unknown>>(t, "netcheck", "Netcheck") ?? {};
+  return {
+    state: pick<string>(t, "state", "State") ?? "unknown",
+    selfName: pick<string>(t, "selfName", "SelfName"),
+    selfIPv4: pick<string>(t, "selfIPv4", "SelfIPv4"),
+    selfIPv6: pick<string>(t, "selfIPv6", "SelfIPv6"),
+    derpOnly: pick<boolean>(t, "derpOnly", "DerpOnly") ?? false,
+    homeDerpRegionID:
+      typeof pick<number>(t, "homeDERPRegionID", "homeDerpRegionId") === "number"
+        ? (pick<number>(t, "homeDERPRegionID", "homeDerpRegionId") as number)
+        : undefined,
+    homeDerpRegionCode: pick<string>(t, "homeDERPRegionCode", "HomeDERPRegionCode"),
+    derpConnected: derpConns.length,
+    peers,
+    netcheckLastSuccessAgo:
+      typeof pick<number>(netcheck, "lastSuccessAgo") === "number" ? (pick<number>(netcheck, "lastSuccessAgo") as number) : undefined,
+    capturedAt: Date.now(),
+  };
+}
+
+/** Peer path badge for a device row / detail (ADR-0007 semantics, null-safe). */
+export function dataplaneBadge(peer: SurgePeer | undefined): string | undefined {
+  if (!peer) return undefined;
+  if (!peer.online || !peer.handshakeCompleted) return undefined; // residual fields are meaningless (ADR-0007 §2)
+  if (peer.connectionType === "direct") return peer.latencyMs ? `P2P · ${peer.latencyMs}ms` : "P2P";
+  if (peer.connectionType === "relay") return `relay · DERP ${peer.derpRegionCode ?? peer.derpRegionID ?? "?"}`;
+  if (peer.directAddress) return "P2P ready"; // path exists but current sample shows no active type
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------
 // Preferences
 // ---------------------------------------------------------------------------
 
@@ -288,6 +385,9 @@ export interface GlobalPreferences {
   selfDeviceName?: string;
   debugLogging?: boolean;
   adminConsoleURL?: string;
+  // Surge local data-plane channel (FR-B9 / ADR-0007) — explicit opt-in, default off
+  surgeDataplaneEnabled?: boolean;
+  surgeCliPath?: string;
   // status (command-level, visible in that command's getPreferenceValues)
   statusShowHostname?: boolean;
   statusShowIP?: boolean;

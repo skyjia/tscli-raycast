@@ -1,4 +1,5 @@
 import { updateCommandMetadata } from "@raycast/api";
+import { getDataplane, dataplaneSummary } from "./api/surge";
 import { backgroundTtlMs, getStoredActiveTailnet, prefs, resolveSelfDevice } from "./api/tscli";
 import { deviceLabel, deviceStateLabel, primaryIp, relTime } from "./lib/format";
 
@@ -18,8 +19,14 @@ export default async function StatusCommand() {
   try {
     // manifest re-runs every 1m (platform tick); the pref-driven TTL decides whether
     // this tick actually calls the API (cache hit otherwise) — docs/COMPARISON.md NFR-1
-    const [{ device }, tailnet] = await Promise.all([resolveSelfDevice({ ttlMs: backgroundTtlMs() }), getStoredActiveTailnet()]);
+    const [{ device }, tailnet, dp] = await Promise.all([
+      resolveSelfDevice({ ttlMs: backgroundTtlMs() }),
+      getStoredActiveTailnet(),
+      getDataplane(), // FR-B9: null unless opted in (zero probe when off) / degraded
+    ]);
     const parts: string[] = [];
+    const local = dp ? (dp.state === "ready" ? (dataplaneSummary(dp) ?? "local: ready") : `local: ${dp.state}`) : undefined;
+    if (local) parts.push(local);
     if (device) {
       parts.push(deviceStateLabel(device));
       if (p.statusShowHostname !== false) parts.unshift(deviceLabel(device));

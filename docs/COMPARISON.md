@@ -31,14 +31,14 @@
 | 4 | Switch Account `account-switcher` | 本地 App 多账号 | `switch-tailnet` | `tscli config profiles list` + 全局 `-n/--tailnet` | 🔁 | 语义替换：本机登录账号切换 → tailnet/API 上下文切换。仅在扩展内记住选中的 tailnet，**不回写** `config profiles set-active`（见 [ADR-0005](adr/0005-credentials-and-tailnet-context.md)） |
 | 5 | Exit Node `exit` | `tailscale set --exit-node=…` | `exit-nodes`（引导空态） | —（见备注） | ❌ | 双重缺口：①"启用/关闭（含 LAN access）"是本地守护进程动作，API 不可达；②**实测确认 tscli v0.12.0 的 `list devices --all` 与 `get device --all` 均不输出 `advertisesExitNode`/`tags` 字段** → 连"列出 tailnet 内 exit node"都无数据源。命令保留为引导空态（指向 Admin Console），上游若暴露字段则重估为 🟡（§四触发器） |
 | 6 | Admin Console `admin` | 打开 URL | `admin-console` | `open https://login.tailscale.com/admin/…`（URL 可配） | ✅ | 本项目面向 Tailscale SaaS；官方针对 self-hosted 控制服务器的 URL 偏好保留可调 |
-| 7 | Status `status`（菜单栏副标题，节奏 = 全局偏好 `refreshInterval`，默认 1m；no-view 受 1m 平台 tick 下限，间隔内命中缓存零 API 调用） | `tailscale status --json` | `status` | `tscli get device --name $(hostname)` + `get settings`/`list tailnets` | 🟡 | 可展示：tailnet 名、主机名、IP、API 侧在线（`Connected`/`LastSeen` 分钟级滞后）。不可展示：本地守护进程 connected/disconnected 实时态（Surge 场景无此概念） |
+| 7 | Status `status`（菜单栏副标题，节奏 = 全局偏好 `refreshInterval`，默认 1m；no-view 受 1m 平台 tick 下限，间隔内命中缓存零 API 调用） | `tailscale status --json` | `status` | `tscli get device --name $(hostname)` + `get settings`/`list tailnets` | 🟡 | 可展示：tailnet 名、主机名、IP、API 侧在线（`Connected`/`LastSeen` 分钟级滞后）。不可展示：本地守护进程 connected/disconnected 实时态（Surge 场景无此概念）。**FR-B9 补充**：opt-in 开启后副标题前置"本地(Surge)"路径摘要（`N direct · M relay`/state），关闸时输出与原先完全一致 |
 | 8 | Connect `connect` | `tailscale up` | — | — | ❌ | 本地守护进程动作。替代路径：由 Surge（或本机连接管理者）UI 完成，不在本项目范围 |
 | 9 | Disconnect `disconnect` | `tailscale down` | — | — | ❌ | 同上 |
 | 10 | Toggle Connection `toggle` | up/down 组合 | — | — | ❌ | 同上 |
 | 11 | Toggle Tailscale DNS `toggle-dns` | `--accept-dns` | — | — | ❌ | 本机网卡 DNS 接管开关，非 API 能力。注意与 ➕ `MagicDNS`（tailnet 级，`tscli set dns preferences`）语义不同，后者作为新增功能提供 |
 | 12 | Netcheck `netcheck` | `tailscale netcheck`（含 DERP 详情） | — | — | ❌ | NAT/UDP 探测只能在本地网络面执行。若未来 tscli 提供 DERP map / 连通性诊断类命令，重新评估（跟踪机制见 [ADR-0006](adr/0006-tracking-alignment-baseline.md)） |
 | 13 | Run Doctor `doctor` | 检查/安装 CLI + 守护进程状态 | `doctor` | 见下行 | 🔁 | 替代诊断面（面向 tscli 环境）：① tscli 存在与版本（`tscli version`）；② 配置有效（`tscli config show`）；③ API 可达与凭据有效（`tscli list tailnets`）；④ 本机设备可解析（hostname → device）；⑤ Raycast 偏好 `tscliPath` 校验；⑥ Surge 托管场景的指引文案 |
-| 14 | Menu Bar Tailscale `menubar` | 本地 CLI 聚合 | `menubar` | 组合 1/5/7 的 API 数据 | 🟡 | 提供：状态、设备计数/列表、exit nodes、tailnet 切换、打开 Admin。**去掉** connect/disconnect 快捷项。刷新频率由用户经 `refreshInterval` 全局偏好设定（默认 1m；menu-bar 进程常驻可自轮询至 10s 快档，慢档由缓存 TTL 门控 API 调用；ADR-0004 限流考虑） |
+| 14 | Menu Bar Tailscale `menubar` | 本地 CLI 聚合 | `menubar` | 组合 1/5/7 的 API 数据 | 🟡 | 提供：状态、设备计数/列表、exit nodes、tailnet 切换、打开 Admin。**去掉** connect/disconnect 快捷项。刷新频率由用户经 `refreshInterval` 全局偏好设定（默认 1m；menu-bar 进程常驻可自轮询至 10s 快档，慢档由缓存 TTL 门控 API 调用；ADR-0004 限流考虑）。**FR-B9 补充**：opt-in 开启后新增"Local Data-Plane (Surge)"分区（模块态/direct-relay 计数/home DERP/derpOnly 告警），关闸无痕迹 |
 
 ### 2. 小组件（package.json `widgets`，共 2 项）
 
@@ -98,7 +98,7 @@
 | N15 | Tailnet 创建/删除（API-driven） | — | `tscli create/delete tailnet` | 不排期 | 不排期 | 风险 > 收益；留在 Admin Console |
 | N16 | profiles 管理 | 并入 `switch-tailnet` 列表（auth-type 标注） | `tscli config profiles list` / `config show` | ✅ M2 | P1 | 与 #4 配合；不提供 set/delete，避免与用户 CLI 习惯冲突 |
 | N17 | tscli agent/completion 子树 | — | — | 不适用 | 不适用 | 与 Raycast 场景无关 |
-| N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | 🔁 M3（ADR-0007 Accepted） | P2 | **显式 opt-in**（偏好 `surgeDataplaneEnabled`，默认关闭；未勾选=零探测零 UI）；勾选后无 Surge/未启外部控制→空态+指引；语义严格限"本机↔peer"视角 |
+| N18 | Surge 本地数据面状态（P2P/relay、本机实时态、netcheck 观测） | 并入 status/menubar/device-detail 徽标（只读，不加新命令） | `surge-cli proxy-runtime-status Tailnet --raw`（非 tscli，通道边界见 [ADR-0007](adr/0007-surge-local-dataplane-channel.md)） | 代码完成（12-17 真机冒烟通过，待 Raycast 验收） | P2 | **显式 opt-in**（偏好 `surgeDataplaneEnabled`，默认关闭；未勾选=零探测零 UI，spawn 级封锁）；勾选后无 Surge/未启外部控制→空态+指引；语义严格限"本机↔peer"视角；join 主键 nodeId |
 
 ## 三、汇总统计
 
@@ -139,5 +139,5 @@
 | `get dns configuration` | 返回 `{preferences:{magicDNS:true}}` | normalizeDnsConfiguration 已按此形状修正 |
 | `config profiles list` | 返回 `{active-tailnet, tailnets:[{name,tailnet,active,auth-type}]}` | listProfiles 已修正解析；#4 名称来源改为 profiles（本地，无需 scope） |
 | `list services` | 404 not found（当前未授 `services:read`；亦可能特性未启用） | 待补授后复测：403→scope、404 仍现→特性未启用；#3 维持 🟡 |
-| `surge-cli proxy-runtime-status Tailnet --raw`（2026-12-17 实测，Surge Mac 6.13.0） | 顶层 `{type:"Tailscale", tailscale:{…}}`；**逐 peer**：`connectionType`(direct/relay)/`directAddress`/`derpRegionID/Code`/`handshakeCompleted`/`online/status`/`latencyMs`/`candidateEndpoints`/`stableID`；**本机全局**：`state`(ready)/`derpOnly`/`homeDERPRegionID/Code`/`derpConnections[]`/`reportedEndpoints`/`localEndpoints`/`netcheck{stunProbeCount,regionLatencyMs,lastSuccessAgo}`/`exitNode{status,enabled,selector}`/`dns.records`（脱敏：原始输出含 FQDN/nodeID/端点，永不入档） | N18 数据源确认可用（仅"本机↔peer"视角；offline peer 的 directAddress 为残留需门控）；实施按 ADR-0007 |
+| `surge-cli proxy-runtime-status Tailnet --raw`（2026-12-17 实测，Surge Mac 6.13.0） | 顶层 `{type:"Tailscale", tailscale:{…}}`；**逐 peer**：`connectionType`(direct/relay)/`directAddress`/`derpRegionID/Code`/`handshakeCompleted`/`online/status`/`latencyMs`/`candidateEndpoints`/`stableID`；**本机全局**：`state`(ready)/`derpOnly`/`homeDERPRegionID/Code`/`derpConnections[]`/`reportedEndpoints`/`localEndpoints`/`netcheck{stunProbeCount,regionLatencyMs,lastSuccessAgo}`/`exitNode{status,enabled,selector}`/`dns.records`（脱敏：原始输出含 FQDN/nodeID/端点，永不入档） | N18 数据源确认可用（仅"本机↔peer"视角；offline peer 的 directAddress 为残留需门控）；实施按 ADR-0007。**实施期复测（同日）**：两次采样间隔数分钟即见同一 peer `relay→direct`（latency 12→26ms），实时性成立；`stableID`（17 位 `n…CNTRL`）与 API `Device.id` 同空间=跨源 join 主键，`addresses`(v4+v6) 兜底；关闸时 `runStatus` 抛 `api-denied` 且零 spawn（封锁在进程层） |
 | **触发器（已定性）**：tscli 输出暴露 `advertisesExitNode`/`tags` | v0.12.0 list 与单设备 --all 视图均缺失（已复核） | 已执行：#1 降 🟡、#5 降 ❌；候选动作：向 tscli 上游提 issue 请求透传该两字段，暴露后本两行回调 ✅/🟡 |

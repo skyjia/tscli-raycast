@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added — FR-B9 Surge 数据面实施（2026-12-17，代码完成 + 真机冒烟，待 Raycast 验收）
+- `src/api/surge.ts`：只读通道适配层。命令面钉死 `proxy-runtime-status Tailnet --raw`；二进制定位（`surgeCliPath` 偏好 → `which` → 常见路径）；10s TTL + 在途去重；`SurgeError`（`cli-missing|api-denied|not-running|parse|network|unknown`）镜像 TscliError 诊断契约；**spawn 层 opt-in 封锁**（关闸时 loadDataplane 直接抛 `api-denied`，绝不执行进程）。
+- types：`SurgePeer`/`SurgeDataplane` + `normalizeSurgeDataplane` + `dataplaneBadge`（`online ∧ handshakeCompleted` 门控，offline 残留不出）；join 主键 nodeId，FQDN/addresses 兜底。
+- 偏好：`surgeDataplaneEnabled`（checkbox，默认关）、`surgeCliPath`。
+- UI 接线：DeviceListView 行徽标（P2P·Nms / relay·DERP xx，devices/my-devices/exit-nodes 共享）+ 详情面板"Local data-plane (via Surge)"段；`status` 副标题前置本地摘要；`menubar` 新增"Local Data-Plane (Surge)"分区（模块态/direct-relay 计数/home DERP/derpOnly 告警）；`device-detail` 选择器行徽标 + 富详情段；`doctor` SURGE_CHECK 静态改三态动态（未启用/可用/启用但不可用+hint）。
+- 真机冒烟（Surge Mac 6.13.0）：state=ready、homeDERP sfo(2)、5 peers 解析全通过；复测见同 peer relay→direct 翻转（实时性成立）；关闸零 spawn 验证；badge/join 单元校验通过。tsc/ray lint(0)/ray build 全绿。
+- 文档义务履行：COMPARISON #7/#14 补注、N18 交付态、§四.2 复测行；API-SCOPES §五无 scope 影响声明；CLAUDE.md 架构段新增通道治理。
+
 ### Docs — ADR-0007 起草：Surge 本地数据面状态通道（2026-12-17，Proposed）
 - 触发：`surge-cli proxy-runtime-status Tailnet --raw` 实测（Surge Mac 6.13.0）暴露完整"本机↔peer"数据面状态——`connectionType(direct/relay)`/`directAddress`/`derpRegion`/`latencyMs`、本机 `state/derpOnly/homeDERP/netcheck/exitNode`。SaaS API 与 tscli 结构上不可能提供 pairwise 路径信息，ADR-0004"待 tscli 补能力"的触发器等不来。
 - 决策要点：整块能力为**显式 opt-in 功能项**（偏好 `surgeDataplaneEnabled` 默认 false——未勾选零探测零 UI，勾选后缺 Surge 才走降级；用户裁定口径）；通道**只读且命令面钉死**（仅此一条 surge-cli 查询，禁写禁配置）；`src/api/surge.ts` 归适配层、复用 TTL/错误模型；填补 ADR-0004 的"本机实时态"与"netcheck 观测"两项 ❌，**不**触碰 Connect/Disconnect/exit-node 启用；原始输出含真实标识永不入档；条件性第三基线并入 ADR-0006 机制；UI 落点 M3（status/menubar/device-detail 徽标，不加新命令）。

@@ -1,5 +1,7 @@
 import { Action, ActionPanel, Clipboard, Color, Detail, Icon, Image, launchCommand, LaunchType, List, showHUD } from "@raycast/api";
-import { Device } from "../types";
+import { usePromise } from "@raycast/utils";
+import { dataplaneEnabled, loadDataplane, peerForDevice } from "../api/surge";
+import { dataplaneBadge, Device, SurgeDataplane } from "../types";
 import { deviceLabel, deviceStateLabel, deviceSubtitle, magicDnsName, primaryIp } from "../lib/format";
 import { getDnsConfiguration, prefs, resolveActiveTailnet, setStoredSelfDevice } from "../api/tscli";
 
@@ -15,15 +17,21 @@ function copyName(d: Device): string {
   return deviceLabel(d);
 }
 
-/** Shared device list used by devices / my-devices / exit-nodes (COMPARISON #1/#2/#5). */
+/** Shared device list used by devices / my-devices / exit-nodes (COMPARISON #1/#2/#5).
+ * FR-B9: when the Surge data-plane opt-in is active, each row also gets a
+ * "this machine ↔ device" path badge (P2P / relay), local (Surge) sourced. */
 export function DeviceListView(props: { title: string; devices: Device[]; loading?: boolean; emptyMessage?: string; showOwner?: boolean }) {
   const { title, devices, loading, emptyMessage, showOwner } = props;
+
+  const on = dataplaneEnabled();
+  // args=[on]: usePromise re-runs when the opt-in flag changes (0-arg fn can't take deps)
+  const { data: dp } = usePromise(async (enabled: boolean) => (enabled ? loadDataplane().catch(() => null) : null), [on]);
 
   return (
     <List isLoading={loading} searchBarPlaceholder="Filter devices…">
       <List.Section title={`${title} · ${devices.length}`}>
         {devices.map((d) => (
-          <DeviceRow key={d.id} d={d} showOwner={showOwner} />
+          <DeviceRow key={d.id} d={d} showOwner={showOwner} dp={dp ?? undefined} />
         ))}
         {!loading && devices.length === 0 && (
           <List.Item
@@ -45,7 +53,9 @@ export function DeviceListView(props: { title: string; devices: Device[]; loadin
   );
 }
 
-function DeviceRow({ d, showOwner }: { d: Device; showOwner?: boolean }) {
+function DeviceRow({ d, showOwner, dp }: { d: Device; showOwner?: boolean; dp?: SurgeDataplane }) {
+  const peer = peerForDevice(dp ?? null, d.id, d.name, d.ips);
+  const badge = dataplaneBadge(peer);
   const subtitle = `${deviceSubtitle(d)}${showOwner && d.user ? ` · ${d.user}` : ""}`;
   const ip = primaryIp(d);
 
@@ -64,14 +74,27 @@ function DeviceRow({ d, showOwner }: { d: Device; showOwner?: boolean }) {
       `- Enabled routes: ${d.enabledRoutes?.join(", ") || "—"}`,
       `- Key expiry: ${d.keyExpiry ?? "—"}`,
     ];
-    return `# ${copyName(d)}\n\n${rows.join("\n")}\n\n*Data via tscli / Tailscale API — online state has minute-level lag.*\n`;
+    const local =
+      peer && peer.online
+        ? [
+            `## Local data-plane (this machine ↔ ${copyName(d)}) · via Surge`,
+            `- Path: **${peer.connectionType === "direct" ? "P2P (direct)" : peer.connectionType === "relay" ? "DERP relay" : "unknown"}**${peer.latencyMs ? ` · ${peer.latencyMs}ms` : ""}`,
+            peer.directAddress ? `- Direct address: \`${peer.directAddress}\`` : "- Direct address: none established",
+            peer.derpRegionCode || peer.derpRegionID ? `- DERP: ${peer.derpRegionCode ?? peer.derpRegionID}` : "- DERP: —",
+            `- Handshake: ${peer.handshakeCompleted ? "completed" : "incomplete"} · candidate endpoints: ${peer.candidateEndpoints ?? "—"}`,
+          ].join("\n")
+        : undefined;
+    return (
+      `# ${copyName(d)}\n\n${rows.join("\n")}\n\n*Data via tscli / Tailscale API — online state has minute-level lag.*\n` +
+      (local ? `\n${local}\n` : "")
+    );
   };
 
   return (
     <List.Item
       title={copyName(d)}
       subtitle={subtitle}
-      accessories={ip ? [{ text: ip }] : undefined}
+      accessories={badge ? [{ text: badge }, ...(ip ? [{ text: ip }] : [])] : ip ? [{ text: ip }] : undefined}
       icon={stateIcon(d)}
       keywords={[d.os ?? "", d.user ?? "", d.name, ...d.tags, ...d.ips].filter(Boolean)}
       actions={

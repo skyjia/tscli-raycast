@@ -1,9 +1,10 @@
 import { Action, ActionPanel, Detail, Icon, List } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
+import { getDataplane, peerForDevice } from "./api/surge";
 import { getDeviceByNodeId, getDevicePosture, listDevices, listRoutesForDevice } from "./api/tscli";
 import { ErrorList } from "./components/ErrorList";
 import { deviceLabel, deviceStateLabel, relTime } from "./lib/format";
-import { Device, DeviceRoute } from "./types";
+import { dataplaneBadge, Device, DeviceRoute } from "./types";
 
 /**
  * N1 — Device detail (read). A dedicated entry that lazily fetches the richer
@@ -12,26 +13,31 @@ import { Device, DeviceRoute } from "./types";
  */
 export default function DeviceDetail() {
   const { data, isLoading, error, revalidate } = usePromise(() => listDevices(), []);
+  const { data: dp } = usePromise(async () => getDataplane(), []);
   if (error) return <ErrorList error={error} onRetry={() => void revalidate()} originalTitle="Device Detail" />;
 
   const devices = data ?? [];
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Choose a device…">
       <List.Section title={`Devices · ${devices.length}`}>
-        {devices.map((d) => (
-          <List.Item
-            key={d.id}
-            title={deviceLabel(d)}
-            subtitle={`${deviceStateLabel(d)} · ${d.os ?? "?"}`}
-            icon={d.online ? Icon.CircleFilled : Icon.Circle}
-            keywords={[d.name, d.hostname, ...d.ips]}
-            actions={
-              <ActionPanel>
-                <Action.Push title="Full Detail" icon={Icon.Eye} target={<RichDevice nodeId={d.id} fallback={d} />} />
-              </ActionPanel>
-            }
-          />
-        ))}
+        {devices.map((d) => {
+          const badge = dp ? dataplaneBadge(peerForDevice(dp, d.id, d.name, d.ips)) : undefined;
+          return (
+            <List.Item
+              key={d.id}
+              title={deviceLabel(d)}
+              subtitle={`${deviceStateLabel(d)} · ${d.os ?? "?"}`}
+              accessories={badge ? [{ text: badge }] : undefined}
+              icon={d.online ? Icon.CircleFilled : Icon.Circle}
+              keywords={[d.name, d.hostname, ...d.ips]}
+              actions={
+                <ActionPanel>
+                  <Action.Push title="Full Detail" icon={Icon.Eye} target={<RichDevice nodeId={d.id} fallback={d} />} />
+                </ActionPanel>
+              }
+            />
+          );
+        })}
       </List.Section>
     </List>
   );
@@ -39,12 +45,15 @@ export default function DeviceDetail() {
 
 function RichDevice({ nodeId, fallback }: { nodeId: string; fallback: Device }) {
   const { data, isLoading, error } = usePromise(async () => {
-    const [full, posture, routes] = await Promise.all([
+    const [full, posture, routes, dp] = await Promise.all([
       getDeviceByNodeId(nodeId),
       getDevicePosture(nodeId).catch(() => undefined),
       listRoutesForDevice(nodeId).catch(() => [] as DeviceRoute[]),
+      getDataplane(),
     ]);
-    return { full: full ?? fallback, posture, routes };
+    const base = full ?? fallback;
+    const peer = peerForDevice(dp, base.id, base.name, base.ips);
+    return { full: base, posture, routes, dp, peer };
   }, []);
 
   if (error) return <Detail markdown={`## Detail error\n\n\`${String(error)}\``} />;
@@ -79,6 +88,20 @@ function RichDevice({ nodeId, fallback }: { nodeId: string; fallback: Device }) 
     "",
     "## Posture attributes",
     postureRows.join("\n"),
+    data.dp
+      ? [
+          "",
+          `## Local data-plane (this machine ↔ ${deviceLabel(d)}) · via Surge`,
+          data.peer && data.peer.online
+            ? [
+                `- Path: **${data.peer.connectionType === "direct" ? "P2P (direct)" : data.peer.connectionType === "relay" ? "DERP relay" : "unknown"}**${data.peer.latencyMs ? ` · ${data.peer.latencyMs}ms` : ""}`,
+                `- Direct address: ${data.peer.directAddress ? `\`${data.peer.directAddress}\`` : "none established"}`,
+                `- DERP: ${data.peer.derpRegionCode ?? data.peer.derpRegionID ?? "—"} · handshake: ${data.peer.handshakeCompleted ? "completed" : "incomplete"}`,
+                `- Home DERP: ${data.dp.homeDerpRegionCode ?? data.dp.homeDerpRegionID ?? "—"}${data.dp.derpOnly ? " · **DERP-only**" : ""}`,
+              ].join("\n")
+            : `- no live session (peer offline — Surge fields would be last-session residuals) · module: ${data.dp.state}`,
+        ].join("\n")
+      : "",
     "",
     "_Data via tscli / Tailscale API — online state has minute-level lag._",
   ]
