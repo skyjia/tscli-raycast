@@ -39,14 +39,14 @@
 | 11 | Toggle Tailscale DNS `toggle-dns` | — | — | ❌ | Per-device NIC DNS takeover, not an API capability. Distinct from ➕ tailnet-level MagicDNS |
 | 12 | Netcheck `netcheck` | — | — | ❌ | NAT/UDP probing is local-network-only. Re-evaluate if tscli adds DERP/diagnostics (ADR-0006) |
 | 13 | Run Doctor `doctor` | `doctor` | tscli environment checks | 🔁 | Checks: tscli presence/version, config validity, API reachability/credentials, self-device resolution, `tscliPath`, Surge guidance |
-| 14 | Menu Bar Tailscale `menubar` | `menubar` | combines 1/5/7 | 🟡 | Status/devices/exit-nodes/tailnet-switch/open-Admin; no connect/disconnect. Snapshot-first instant render (`menuSnapshot`, `· cached` label). Cadence via `refreshInterval`. With Surge opt-in: Local Data-Plane section |
+| 14 | Menu Bar Tailscale `menubar` | `menubar` | combines 1/5/7 | 🟡 | Status/devices/exit-nodes/tailnet-switch/open-Admin; no connect/disconnect. Snapshot-first instant render (`menuSnapshot`, `· cached` label); `isLoading` during first load. Offline stale fallback labeled `· stale` and never renews the snapshot age. Recovery launches handled (try/catch + toast). Cadence via `refreshInterval`. With Surge opt-in: Local Data-Plane section |
 
 ### 1.2 Widgets (official `widgets`, 2)
 
 | # | Official | This project | Status | Notes |
 |---|---|---|---|---|
-| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary |
-| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. Surge opt-in adds per-peer path badge |
+| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary. Persisted snapshot (`widget-status-snapshot`) honors `refreshInterval` across widget runs; recovery launches handled |
+| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. Surge opt-in adds per-peer path badge. Always-present `Widget.EmptyState` + card-level Retry/Doctor recovery; persisted snapshot (`widget-devices-snapshot`) honors `refreshInterval` across widget runs |
 
 ### 1.3 List/detail actions
 
@@ -81,13 +81,13 @@
 | # | Domain | Command(s) | Underlying | Priority | Delivery | Notes |
 |---|---|---|---|---|---|---|
 | N1 | Device detail | `device-detail` | `get device --all` + posture + routes | P1 | ✅ | ClientConnectivity, routes, posture attributes; device invites section |
-| N2 | Device writes | device-row "Manage" action group (rename/tags/routes/authorize/expiry/ip/key) | `set device …` | P2 | ✅ | All `assertWritable`; destructive `confirmAlert`. Bool flags `--flag=value`; tags form pre-fills current tags then full-replace; routes revoke is whole-device |
+| N2 | Device writes | device-row "Manage" action group (rename/tags/routes/authorize/expiry/ip/key) | `set device …` | P2 | ✅ | All `assertWritable`; destructive `confirmAlert`. Expire-key action is `Action.Style.Destructive` + destructive confirm (opt-in per action). Write failures keep a persistent in-list row with the standard diagnostic actions (Try Again / Doctor / Copy Error / Report). Bool flags `--flag=value`; tags form pre-fills current tags then full-replace; routes revoke is whole-device |
 | N3 | Device delete | `device-cleanup` (bulk); single-device ❌ | `delete devices` (dry-run default) | P2 | 🟡 | Bulk: dry-run preview → type DELETE → `--confirm`. Single-device delete is a tscli gap (API has `DELETE /device/{id}`; upstream issue) |
-| N4 | Subnet routes | `subnet-routes` | `list routes` | P1 | ✅ | |
+| N4 | Subnet routes | `subnet-routes` | `list routes` | P1 | ✅ | Per-device route read failures surface as a "Could not check N device(s)" section with retry + diagnostic (never masquerade as an empty route list) |
 | N5 | Auth Keys | `keys` (list/create/revoke) | `list/get/create/delete key` | P2 | ✅ | Ownership depends on credential type (tag-owned for trust credentials, user-owned for API key); see CLAUDE.md. Parity/demo only — no policy-side validation |
 | N6 | Users & invites | `users` (list/detail/delete); device invites in `device-detail` | `list/get/delete users`, `list invites device` | P2 | ✅ read; delete write code complete | `list invites user` structurally unusable (/user-invites under no OAuth scope). delete-user high-risk confirmAlert; needs batch-B `users` |
 | N7 | DNS (tailnet) | `dns` (overview + MagicDNS + nameservers/search-paths/split-dns edit) | `get/set dns …` | P1 | ✅ | split-dns: `domain=nameserver` lines → `set dns split-dns --replace`. `dns` write scope already granted |
-| N8 | Policy / ACL | `policy-view` (+ Edit Policy + Restore Last Backup) | `get policy` / `set policy --body [--if-match]` | P1 read / P3 write | ✅ read; write code complete | Whole-file replace; pre-edit archival (`policyBackup`) + restore. Needs batch-B `policy_file` |
+| N8 | Policy / ACL | `policy-view` (+ Edit Policy + Restore Last Backup) | `get policy` / `set policy --body [--if-match]` | P1 read / P3 write | ✅ read; write code complete | Whole-file replace; pre-edit archival (`policyBackup`) scoped to the resolved tailnet — restore refuses a cross-tailnet backup; archive storage failure aborts the replace. Needs batch-B `policy_file` |
 | N9 | Tailnet settings & contacts | `tailnet-info` (+ Edit Settings), `contacts-view` (+ Edit Contact) | `list tailnets`, `get/set settings`, `get/set contact` | P1 read / P3 write | ✅ read; write code complete | SettingsForm omits unloaded fields (no zeroing). Needs batch-B `feature_settings`/`account_settings` |
 | N10 | Webhooks | `webhooks` (list/detail/create/edit/rotate/delete) | `list/get/create/set/delete webhook` | P3 | ✅ read; write code complete | Empty list = bare `null`. Needs batch-B `webhooks`; delete confirmAlert |
 | N11 | OAuth Apps | `oauth-apps` (list/detail/create/edit/delete) | `list/get/create/set/delete oauth-app` | P3 | ✅ read; write code complete | `{oauthApps:[…]}` wrapper. Token creation not done. Needs batch-B `oauth_apps` |

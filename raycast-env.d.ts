@@ -18,7 +18,7 @@ type ExtensionPreferences = {
   "refreshInterval": "10s" | "30s" | "1m" | "5m" | "10m" | "30m" | "1h",
   /** Write Protection - When on, all write-type Tailscale API calls (create/revoke keys, DNS edits, future device & policy writes) are blocked in the adapter. Use the Toggle Write Protection command to override at runtime; the override persists until reset. */
   "writeProtection": boolean,
-  /** Debug Logging - Dump tscli HTTP requests/responses and adapter diagnostics to the extension console. */
+  /** Debug Logging - Log tscli command arguments and adapter cache/diagnostic events to the extension console. Never logs credentials or HTTP bodies. */
   "debugLogging": boolean,
   /** Admin Console URL - URL to the Tailscale Admin Console. */
   "adminConsoleURL": string,

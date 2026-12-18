@@ -6,6 +6,30 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.0.2] — 2026-12-18
+
+Store-review hardening from the raycast/extensions#35425 automated review (25 findings): correctness fixes here, Store-packaging fixes in the Store copy only.
+
+### Fixed
+- **Policy backup safety:** `policyBackup` is scoped to the resolved tailnet; "Restore Last Backup" refuses a cross-tailnet archive; a failed archive now aborts the whole-file replace instead of silently removing the rollback path.
+- **New auth key UX:** creation shows a success toast and keeps the one-time secret visible (no HUD that hides Raycast); `Copy Key` uses `concealed` so the secret never enters Clipboard History.
+- **Subnet routes honesty:** per-device route read failures render a "Could not check N device(s)" section with retry + diagnostic instead of masquerading as an empty route list.
+- **Widget recovery & cadence:** always-present `Widget.EmptyState` plus card-level Retry / Open Doctor; both widgets persist a snapshot (`widget-*-snapshot`) so `refreshInterval` holds across widget runs.
+- **Destructive expire-key:** `Action.Style.Destructive` + destructive `confirmAlert` (opt-in per action via `writeFlow`).
+- **Handled recovery launches:** every `launchCommand` recovery action (ErrorList, DeviceListView, menubar, dns, keys, report-issue, widgets) awaits and catches, showing a failure toast.
+- **Menu bar freshness:** `isLoading` during first load; offline stale fallback is labeled `· stale` and never renews the snapshot age; `invalidateCache` generation guard stops pre-write reads from refilling the cache.
+- **Write failure visibility:** failed writes keep a persistent in-list row with the standard diagnostic actions (Try Again / Doctor / Copy Error / Report).
+- **Cleanup navigation:** root `navigationTitle` removed (section/description headings instead); preview pushed via `useNavigation()` so back navigation works.
+- **Forms:** field errors surface at validation time; `RoutesEnableForm` passes its loading state through.
+
+### Changed
+- Preference types are now **generated** from package.json (`raycast-env.d.ts`, included by tsconfig); hand-written `GlobalPreferences`/`StatusPrefs` removed.
+- Prettier `printWidth` 120 (Raycast repository rule).
+- package.json description shortened to Store limits and no longer advertises exit-node browsing; command/preference descriptions match shipped behavior (debug logging logs arguments/diagnostics, not HTTP bodies; write-capable commands no longer labeled read-only).
+
+### Store packaging (raycast/extensions copy only)
+- Single `## [Initial Version]` CHANGELOG entry; user-facing README; `metadata/` screenshots (redacted); agent-only and repo-only maintenance files excluded from the extension folder.
+
 ## [1.0.1] — 2026-12-18
 
 Docs, verification, and tooling since v1.0.0 (no extension behavior change).
