@@ -38,7 +38,7 @@ all future write surfaces (device rename/tags/authorize, route approval, policy 
 
 ## What is never affected
 Reads (device/service/DNS/policy views, status, menu bar, widgets) always work.
-The Surge data-plane channel (ADR-0007) is read-only by design.
+The Surge data-plane channel is read-only by design.
 
 ## Notes
 - Toggling here persists across sessions and **overrides the preference**;
@@ -47,7 +47,7 @@ The Surge data-plane channel (ADR-0007) is read-only by design.
 `;
 
   return (
-    <List isLoading={isLoading}>
+    <List isLoading={isLoading} searchBarPlaceholder="Filter…">
       <List.Section title="Write Protection">
         <List.Item
           title={on ? "Write Protection: ON (read-only)" : "Write Protection: OFF (writes allowed)"}
@@ -57,7 +57,7 @@ The Surge data-plane channel (ADR-0007) is read-only by design.
           actions={
             <ActionPanel>
               <Action
-                title={on ? "Allow Writes (Turn off)" : "Block Writes (Turn on)"}
+                title={on ? "Allow Writes" : "Block Writes"}
                 icon={on ? Icon.LockUnlocked : Icon.Lock}
                 onAction={() => void flip(!on)}
               />

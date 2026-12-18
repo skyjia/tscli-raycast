@@ -98,7 +98,7 @@
 | N16 | Profiles | merged into `switch-tailnet` (auth-type label) | `config profiles list` | P1 | ✅ | No set/delete (avoid conflicting with user CLI habits) |
 | N17 | tscli agent/completion | — | — | N/A | — | Irrelevant to Raycast |
 | N18 | Surge local data-plane | badges in status/menubar/device-detail/widgets (read-only) | `surge-cli proxy-runtime-status Tailnet --raw` | P2 | ✅ | Explicit opt-in `surgeDataplaneEnabled` (default off, spawn-sealed). "this machine ↔ peer" semantics only; join key nodeId. ADR-0007 |
-| N19 | Write Protection | adapter fail-closed guard + `write-protection` command | extension-only | P1 | ✅ | Default ON; LocalStorage override + preference default; all writes inherit |
+| N19 | Write Protection | adapter fail-closed guard + `write-protection` command | extension-only | P1 | ✅ | Default ON; LocalStorage override + preference default; all writes inherit. User-facing copy across all views carries no internal doc IDs / repo-doc pointers (plain-language UI) |
 | N20 | Feedback & diagnostics | `report-issue` (+ ErrorList "Report Issue / Feedback" action) | read-only context gather | P2 | ✅ | Privacy-safe diagnostic context (versions/OS/WP/Surge state + error kind & sanitized command) to copy into a GitHub issue/PR; nothing auto-uploaded (NFR-5). GitHub issue/PR templates + English repo topics. FR-B10. **Real-machine accepted in Raycast 2026-12-18** (privacy-safe Detail + Copy/GitHub actions render correctly; no identifiers leaked) |
 
 ## 3. Summary

@@ -17,3 +17,6 @@ yarn-error.log*
 .idea/
 .vscode/
 *.swp
+
+# Raw Raycast Window Capture output (contains live tailnet identifiers); redacted copies live in store/ and the Store branch.
+metadata/

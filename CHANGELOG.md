@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+### Fixed
+- **User-facing copy carries no internal references:** requirement/ADR IDs (`FR-C5`, `FR-B6`, `ADR-0004/0007`), `batch-B … scope` jargon and `docs/*.md` pointers removed from list subtitles, tooltips, empty states, error hints and the Surge preference description; markdown asterisks that render literally in `Form.Description` removed (tags help, routes heading, cleanup confirm). Detail views and the GitHub feedback bundle keep markdown.
+
+### Changed
+- **`store/` dissolved:** screenshots moved to `media/` (mirrors the Store branch layout, single copy per repo); listing metadata + PR template moved to `docs/STORE.md`; CLAUDE.md/README references updated.
+- **Store-guideline compliance pass** (developers.raycast.com "Prepare an extension for Store"): `@raycast/api` bumped to ^2.18.0 (latest); every `List` has a search placeholder; copy actions in mixed-icon panels get `Icon.Clipboard`; action titles Title Cased ("Expire Device Key Now…", "Disable All Enabled Routes…", "Allow Writes"/"Block Writes"); `Services` command gains the service subtitle; `tailnetOverride` preference gains a placeholder.
+- **Store screenshots recaptured with the official Raycast `Capture Window` → Save to Metadata flow** (2000×1250, single dark wallpaper, dev chrome hidden): metadata set = All Devices, Access Keys, root-search widget previews, Report Issue detail; the Settings pane capture (non-16:10, Development badge) ships in README `media/` only. All sensitive identifiers redacted to placeholders; raw captures stay out of git (`metadata/` ignored).
+
 ## [1.0.2] — 2026-12-18
 
 Store-review hardening from the raycast/extensions#35425 automated review (25 findings): correctness fixes here, Store-packaging fixes in the Store copy only.

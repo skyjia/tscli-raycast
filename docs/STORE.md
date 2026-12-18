@@ -2,7 +2,7 @@
 
 Ready-to-use metadata for the Raycast Store listing and the submission PR
 ([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425)).
-Screenshots in this directory are **privacy-redacted** (placeholder device names,
+Screenshots in `media/` are **privacy-redacted** (placeholder device names,
 `100.64.0.x` IPs, `user@example.com`); no real tailnet/device/IP/email/token appears.
 
 ## Listing metadata
@@ -17,7 +17,7 @@ Screenshots in this directory are **privacy-redacted** (placeholder device names
 | keywords | tailscale, tscli, tailnet, vpn, networking, surge, dns, acl, wireguard, raycast |
 
 **Short description** (package.json `description`):
-> Manage Tailscale from the API side via tscli: list tailnet devices and copy IPs, browse services and exit nodes, switch tailnets, run doctor. Works when the local tailscale CLI is unavailable (e.g. Surge-managed connections).
+> Manage Tailscale devices, DNS, access keys and policies with the tscli CLI, with optional local connection status from Surge.
 
 ## Feature highlights (long description)
 
@@ -32,10 +32,13 @@ Screenshots in this directory are **privacy-redacted** (placeholder device names
 
 | File | Caption |
 |---|---|
-| `screenshot-devices.png` | All Devices: online state, OS, Tailscale IP, Write Protection lock row and bulk cleanup. (redacted) |
-| `screenshot-report-issue.png` | Report Issue / Feedback: privacy-safe diagnostic context, copy-only. (redacted) |
-| `screenshot-widgets.png` | Widgets: Tailnet Devices (online-first, per-peer path) + Tailscale Status. (redacted) |
-| `screenshot-preferences.png` | Preferences: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted) |
+| `media/devices.png` | All Devices: online state, OS, Tailscale IP, Write Protection lock row and bulk cleanup. (redacted; metadata) |
+| `media/keys.png` | Access Keys: Write Protection lock row, key list with expiry/kind, create entry. (redacted; metadata) |
+| `media/report-issue.png` | Report Issue / Feedback: privacy-safe diagnostic context, copy-only. (redacted; metadata) |
+| `media/widgets.png` | Root search with the Tailnet Devices / Tailscale Status widget previews and command list. (redacted; metadata) |
+| `media/preferences.png` | Settings pane: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted; README media only — Settings window is not 16:10) |
+
+All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
 
 ## PR description template (paste into #35425)
 
@@ -54,7 +57,7 @@ Tailscale extension and adds API-side management (DNS, keys, policy, users, webh
 
 ### Screenshots
 (redacted — placeholder device names/IPs/emails)
-[attach store/screenshot-devices.png, store/screenshot-report-issue.png, store/screenshot-widgets.png, store/screenshot-preferences.png]
+[attach media/devices.png, media/keys.png, media/report-issue.png, media/widgets.png]
 
 ### Checklist
 - [x] `ray lint` passes (0 errors; two deliberate title-case warnings keep the CLI's lowercase "tscli").

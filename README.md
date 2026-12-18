@@ -42,19 +42,21 @@ This project instead fetches data and performs management actions through **tscl
 
 **All Devices** — online state, OS, Tailscale IP, Write Protection lock row, bulk cleanup:
 
-![All Devices](store/screenshot-devices.png)
+![All Devices](media/devices.png)
+
+![Access Keys](media/keys.png)
 
 **Report Issue / Feedback** — privacy-safe diagnostic context you can copy into a GitHub issue/PR (nothing auto-uploaded):
 
-![Report Issue / Feedback](store/screenshot-report-issue.png)
+![Report Issue / Feedback](media/report-issue.png)
 
 **Widgets** — Tailnet Devices (online-first, per-peer path) and Tailscale Status:
 
-![Widgets](store/screenshot-widgets.png)
+![Widgets](media/widgets.png)
 
 **Preferences** — binary paths, tailnet override, self-device binding, refresh cadence, Write Protection (default ON), debug and Surge opt-in:
 
-![Preferences](store/screenshot-preferences.png)
+![Preferences](media/preferences.png)
 
 _Screenshots use redacted demo data (placeholder device names, IPs, emails)._
 

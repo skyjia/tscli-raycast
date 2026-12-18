@@ -36,7 +36,7 @@ const KIND_HINT: Record<string, string> = {
     "Write Protection is on — flip it in the “Toggle Write Protection” command or preferences if this write is intended.",
   "rate-limit": "Wait a moment and retry; menu bar/status polling is already throttled.",
   network: "Check internet connectivity to the Tailscale API.",
-  parse: "tscli output shape changed — update the adapter (see docs/COMPARISON.md §4).",
+  parse: "tscli output shape changed — the adapter needs an update for this tscli version.",
 };
 
 /**
@@ -105,7 +105,7 @@ export function ErrorList(props: { error: unknown; onRetry: () => void; original
   const hint = te?.hint ?? (te ? KIND_HINT[te.kind] : undefined);
 
   return (
-    <List>
+    <List searchBarPlaceholder="Filter error details…">
       <List.Section title={originalTitle ? `${originalTitle} — error` : "Error"}>
         <List.Item
           title={message.split("\n")[0].slice(0, 90)}
