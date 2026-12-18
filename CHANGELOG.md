@@ -23,6 +23,9 @@ Store-review hardening from the raycast/extensions#35425 automated review (25 fi
 - **Forms:** field errors surface at validation time; `RoutesEnableForm` passes its loading state through; caught write errors use the standard `showFailureToast` (platform error actions stay reachable).
 - **Widget snapshot context:** saved widget snapshots carry a fingerprint (tailnet, self-device binding, Surge opt-in, cadence); switching any of them invalidates the snapshot immediately so a long `refreshInterval` cannot show or copy IPs from the wrong network.
 - **Concrete tailnet scope:** cache keys and policy-backup scoping use `resolveTailnetScope()`, which falls back to the tscli active profile name — an implicit "default" context no longer conflates distinct real tailnets.
+- **Keys UX (real-machine accepted):** create/revoke pop only the pushed form (never `popToRoot`, which closed the whole window); after create the list selection lands on the "Newly created — copy now" row and the success toast carries a concealed **Copy Key** primary action so attention and action coincide; failures keep the form open with the error.
+- **Form copy:** `Form.Description` is plain text — markdown asterisks that rendered literally removed (device/policy/cleanup forms); subnet-routes empty-state copy no longer references a milestone.
+- **Status widget** displays the concrete tailnet name instead of an implicit "default".
 
 ### Changed
 - Preference types are now **generated** from package.json (`raycast-env.d.ts`, included by tsconfig); hand-written `GlobalPreferences`/`StatusPrefs` removed.
