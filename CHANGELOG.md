@@ -20,7 +20,9 @@ Store-review hardening from the raycast/extensions#35425 automated review (25 fi
 - **Menu bar freshness:** `isLoading` during first load; offline stale fallback is labeled `· stale` and never renews the snapshot age; `invalidateCache` generation guard stops pre-write reads from refilling the cache.
 - **Write failure visibility:** failed writes keep a persistent in-list row with the standard diagnostic actions (Try Again / Doctor / Copy Error / Report).
 - **Cleanup navigation:** root `navigationTitle` removed (section/description headings instead); preview pushed via `useNavigation()` so back navigation works.
-- **Forms:** field errors surface at validation time; `RoutesEnableForm` passes its loading state through.
+- **Forms:** field errors surface at validation time; `RoutesEnableForm` passes its loading state through; caught write errors use the standard `showFailureToast` (platform error actions stay reachable).
+- **Widget snapshot context:** saved widget snapshots carry a fingerprint (tailnet, self-device binding, Surge opt-in, cadence); switching any of them invalidates the snapshot immediately so a long `refreshInterval` cannot show or copy IPs from the wrong network.
+- **Concrete tailnet scope:** cache keys and policy-backup scoping use `resolveTailnetScope()`, which falls back to the tscli active profile name — an implicit "default" context no longer conflates distinct real tailnets.
 
 ### Changed
 - Preference types are now **generated** from package.json (`raycast-env.d.ts`, included by tsconfig); hand-written `GlobalPreferences`/`StatusPrefs` removed.

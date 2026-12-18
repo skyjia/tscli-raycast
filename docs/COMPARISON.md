@@ -45,8 +45,8 @@
 
 | # | Official | This project | Status | Notes |
 |---|---|---|---|---|
-| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary. Persisted snapshot (`widget-status-snapshot`) honors `refreshInterval` across widget runs; recovery launches handled |
-| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. Surge opt-in adds per-peer path badge. Always-present `Widget.EmptyState` + card-level Retry/Doctor recovery; persisted snapshot (`widget-devices-snapshot`) honors `refreshInterval` across widget runs |
+| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary. Persisted snapshot (`widget-status-snapshot`) honors `refreshInterval` across widget runs and is invalidated by a context change (tailnet / self binding / Surge / cadence); recovery launches handled |
+| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. Surge opt-in adds per-peer path badge. Always-present `Widget.EmptyState` + card-level Retry/Doctor recovery; persisted snapshot (`widget-devices-snapshot`) honors `refreshInterval` across widget runs and is invalidated by a context change (tailnet / self binding / Surge / cadence) |
 
 ### 1.3 List/detail actions
 
