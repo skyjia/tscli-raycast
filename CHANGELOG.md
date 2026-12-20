@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.0.3] — 2026-12-20
+
+The release merged into the Raycast Store ([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425), approved & merged 2026-12-20). Store-review hardening plus the official-guideline compliance pass.
+
 ### Fixed
 - **User-facing copy carries no internal references:** requirement/ADR IDs (`FR-C5`, `FR-B6`, `ADR-0004/0007`), `batch-B … scope` jargon and `docs/*.md` pointers removed from list subtitles, tooltips, empty states, error hints and the Surge preference description; markdown asterisks that render literally in `Form.Description` removed (tags help, routes heading, cleanup confirm). Detail views and the GitHub feedback bundle keep markdown.
 

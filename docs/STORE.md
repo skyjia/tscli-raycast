@@ -1,9 +1,17 @@
 # Store listing & submission copy
 
-Ready-to-use metadata for the Raycast Store listing and the submission PR
-([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425)).
+Ready-to-use metadata for the Raycast Store listing. The submission PR
+([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425)) was
+**approved and merged 2026-12-20**; the extension is published from upstream `main`.
 Screenshots in `media/` are **privacy-redacted** (placeholder device names,
 `100.64.0.x` IPs, `user@example.com`); no real tailnet/device/IP/email/token appears.
+
+**Updating the Store copy (next release):** the old fork branch `skyjia/raycast-extensions@ext/tscli` is spent
+(merged into `raycast/extensions` `main`, where `extensions/tscli/` is now the live copy). For a future update,
+cut a fresh branch from `raycast/extensions` `main` (sparse-checkout `extensions/tscli`), sync src + manifest +
+`raycast-env.d.ts` + `media/` (+ new `metadata/` shots if commands were added), keep the Store-only rules:
+single `## [Initial Version]`-style changelog entry per merged release, user-facing README, **no** per-extension
+`LICENSE` (the repo-root MIT covers it), **no** repo-only `icons` script, no docs/runbooks/AGENTS/CLAUDE.
 
 ## Listing metadata
 
@@ -40,7 +48,7 @@ Screenshots in `media/` are **privacy-redacted** (placeholder device names,
 
 All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
 
-## PR description template (paste into #35425)
+## PR description template (kept as reference; #35425 merged — adapt for future update PRs, replacing "Adds" with the change summary)
 
 ```markdown
 ### Description
