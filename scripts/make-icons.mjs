@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Generates all raster assets with zero dependencies (zlib PNG writer).
 // Outputs: command-icon.png (512), media/menubar.png, media/menubar-connected.png,
-// media/menubar-offline.png (32). Art is original — intentionally NOT the
-// official Tailscale artwork (COMPARISON R6, trademark safety).
+// media/menubar-offline.png (32), assets/self-online.png, assets/self-offline.png (32).
+// Art is original — intentionally NOT the official Tailscale artwork (COMPARISON R6, trademark safety).
 import { deflateSync } from "node:zlib";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -152,6 +152,30 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
+// --- 32 this-machine (N21): keeps the disc/ring connected-state semantics of
+// statusIcon, plus a monitor silhouette identifying "this machine". White mark on
+// green disc = online; gray mark inside gray hollow ring = offline.
+function monitorMark(x, y, S, k) {
+  const c = S / 2;
+  const rect = (x0, x1, y0, y1) => x >= c - x1 * S * k && x <= c - x0 * S * k && y >= c + y0 * S * k && y <= c + y1 * S * k;
+  return (
+    rect(-0.25, 0.25, -0.26, 0.10) || // screen
+    rect(-0.045, 0.045, 0.10, 0.165) || // stem
+    rect(-0.18, 0.18, 0.165, 0.22) // base
+  );
+}
+function selfOnline(x, y, S) {
+  const d = dist(x, y, S / 2, S / 2);
+  if (d > S * 0.46) return null;
+  return monitorMark(x, y, S, 1) ? WHITE : GREEN;
+}
+function selfOffline(x, y, S) {
+  const d = dist(x, y, S / 2, S / 2);
+  if (d >= S * 0.30 && d <= S * 0.46) return GRAY;
+  if (d < S * 0.30) return monitorMark(x, y, S, 0.66) ? GRAY : null;
+  return null;
+}
+
 function write(rel, S, shape) {
   const file = join(root, rel);
   mkdirSync(dirname(file), { recursive: true });
@@ -163,3 +187,5 @@ write("assets/command-icon.png", 512, appIcon);
 write("assets/menubar.png", 32, templateRing);
 write("assets/menubar-connected.png", 32, connectedDot);
 write("assets/menubar-offline.png", 32, offlineDot);
+write("assets/self-online.png", 32, selfOnline);
+write("assets/self-offline.png", 32, selfOffline);

@@ -45,8 +45,8 @@
 
 | # | Official | This project | Status | Notes |
 |---|---|---|---|---|
-| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary. Persisted snapshot (`widget-status-snapshot`) honors `refreshInterval` across widget runs and is invalidated by a context change (tailnet / self binding / Surge / cadence); recovery launches handled |
-| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. N21 this-machine row marker (Monitor icon + "this machine" subtitle). Surge opt-in adds per-peer path badge. Always-present `Widget.EmptyState` + card-level Retry/Doctor recovery; persisted snapshot (`widget-devices-snapshot`) honors `refreshInterval` across widget runs and is invalidated by a context change (tailnet / self binding / Surge / cadence) |
+| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary. Persisted snapshot (`widget-status-snapshot`) honors `refreshInterval` across widget runs, is invalidated by a context change (tailnet / self binding / Surge / cadence), and is refreshed by Status command runs (`lib/widgetSync`); recovery launches handled |
+| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. N21 this-machine row marker (custom disc/ring + monitor icon + "this machine" subtitle). Surge opt-in adds per-peer path badge. Always-present `Widget.EmptyState` + card-level Retry/Doctor recovery; persisted snapshot (`widget-devices-snapshot`) honors `refreshInterval` across widget runs, is invalidated by a context change (tailnet / self binding / Surge / cadence), and is refreshed by foreground All/My Devices loads (`lib/widgetSync`) |
 
 ### 1.3 List/detail actions
 
@@ -71,7 +71,7 @@
 | P5 | Show Hostname/IP/Tailnet (×2) | kept | ✅ | |
 | P6 | Menu Bar Icon | `iconStyle` | ✅ | Artwork must be original (no official assets) |
 | P7 | — | `tailnetOverride` | ➕ | ADR-0005 |
-| P8 | — | `refreshInterval` (10s–1h, default 1m) | ✅ | User-adjustable API cadence via adapter TTL (NFR-1); platform wake-up floor: status/menubar 1m, widgets 5m |
+| P8 | — | `refreshInterval` (10s–1h, default 1m) | ✅ | User-adjustable API cadence via adapter TTL (NFR-1); platform wake-up floor 1m for status/menubar/widgets (in-TTL widget ticks serve the persisted snapshot, zero API) |
 
 ---
 
@@ -101,7 +101,7 @@
 | N18 | Surge local data-plane | badges in status/menubar/device-detail/widgets (read-only) | `surge-cli proxy-runtime-status Tailnet --raw` | P2 | ✅ | Explicit opt-in `surgeDataplaneEnabled` (default off, spawn-sealed). "this machine ↔ peer" semantics only; join key nodeId. ADR-0007 |
 | N19 | Write Protection | adapter fail-closed guard + `write-protection` command | extension-only | P1 | ✅ | Default ON; LocalStorage override + preference default; all writes inherit. User-facing copy across all views carries no internal doc IDs / repo-doc pointers (plain-language UI) |
 | N20 | Feedback & diagnostics | `report-issue` (+ ErrorList "Report Issue / Feedback" action) | read-only context gather | P2 | ✅ | Privacy-safe diagnostic context (versions/OS/WP/Surge state + error kind & sanitized command) to copy into a GitHub issue/PR; nothing auto-uploaded (NFR-5). GitHub issue/PR templates + English repo topics. FR-B10. **Real-machine accepted in Raycast 2026-12-18** (privacy-safe Detail + Copy/GitHub actions render correctly; no identifiers leaked) |
-| N21 | This-machine marker | "This machine ·" row label in devices/my-devices/exit-nodes lists, Device Detail picker (Monitor icon) + widget-devices; detail title suffix & identity line; "Unbind This Machine" on the bound row | same `resolveSelfDevice` as Status/Menu Bar | P1 | ✅ | Covers all resolution sources (binding / preference / auto-detect); unresolved → no marker; no daemon needed — API-context label only |
+| N21 | This-machine marker | "This machine ·" row label + detail title suffix & identity line; devices/my-devices/exit-nodes rows, Device Detail picker and widget-devices all use the custom self icon (`assets/self-online.png` / `self-offline.png`: green filled disc / grey hollow ring + monitor silhouette — same connected-state semantics as `statusIcon`); "Unbind This Machine" on the bound row | same `resolveSelfDevice` as Status/Menu Bar | P1 | ✅ | Covers all resolution sources (binding / preference / auto-detect); unresolved → no marker; no daemon needed — API-context label only; icon art original via `scripts/make-icons.mjs` |
 
 ## 3. Summary
 
