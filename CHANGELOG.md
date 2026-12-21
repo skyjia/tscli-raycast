@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.2.3] — 2026-12-22
+
+Review findings on raycast/extensions#35673 (all three confirmed):
+
+### Fixed
+- **Status sync is awaited** (P1): Raycast tears down a `no-view` command process once the main promise resolves — the detached `void syncStatusWidgetSnapshot()` could lose the write mid-`widgetContextKey()`. The sync now runs (awaited) after `updateCommandMetadata`, still reusing the tick's resolved data.
+- **Synced status card keeps the tailnet name** (P1): the command now resolves the effective scope (`resolveTailnetScope`: override > stored > active profile, local config only) — the same source the widget uses in its own refresh — instead of passing possibly-empty stored value, so command-synced and self-refreshed subtitles match.
+- **Widget pull floor** (P1): the 1m wake-up is a *render* tick; each widget's own background pull is gated at `max(refreshInterval, 2m)` (`widgetPullTtlMs`), so the 5m→1m tick change cannot silently multiply API load (at default 1m cadence the widgets would otherwise re-pull every wake). Foreground-command syncs still land on the next 1m render tick.
+- `refreshInterval` preference description rewritten to state the widget render/pull split accurately.
+
 ## [1.2.2] — 2026-12-22
 
 ### Added

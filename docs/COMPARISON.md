@@ -45,8 +45,8 @@
 
 | # | Official | This project | Status | Notes |
 |---|---|---|---|---|
-| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary. Persisted snapshot (`widget-status-snapshot`) honors `refreshInterval` across widget runs, is invalidated by a context change (tailnet / self binding / Surge / cadence), and is refreshed by Status command runs (`lib/widgetSync`); recovery launches handled |
-| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. N21 this-machine row marker (custom disc/ring + monitor icon + "this machine" subtitle). Surge opt-in adds per-peer path badge. Always-present `Widget.EmptyState` + card-level Retry/Doctor recovery; persisted snapshot (`widget-devices-snapshot`) honors `refreshInterval` across widget runs, is invalidated by a context change (tailnet / self binding / Surge / cadence), and is refreshed by foreground All/My Devices loads (`lib/widgetSync`) |
+| W1 | Tailscale Status `connection-status` | `widget-status` | 🟡 | No local connected real-time / exit-node-in-use state; other fields equivalent. Surge opt-in adds path summary. Persisted snapshot (`widget-status-snapshot`) honors `refreshInterval` across widget runs, is invalidated by a context change (tailnet / self binding / Surge / cadence), and is refreshed by Status command runs (`lib/widgetSync`); pull gate `max(refreshInterval, 2m)`; recovery launches handled |
+| W2 | Tailscale Devices `tailnet-devices` | `widget-devices` | ✅ | Online-first sort. N21 this-machine row marker (custom disc/ring + monitor icon + "this machine" subtitle). Surge opt-in adds per-peer path badge. Always-present `Widget.EmptyState` + card-level Retry/Doctor recovery; persisted snapshot (`widget-devices-snapshot`) honors `refreshInterval` across widget runs, is invalidated by a context change (tailnet / self binding / Surge / cadence), and is refreshed by foreground All/My Devices/Device Detail loads (`lib/widgetSync`); pull gate `max(refreshInterval, 2m)` |
 
 ### 1.3 List/detail actions
 
@@ -71,7 +71,7 @@
 | P5 | Show Hostname/IP/Tailnet (×2) | kept | ✅ | |
 | P6 | Menu Bar Icon | `iconStyle` | ✅ | Artwork must be original (no official assets) |
 | P7 | — | `tailnetOverride` | ➕ | ADR-0005 |
-| P8 | — | `refreshInterval` (10s–1h, default 1m) | ✅ | User-adjustable API cadence via adapter TTL (NFR-1); platform wake-up floor 1m for status/menubar/widgets (in-TTL widget ticks serve the persisted snapshot, zero API) |
+| P8 | — | `refreshInterval` (10s–1h, default 1m) | ✅ | User-adjustable API cadence via adapter TTL (NFR-1); render tick 1m for status/menubar/widgets; widget self-pull floored at `max(refreshInterval, 2m)`, in-window ticks render the snapshot |
 
 ---
 
