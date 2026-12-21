@@ -58,6 +58,7 @@
 | A4 | Run Doctor (error page) | same | 🔁 | = this project's doctor |
 | A5 | Try Again | same | ✅ | |
 | A6 | Copy Error | same | ✅ | Includes tscli stderr summary |
+| A7 | — | Copy SSH / Copy Mosh (device row) | ➕ | Copies `ssh`/`mosh` + optional `sshUser` preference prefix + device IPv4; row shown only when the device has an IPv4 |
 
 ### 1.4 Preferences
 
@@ -110,9 +111,9 @@
 | 🔁 | 3 | #4, #13, A4 |
 | ❌ | 6 | #5, #8, #9, #10, #11, #12 |
 | ⚪ | 1 | P2 |
-| ➕ pref | 1 | P7 |
+| ➕ | 2 | P7, A7 |
 
-> 30 parity points (14 commands + 2 widgets + 6 actions + 8 prefs); 28 official-corresponding (P7/P8 added), incl. 6 ❌ (local-connection surface API-unreachable, ADR-0004). §2 lists 17 ➕ feature domains (N1–N12, N14, N16, N18, N19, N20; N13 out-of-scope, N15 not scheduled, N17 N/A).
+> 31 parity points (14 commands + 2 widgets + 7 actions + 8 prefs); 28 official-corresponding (P7/P8/A7 added), incl. 6 ❌ (local-connection surface API-unreachable, ADR-0004). §2 lists 17 ➕ feature domains (N1–N12, N14, N16, N18, N19, N20; N13 out-of-scope, N15 not scheduled, N17 N/A).
 
 ## 4. Tracking triggers (ADR-0006)
 

@@ -13,6 +13,13 @@ cut a fresh branch from `raycast/extensions` `main` (sparse-checkout `extensions
 single `## [Initial Version]`-style changelog entry per merged release, user-facing README, **no** per-extension
 `LICENSE` (the repo-root MIT covers it), **no** repo-only `icons` script, no docs/runbooks/AGENTS/CLAUDE.
 
+**Never run `npm run publish` / `pull-contributions` (or `ray publish`/`ray pull-contributions`) from this project root.**
+Those CLI commands treat the CWD repo as the extension's home *inside* the `raycast/extensions` checkout and reverse-merge
+upstream `extensions/tscli/` into it — producing add/add conflicts across `.gitignore`, CHANGELOG, README, media PNGs and
+src, and polluting the repo with a `contributions/merge-*` branch. They only work in a clone of `raycast/extensions` with
+the extension at `extensions/tscli/` (the fork-branch flow above). If run by accident: `git merge --abort` + delete the
+stray branch immediately.
+
 ## Listing metadata
 
 | Field | Value |
@@ -29,7 +36,7 @@ single `## [Initial Version]`-style changelog entry per merged release, user-fac
 
 ## Feature highlights (long description)
 
-- **Devices at a glance** — online/offline, OS, Tailscale IPv4/IPv6, MagicDNS copy; per-peer P2P/relay path + latency when the optional Surge data-plane is enabled.
+- **Devices at a glance** — online/offline, OS, Tailscale IPv4/IPv6, MagicDNS / SSH / mosh copy; per-peer P2P/relay path + latency when the optional Surge data-plane is enabled.
 - **Tailnet management** — DNS (MagicDNS/nameservers/search/split), auth keys, policy/ACL view + edit, settings, contacts, users, webhooks, OAuth apps.
 - **Safe by default** — Write Protection (fail-closed, default ON) gates every write; destructive ops require confirmation; bulk device cleanup uses dry-run preview + typed confirmation.
 - **Works without the tailscale CLI** — sources everything from the Tailscale SaaS API via the local `tscli` CLI; ideal for Surge-managed tunnels.

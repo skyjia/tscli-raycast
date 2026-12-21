@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.1.0] — 2026-12-22
+
+### Added
+- **Copy SSH / Copy Mosh** device-row actions (COMPARISON A7): copy `ssh <host>` / `mosh <host>` for the device's Tailscale IPv4; new optional `SSH User` preference (`sshUser`) prepends the username (blank → bare `ssh <ip>`). Shown only when the device has an IPv4.
+
+### Docs
+- `docs/STORE.md`: recorded the publish pitfall — `ray publish` / `pull-contributions` must never run from this project root (they reverse-merge upstream `extensions/tscli/` into it and create add/add conflicts); the fork-branch flow is the only correct path.
+
 ## [1.0.3] — 2026-12-20
 
 The release merged into the Raycast Store ([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425), approved & merged 2026-12-20). Store-review hardening plus the official-guideline compliance pass.

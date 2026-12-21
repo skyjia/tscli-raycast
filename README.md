@@ -40,7 +40,7 @@ This project instead fetches data and performs management actions through **tscl
 
 ## Screenshots
 
-**All Devices** — online state, OS, Tailscale IP, Write Protection lock row, bulk cleanup:
+**All Devices** — online state, OS, Tailscale IP, Copy IPv4/IPv6/MagicDNS/SSH/mosh row actions, Write Protection lock row, bulk cleanup:
 
 ![All Devices](media/devices.png)
 
