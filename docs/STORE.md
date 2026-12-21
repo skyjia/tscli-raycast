@@ -13,6 +13,11 @@ Screenshots in `media/` are **privacy-redacted** (placeholder device names,
 cut a fresh branch from `raycast/extensions` `main` (sparse-checkout `extensions/tscli`), sync src + manifest +
 `raycast-env.d.ts` + `media/` (+ new `metadata/` shots if commands were added), keep the Store-only rules:
 single `## [Initial Version]`-style changelog entry per merged release, user-facing README, **no** per-extension
+**The Store `extensions/tscli/README.md` is hand-maintained, never generated** — the store "Documentation" tab renders
+that file verbatim (only `{PR_MERGE_DATE}` in CHANGELOG is filled by Raycast's merge bot; listing title/description/keywords/
+icon come from the package.json manifest). Every user-facing change must therefore be written into **both READMEs separately**
+in the same PR — repo `README.md`/`README.zh-CN.md` (dual audience, repo-relative docs links) and the Store README
+(end-user sections only: Features / Setup / Preferences / Limitations / Screenshots; no repo-only content).
 `LICENSE` (the repo-root MIT covers it), **no** repo-only `icons` script, no docs/runbooks/AGENTS/CLAUDE.
 
 **Never run `npm run publish` / `pull-contributions` (or `ray publish`/`ray pull-contributions`) from this project root.**
