@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.2.0] — 2026-12-22
+
+### Added
+- **This-machine visual marker** (COMPARISON N21): the device resolved as "this machine" (explicit binding via "Set as This Machine", `selfDeviceName` preference, or auto-detection) is now distinguished everywhere it appears — "This machine ·" subtitle prefix in the All/My Devices and Device Detail pickers (Monitor icon in the picker and the devices widget), the widget row switches to the Monitor icon with a "this machine · online" subtitle, pushed detail titles get a "· this machine" suffix + identity line, and the Device Detail full view carries a "This machine: yes/no" row. Unresolved self → no marker (never faked).
+- **"Unbind This Machine" action** on the bound self device row (reverts to name/IP auto-detection).
+
 ## [1.1.0] — 2026-12-22
 
 ### Added

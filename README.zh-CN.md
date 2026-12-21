@@ -40,7 +40,7 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 
 ## 截图
 
-**All Devices** — 在线状态、操作系统、Tailscale IP、Copy IPv4/IPv6/MagicDNS/SSH/mosh 行内动作、Write Protection 锁条、批量清理：
+**All Devices** — 在线状态、操作系统、Tailscale IP、"this machine" 本机标记、Copy IPv4/IPv6/MagicDNS/SSH/mosh 行内动作、Write Protection 锁条、批量清理：
 
 ![All Devices](media/devices.png)
 

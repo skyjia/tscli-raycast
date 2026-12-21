@@ -36,7 +36,7 @@ stray branch immediately.
 
 ## Feature highlights (long description)
 
-- **Devices at a glance** — online/offline, OS, Tailscale IPv4/IPv6, MagicDNS / SSH / mosh copy; per-peer P2P/relay path + latency when the optional Surge data-plane is enabled.
+- **Devices at a glance** — online/offline, OS, Tailscale IPv4/IPv6, MagicDNS / SSH / mosh copy, "this machine" marker on your own device (list, detail and widget); per-peer P2P/relay path + latency when the optional Surge data-plane is enabled.
 - **Tailnet management** — DNS (MagicDNS/nameservers/search/split), auth keys, policy/ACL view + edit, settings, contacts, users, webhooks, OAuth apps.
 - **Safe by default** — Write Protection (fail-closed, default ON) gates every write; destructive ops require confirmation; bulk device cleanup uses dry-run preview + typed confirmation.
 - **Works without the tailscale CLI** — sources everything from the Tailscale SaaS API via the local `tscli` CLI; ideal for Surge-managed tunnels.

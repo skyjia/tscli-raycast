@@ -14,7 +14,7 @@ type ExtensionPreferences = {
   "tailnetOverride"?: string,
   /** Self Device Name - This machine's Tailscale device name (label or FQDN) for Status/Menu Bar. Auto-detected via tailnet IP or name match if empty; set this explicitly when auto-detection is ambiguous (e.g. Surge-managed tunnels hide local IPs). */
   "selfDeviceName"?: string,
-  /** SSH User - Username prepended to Copy SSH / Copy mosh commands (ssh <user>@<ip>). Leave empty to copy bare ssh <ip> / mosh <ip>. */
+  /** SSH User - Username prepended to Copy SSH / Copy Mosh commands (ssh <user>@<ip>). Leave empty to copy bare ssh <ip> / mosh <ip>. */
   "sshUser"?: string,
   /** Background Refresh Interval - Target API refresh cadence for Status, Menu Bar and Widgets (drives the adapter cache TTL). Platform floors: Status/Menu Bar re-run every 1m, Widgets every 5m — longer values reduce API calls; shorter values only speed up the Menu Bar (its process stays alive). */
   "refreshInterval": "10s" | "30s" | "1m" | "5m" | "10m" | "30m" | "1h",
