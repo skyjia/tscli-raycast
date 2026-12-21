@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.2.1] — 2026-12-22
+
+### Changed
+- Dependency updates per the upgrade discipline (CLAUDE.md): `@raycast/api` ^2.18.0 → **^2.18.1** (verified with `npx ray migrate` — no migrations to apply), `@types/react` 19.3.0 → **19.3.4**. No behavior change. `@types/node` stays on the 22.x line (matches the Raycast Node 22 runtime); eslint 10 / TypeScript 7 majors deliberately not adopted until the Raycast toolchain targets them.
+- CLAUDE.md: recorded the dependency upgrade discipline (`npm outdated` detection + `npx ray migrate` as the formal path for `@raycast/api` bumps).
+
 ## [1.2.0] — 2026-12-22
 
 ### Added
