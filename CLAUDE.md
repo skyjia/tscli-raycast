@@ -91,7 +91,9 @@ Re-verify with probes when tscli upgrades (ADR-0006):
 - `Toast.show` does not exist in `@raycast/api` — use **`showToast(options)`** (`Toast` is only the Style/Props namespace). Form error handlers must `await showToast(...)` so the pushed form stays open with the failure visible.
 - tscli `--debug` dumps the `Authorization: Bearer` header in plaintext. Never enable it in a way that logs credentials (FR-C4); the `debugLogging` preference is a known exposure risk.
 
-## Raycast platform gotchas (toolchain: @raycast/api 2.17.1, Node ≥ 22.22.2)
+## Raycast platform gotchas (toolchain: @raycast/api 2.18.x, Node ≥ 22.22.2)
+
+- **Dependency upgrade discipline:** detection = `npm outdated`; for `@raycast/api` bumps the *formal* path is the official migration tool — `npx ray migrate` (ships with the `ray` CLI; docs: developers.raycast.com/misc/migration). It detects the previously used API version and applies code migrations mechanically; always review the diff, then `tsc --noEmit` + `build` + `lint`. Patch bumps (x.y.Z) rarely carry migrations — still check the API changelog. Stay on the runtime-matching line for non-Raycast toolchain majors (`@types/node` tracks Node 22; do not chase eslint 10 / TypeScript 7 until Raycast's toolchain adopts them).
 
 - Command entries must be `src/<command-name>.tsx` (manifest `name` = file name); `ray build` does not look in `src/commands/`. Widget entries must be `src/widgets/<name>.tsx`; widget manifest objects allow only `name/title/description/icon/interval/preferences` (interval = `\d+(s|m|h|d)`). `Widget.List.Item` requires `id`; `Action.LaunchCommand` and `Form.name` do not exist; `Widget` requires `isLoading`, no Push/Form actions. **Widget components must be sync client components** — fetch with `usePromise` and drive `isLoading` from the hook (an async default export logs an error in `ray develop`).
 - Top-level `preferences` in package.json must be an **array** of objects; manifest `icon` paths resolve relative to `assets/` (e.g. `"icon": "command-icon.png"`).
