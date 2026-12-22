@@ -35,7 +35,13 @@ npm run lint         # ray lint (ESLint + Prettier + manifest/icon validation)
 npm run fix-lint     # ray lint --fix
 npx tsc --noEmit     # authoritative type check
 npm run icons        # regenerate assets/*.png via scripts/make-icons.mjs (zero-dep PNG writer)
+node scripts/redact-shots.mjs [name]  # mosaic-redact shots/<name>.png -> media/<name>.png (regions: scripts/shot-regions.json)
 ```
+
+**Screenshot pipeline:** raw captures go in `shots/` (git-ignored, real identifiers — never commit);
+redaction is **mosaic over configured regions, never crop/resize** (store validators reject tampered
+chrome); `media/*.png` are referenced by path, so docs update automatically when outputs are replaced.
+Regions are fraction coordinates per shot, re-measured from each raw capture (vision) every cycle.
 
 No test framework. Verification = `tsc` + `ray build` + read-only real-data probes against the live tailnet (`tscli … -o json`, see "Ground truth"), plus manual acceptance in Raycast via `npm run dev`.
 

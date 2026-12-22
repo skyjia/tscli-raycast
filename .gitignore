@@ -18,5 +18,8 @@ yarn-error.log*
 .vscode/
 *.swp
 
-# Raw Raycast Window Capture output (contains live tailnet identifiers); redacted copies live in store/ and the Store branch.
+# Raw Raycast Window Capture output (contains live tailnet identifiers); redacted copies live in media/.
 metadata/
+
+# Raw Raycast captures (live tailnet identifiers). Redacted outputs go to media/ via scripts/redact-shots.mjs; never commit.
+shots/

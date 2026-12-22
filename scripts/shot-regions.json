@@ -1,0 +1,8 @@
+{
+  "_comment": "Mosaic regions for shots/<name>.png -> media/<name>.png. x/y/w/h = fractions of image size; cells = blocks across region width. Regions target: tailnet FQDN domain part (*.ts.net), device names, CGNAT IPs (100.64/10), account emails, profile handles. Re-measure from the RAW capture each cycle (UI layout shifts between releases).",
+  "devices": [],
+  "keys": [],
+  "widgets": [],
+  "report-issue": [],
+  "preferences": []
+}
