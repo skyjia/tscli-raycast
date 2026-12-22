@@ -23,3 +23,6 @@ metadata/
 
 # Raw Raycast captures (live tailnet identifiers). Redacted outputs go to media/ via scripts/redact-shots.mjs; never commit.
 shots/
+
+# Claude Code local permission grants (personal; .claude/skills/ is tracked)
+.claude/settings.local.json

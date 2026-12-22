@@ -58,7 +58,7 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 
 ![配置界面](media/preferences.png)
 
-_截图使用脱敏演示数据（占位设备名/IP/邮箱）。_
+_截图仅对可识别片段打码（设备名后缀、IP 中间段、邮箱本地部分），其余内容保持可读。_
 
 ## 使用前提
 

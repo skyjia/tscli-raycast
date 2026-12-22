@@ -58,7 +58,7 @@ This project instead fetches data and performs management actions through **tscl
 
 ![Preferences](media/preferences.png)
 
-_Screenshots use redacted demo data (placeholder device names, IPs, emails)._
+_Screenshots are mosaic-redacted over identifying parts only (device-name suffixes, middle IP octets, email local parts)._
 
 ## Prerequisites
 

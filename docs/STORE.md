@@ -6,8 +6,9 @@ Ready-to-use metadata for the Raycast Store listing. The submission PR
 [#35667](https://github.com/raycast/extensions/pull/35667) (tscli 1.2.0) approved (0xdhrv) & merged 2026-12-22, and
 [#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22.
 The extension is published from upstream `main` (post-merge Publish workflow runs automatically).
-Screenshots in `media/` are **privacy-redacted** (placeholder device names,
-`100.64.0.x` IPs, `user@example.com`); no real tailnet/device/IP/email/token appears.
+Screenshots in `media/` are **privacy-redacted** (mosaic over identifying sub-segments only:
+device-name suffixes, middle IP octets, email local parts, tailnet random handle; generic prefixes
+stay readable, chrome untouched); no fully readable real device/IP/email/tailnet identifier appears.
 
 **Updating the Store copy (next release):** the old fork branch `skyjia/raycast-extensions@ext/tscli` is spent
 (merged into `raycast/extensions` `main`, where `extensions/tscli/` is now the live copy). For a future update,
@@ -55,10 +56,10 @@ stray branch immediately.
 
 | File | Caption |
 |---|---|
-| `media/devices.png` | All Devices: online state, OS, Tailscale IP, Write Protection lock row and bulk cleanup. (redacted; metadata) |
+| `media/devices.png` | All Devices: this-machine icon + "This machine" tag, online state, OS, Tailscale IP, relay/P2P path badges, Write Protection lock row, bulk cleanup entry. (redacted; metadata) |
 | `media/keys.png` | Access Keys: Write Protection lock row, key list with expiry/kind, create entry. (redacted; metadata) |
 | `media/report-issue.png` | Report Issue / Feedback: privacy-safe diagnostic context, copy-only. (redacted; metadata) |
-| `media/widgets.png` | Root search with the Tailnet Devices / Tailscale Status widget previews and command list. (redacted; metadata) |
+| `media/widgets.png` | Root search with the Tailnet Devices widget preview (online/offline rows, this-machine tag, path badges, IPs) and command list. (redacted; metadata) |
 | `media/preferences.png` | Settings pane: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted; README media only — Settings window is not 16:10) |
 
 All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
