@@ -2,8 +2,9 @@
 
 Ready-to-use metadata for the Raycast Store listing. The submission PR
 ([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425)) was
-**approved and merged 2026-12-20**; follow-up update PR
-[#35667](https://github.com/raycast/extensions/pull/35667) (tscli 1.2.0) approved (0xdhrv) & merged 2026-12-22.
+**approved and merged 2026-12-20**; follow-up update PRs
+[#35667](https://github.com/raycast/extensions/pull/35667) (tscli 1.2.0) approved (0xdhrv) & merged 2026-12-22, and
+[#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22.
 The extension is published from upstream `main` (post-merge Publish workflow runs automatically).
 Screenshots in `media/` are **privacy-redacted** (placeholder device names,
 `100.64.0.x` IPs, `user@example.com`); no real tailnet/device/IP/email/token appears.
