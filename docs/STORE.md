@@ -4,7 +4,9 @@ Ready-to-use metadata for the Raycast Store listing. The submission PR
 ([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425)) was
 **approved and merged 2026-12-20**; follow-up update PRs
 [#35667](https://github.com/raycast/extensions/pull/35667) (tscli 1.2.0) approved (0xdhrv) & merged 2026-12-22, and
-[#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22.
+[#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22. Update PR
+**[#35801](https://github.com/raycast/extensions/pull/35801) (tscli 1.3.0) opened 2026-12-23** — staging branch
+`skyjia/raycast-extensions@tscli-store-1.3.0` (fresh sparse clone at `/tmp/ray-ext-store`).
 The extension is published from upstream `main` (post-merge Publish workflow runs automatically).
 Screenshots in `media/` are **privacy-redacted** (mosaic over identifying sub-segments only:
 device-name suffixes, middle IP octets, email local parts, tailnet random handle; generic prefixes
