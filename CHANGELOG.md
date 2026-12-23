@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.3.0] — 2026-12-23
+
+### Added
+- **"Edit Machine Name…"** (COMPARISON N1/N2) — Admin Console rename parity on device rows and in the Device Detail full view. Two modes: auto-generate from the OS hostname (hostname sanitized into a valid MagicDNS label; the custom draft is parked and restored on toggle-off) or a custom label. Tailscale naming rules (`^[a-z]([a-z0-9-]*[a-z0-9])?$`, ≤63 chars, input trimmed+lowercased) are validated client-side before any spawn, with a live "accessible as … using MagicDNS" preview. Write stays on the adapter's `setDeviceName` (Write Protection fail-closed; cache invalidation as usual).
+- **Device Detail Identity now lists Machine, FQDN and Hostname separately** — the editable machine label (first DNS label) is explicit next to the OS hostname instead of only the view title.
+
+### Changed
+- Docs/store screenshots re-captured from the installed 1.2.3 build: redaction switched from whole-run mosaics to **partial masks** (only device-name suffixes, middle IP octets, email local parts; generic prefixes stay readable). Key names / report-issue diagnostics / settings placeholders carry no identifiers and are unmasked; the public Raycast author name stays visible by owner decision. Pipeline: `scripts/redact-shots.mjs` + `scripts/shot-regions.json` + `.claude/skills/redact-screenshots` (raw captures stay in git-ignored `shots/`).
+
 ## [1.2.3] — 2026-12-22
 
 Review findings on raycast/extensions#35673 (all three confirmed):
