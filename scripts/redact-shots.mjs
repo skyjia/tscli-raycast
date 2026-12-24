@@ -15,7 +15,7 @@
 //   node scripts/redact-shots.mjs devices    # one shot (no .png)
 import { inflateSync, deflateSync } from "node:zlib";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -184,6 +184,12 @@ function mosaic(img, rects) {
   }
 }
 
+export { decodePng, encodePng };
+
+const isMain = process.argv[1] && import.meta.url === new URL(`file://${resolve(process.argv[1])}`).href;
+if (!isMain) {
+  // imported as a codec library (e.g. replace-icon.mjs) — skip CLI work
+} else {
 const arg = process.argv[2];
 const names = arg ? [arg.replace(/\.png$/, "")] : Object.keys(regions);
 let done = 0;
@@ -204,3 +210,4 @@ for (const name of names) {
   done++;
 }
 console.log(`wrote ${done} redacted image(s) to media/`);
+}

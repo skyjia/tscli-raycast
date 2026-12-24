@@ -76,7 +76,7 @@ stray branch immediately.
 | `media/preferences.png` | Settings pane: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted; README media only — Settings window is not 16:10) |
 
 All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
-Post-1.3.1-pending re-shoots: `report-issue.png` and `preferences.png` were taken while the installed build still shipped the old icon (dev-build markers kept them out of the refresh); re-capture from the published 1.3.1 store build.
+Post-1.3.1-pending re-shoots: `report-issue.png` still shows the old pill icon (dev-build markers kept it out of the refresh); re-capture from the published 1.3.1 store build. `preferences.png` was patched in place with `scripts/replace-icon.mjs` (docs-only shot).
 
 ## PR description template (kept as reference; #35425 merged — adapt for future update PRs, replacing "Adds" with the change summary)
 
