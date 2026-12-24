@@ -7,7 +7,10 @@ Ready-to-use metadata for the Raycast Store listing. The submission PR
 [#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22, and
 **[#35801](https://github.com/raycast/extensions/pull/35801) (tscli 1.3.1) merged 2026-12-24** (squash
 `507b96e39e`; published same day — Greptile flagged duplicate changelog entries + a wording inaccuracy,
-both fixed pre-merge in that PR).
+both fixed pre-merge in that PR). Follow-up **[#35873](https://github.com/raycast/extensions/pull/35873)
+(tscli 1.3.2, icon resync) opened 2026-12-24**: the 1.3.1 listing had shipped the pre-bold icon render
+(staging copy predated repo `4bfaf9d`); repo tag 1.3.1 was correct. Post-merge upstream PNG byte diffs
+(media/metadata/small assets) are the Raycast bot's own re-encoding — content identical, not drift.
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
