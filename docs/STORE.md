@@ -72,10 +72,11 @@ stray branch immediately.
 | `media/devices.png` | All Devices: this-machine icon + "This machine" tag, online state, OS, Tailscale IP, relay/P2P path badges, Write Protection lock row, bulk cleanup entry. (redacted; metadata) |
 | `media/keys.png` | Access Keys: Write Protection lock row, key list with expiry/kind, create entry. (redacted; metadata) |
 | `media/report-issue.png` | Report Issue / Feedback: privacy-safe diagnostic context, copy-only. (redacted; metadata) |
-| `media/widgets.png` | Root search with the Tailnet Devices widget preview (online/offline rows, this-machine tag, path badges, IPs) and command list. (redacted; metadata) |
+| `media/widgets.png` | Root launcher with both widget cards (Tailscale Status + Tailnet Devices: online/offline rows, this-machine tag, path badges, IPs) and the command list. (redacted; metadata) |
 | `media/preferences.png` | Settings pane: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted; README media only — Settings window is not 16:10) |
 
 All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
+Post-1.3.1-pending re-shoots: `report-issue.png` and `preferences.png` were taken while the installed build still shipped the old icon (dev-build markers kept them out of the refresh); re-capture from the published 1.3.1 store build.
 
 ## PR description template (kept as reference; #35425 merged — adapt for future update PRs, replacing "Adds" with the change summary)
 
