@@ -9,7 +9,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ## [1.3.1] — 2026-12-24
 
 ### Changed
-- **Extension icon refreshed** — shield emblem with a device-grid motif on cobalt blue, for instant tailnet recognition. Source of truth is now `design/command-icon.svg`, rendered into `assets/command-icon.png` by `npm run icons` (macOS `qlmanage`); the generator keeps producing the original small glyphs (menu bar templates, this-machine discs). Owner-approved design call on brand-evocation; if Store review ever objects, the previous original mark is one checkout away in git history.
+- **Extension icon refreshed** — rounded cobalt tile with a white shield and a 3×3 device grid (glare + sheen to match Raycast icon styling), for instant tailnet recognition. Source of truth is now `design/command-icon.svg`, rendered into `assets/command-icon.png` by `npm run icons` (`rsvg-convert`, keeps the transparent rounded corners); the generator keeps producing the original small glyphs (menu bar templates, this-machine discs). Owner-approved design call on brand-evocation; if Store review ever objects, the previous original mark is one checkout away in git history.
 
 ## [1.3.0] — 2026-12-23
 

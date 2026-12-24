@@ -34,7 +34,7 @@ npm run build        # ray build
 npm run lint         # ray lint (ESLint + Prettier + manifest/icon validation)
 npm run fix-lint     # ray lint --fix
 npx tsc --noEmit     # authoritative type check
-npm run icons        # regenerate assets/*.png (command-icon from design/command-icon.svg via qlmanage; rest via scripts/make-icons.mjs zero-dep PNG writer)
+npm run icons        # regenerate assets/*.png (command-icon from design/command-icon.svg via rsvg-convert; rest via scripts/make-icons.mjs zero-dep PNG writer)
 node scripts/redact-shots.mjs [name]  # mosaic-redact shots/<name>.png -> media/<name>.png (regions: scripts/shot-regions.json)
 ```
 

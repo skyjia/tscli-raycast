@@ -1,46 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <!-- cobalt radial highlight (depth) -->
-    <radialGradient id="cobalt-bg" cx="50%" cy="35%" r="75%">
+    <!-- 1. 钴蓝主背景线性渐变（45度对角，贴合 Raycast 官方风格） -->
+    <linearGradient id="raycast-cobalt" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#2563EB" />
       <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    <!-- 2. Raycast 官方标志性顶部径向高光（Radial Glare） -->
+    <radialGradient id="raycast-glare" cx="50%" cy="0%" r="85%" fx="50%" fy="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
     </radialGradient>
+
+    <!-- 3. 微妙内发光边框渐变（提升质感） -->
+    <linearGradient id="border-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+    </linearGradient>
   </defs>
 
-  <!-- 1. full-bleed square tile (Raycast applies its own corner mask) -->
-  <rect x="0" y="0" width="512" height="512" fill="url(#cobalt-bg)" />
+  <!-- 1. Raycast 标准 512x512 满画布圆角底座（rx="128" 为官方默认圆角规格） -->
+  <rect x="0" y="0" width="512" height="512" rx="128" ry="128" fill="url(#raycast-cobalt)" />
+  
+  <!-- 叠加顶部径向高光层 -->
+  <rect x="0" y="0" width="512" height="512" rx="128" ry="128" fill="url(#raycast-glare)" />
 
-  <!-- 2. bold white single-line shield outline -->
-  <path d="M 256 92 
-           L 382 142 
-           C 389 145 394 151.5 394 159 
+  <!-- 极细内描边高光 -->
+  <rect x="1.5" y="1.5" width="509" height="509" rx="126.5" ry="126.5" fill="none" stroke="url(#border-sheen)" stroke-width="3" />
+
+  <!-- 2. 纯白单线盾牌轮廓（按官方 68% 视觉比例居中） -->
+  <path d="M 256 106 
+           L 372 152 
+           C 378.5 154.5 383 160.5 383 167.5 
            V 260 
-           C 394 344 335 398 256 428 
-           C 177 398 118 344 118 260 
-           V 159 
-           C 118 151.5 123 145 130 142 
+           C 383 338 328.5 388 256 416 
+           C 183.5 388 129 338 129 260 
+           V 167.5 
+           C 129 160.5 133.5 154.5 140 152 
            Z" 
         fill="none" 
         stroke="#FFFFFF" 
-        stroke-width="24" 
+        stroke-width="22" 
         stroke-linecap="round" 
         stroke-linejoin="round" />
 
-  <!-- 3. bold 3x3 white dot grid inside the shield -->
+  <!-- 3. 盾牌内部 3x3 纯白九点矩阵 -->
   <g fill="#FFFFFF">
-    <!-- row 1 -->
-    <circle cx="192" cy="198" r="18" />
-    <circle cx="256" cy="198" r="18" />
-    <circle cx="320" cy="198" r="18" />
+    <!-- 第一行 -->
+    <circle cx="196" cy="204" r="16.5" />
+    <circle cx="256" cy="204" r="16.5" />
+    <circle cx="316" cy="204" r="16.5" />
 
-    <!-- row 2 -->
-    <circle cx="192" cy="258" r="18" />
-    <circle cx="256" cy="258" r="18" />
-    <circle cx="320" cy="258" r="18" />
+    <!-- 第二行 -->
+    <circle cx="196" cy="260" r="16.5" />
+    <circle cx="256" cy="260" r="16.5" />
+    <circle cx="316" cy="260" r="16.5" />
 
-    <!-- row 3 -->
-    <circle cx="192" cy="318" r="18" />
-    <circle cx="256" cy="318" r="18" />
-    <circle cx="320" cy="318" r="18" />
+    <!-- 第三行 -->
+    <circle cx="196" cy="316" r="16.5" />
+    <circle cx="256" cy="316" r="16.5" />
+    <circle cx="316" cy="316" r="16.5" />
   </g>
 </svg>

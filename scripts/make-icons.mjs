@@ -3,9 +3,10 @@
 // Outputs: media/menubar.png, media/menubar-connected.png, media/menubar-offline.png (32),
 // assets/self-online.png, assets/self-offline.png (32).
 // assets/command-icon.png is NOT generated here: its source of truth is
-// design/command-icon.svg, rendered by `npm run icons` via macOS `qlmanage` (owner-approved
-// shield + dot-grid design, 2026-12-24; evokes tailnet branding deliberately — residual
-// trade-dress risk vs the official Tailscale mark is an accepted owner decision, R6 note).
+// design/command-icon.svg, rendered by `npm run icons` via `rsvg-convert` (preserves the
+// rounded tile's transparent corners; owner-approved shield + dot-grid design, 2026-12-24;
+// evokes tailnet branding deliberately — residual trade-dress risk vs the official Tailscale
+// mark is an accepted owner decision, R6 note).
 import { deflateSync } from "node:zlib";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
