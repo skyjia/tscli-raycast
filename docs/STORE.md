@@ -4,9 +4,10 @@ Ready-to-use metadata for the Raycast Store listing. The submission PR
 ([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425)) was
 **approved and merged 2026-12-20**; follow-up update PRs
 **#35667** (https://github.com/raycast/extensions/pull/35667) (tscli 1.2.0) approved (0xdhrv) & merged 2026-12-22, and
-[#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22. Update PR
-**[#35801](https://github.com/raycast/extensions/pull/35801) (tscli 1.3.0→1.3.1) opened 2026-12-23** — staging
-branch `skyjia/raycast-extensions@tscli-store-1.3.0` in the persistent mirror (see below).
+[#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22, and
+**[#35801](https://github.com/raycast/extensions/pull/35801) (tscli 1.3.1) merged 2026-12-24** (squash
+`507b96e39e`; published same day — Greptile flagged duplicate changelog entries + a wording inaccuracy,
+both fixed pre-merge in that PR).
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
@@ -81,11 +82,12 @@ stray branch immediately.
 | `media/preferences.png` | Settings pane: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted; README media only — Settings window is not 16:10) |
 
 All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
-Post-1.3.1-pending re-shoots: the Store `metadata/` set was **reverted to the consistent 1.2.3-era captures**
-(old pill icon) after the background-consistency validator failed on a mixed-day set; `media/devices|keys|widgets.png`
-keep the new-icon dev-build captures (repo README only). After 1.3.1 publishes, re-capture **all four metadata shots
-in one session** from the clean store build (new icon everywhere, `1.3.1 (store)` diagnostics) and push as a single batch.
-`preferences.png` was patched in place with `scripts/replace-icon.mjs` (docs-only shot).
+Re-shoot TODO (1.3.1 IS PUBLISHED — precondition met, cut the next PR whenever): the live Store `metadata/` set
+still shows the **consistent 1.2.3-era captures** (old pill icon) — kept after the background-consistency validator
+failed on a mixed-day set. Re-capture **all four metadata shots in one session** from the published store build
+(new icon everywhere, `1.3.1 (store)` diagnostics, uniform desktop background) and submit as its own Store PR
+(`media/` may refresh in the same PR; repo `media/devices|keys/widgets.png` already carry new-icon dev captures,
+`preferences.png` was patched in place with `scripts/replace-icon.mjs` — docs-only shot).
 
 ## PR description template (kept as reference; #35425 merged — adapt for future update PRs, replacing "Adds" with the change summary)
 
