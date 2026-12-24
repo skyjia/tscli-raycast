@@ -34,6 +34,11 @@ Store-only rules (unchanged):
   in the same PR — repo `README.md`/`README.zh-CN.md` (dual audience, repo-relative docs links) and the Store README
   (end-user sections only: Features / Setup / Preferences / Limitations / Screenshots; no repo-only content).
 - No per-extension `LICENSE` file (the repo-root MIT covers it), no docs/runbooks/AGENTS/CLAUDE, no `README.zh-CN`.
+- **`metadata/*.png` must be one consistent capture set.** The `metadata-images` validator checks ~12% padding
+  on all sides **and background similarity across the whole set** (max difference 12.0) — a desktop-wallpaper
+  change between captures fails it (PR #35801 hit `report-issue.png` vs `devices.png` diff 70.4). Ship metadata
+  as a batch from a single session; partial refreshes (some images newer wallpaper) break CI. `media/` (repo README)
+  has no such constraint. Do not pixel-fake metadata consistency (version/diagnostic text must stay truthful).
 
 **Never run `npm run publish` / `pull-contributions` (or `ray publish`/`ray pull-contributions`) from this project root.**
 Those CLI commands treat the CWD repo as the extension's home *inside* the `raycast/extensions` checkout and reverse-merge
@@ -76,7 +81,11 @@ stray branch immediately.
 | `media/preferences.png` | Settings pane: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted; README media only — Settings window is not 16:10) |
 
 All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
-Post-1.3.1-pending re-shoots: `report-issue.png` still shows the old pill icon (dev-build markers kept it out of the refresh); re-capture from the published 1.3.1 store build. `preferences.png` was patched in place with `scripts/replace-icon.mjs` (docs-only shot).
+Post-1.3.1-pending re-shoots: the Store `metadata/` set was **reverted to the consistent 1.2.3-era captures**
+(old pill icon) after the background-consistency validator failed on a mixed-day set; `media/devices|keys|widgets.png`
+keep the new-icon dev-build captures (repo README only). After 1.3.1 publishes, re-capture **all four metadata shots
+in one session** from the clean store build (new icon everywhere, `1.3.1 (store)` diagnostics) and push as a single batch.
+`preferences.png` was patched in place with `scripts/replace-icon.mjs` (docs-only shot).
 
 ## PR description template (kept as reference; #35425 merged — adapt for future update PRs, replacing "Adds" with the change summary)
 
