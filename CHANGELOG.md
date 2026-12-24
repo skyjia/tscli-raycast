@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.3.2] — 2026-12-24
+
+### Fixed
+- **Store icon resync** — the 1.3.1 Store submission shipped the pre-bold (v2) icon render because the staging copy predates the final v3 SVG tweak; repo tag 1.3.1 itself was correct. No source change: this release re-publishes `assets/command-icon.png` to the Store and bumps `EXTENSION_VERSION` so diagnostics identify the published build.
+
 ## [1.3.1] — 2026-12-24
 
 ### Changed
