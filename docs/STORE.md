@@ -3,26 +3,37 @@
 Ready-to-use metadata for the Raycast Store listing. The submission PR
 ([raycast/extensions#35425](https://github.com/raycast/extensions/pull/35425)) was
 **approved and merged 2026-12-20**; follow-up update PRs
-[#35667](https://github.com/raycast/extensions/pull/35667) (tscli 1.2.0) approved (0xdhrv) & merged 2026-12-22, and
+**#35667** (https://github.com/raycast/extensions/pull/35667) (tscli 1.2.0) approved (0xdhrv) & merged 2026-12-22, and
 [#35673](https://github.com/raycast/extensions/pull/35673) (tscli 1.2.3) merged 2026-12-22. Update PR
-**[#35801](https://github.com/raycast/extensions/pull/35801) (tscli 1.3.0) opened 2026-12-23** — staging branch
-`skyjia/raycast-extensions@tscli-store-1.3.0` (fresh sparse clone at `/tmp/ray-ext-store`).
-The extension is published from upstream `main` (post-merge Publish workflow runs automatically).
-Screenshots in `media/` are **privacy-redacted** (mosaic over identifying sub-segments only:
-device-name suffixes, middle IP octets, email local parts, tailnet random handle; generic prefixes
-stay readable, chrome untouched); no fully readable real device/IP/email/tailnet identifier appears.
+**[#35801](https://github.com/raycast/extensions/pull/35801) (tscli 1.3.0→1.3.1) opened 2026-12-23** — staging
+branch `skyjia/raycast-extensions@tscli-store-1.3.0` in the persistent mirror (see below).
 
-**Updating the Store copy (next release):** the old fork branch `skyjia/raycast-extensions@ext/tscli` is spent
-(merged into `raycast/extensions` `main`, where `extensions/tscli/` is now the live copy). For a future update,
-cut a fresh branch from `raycast/extensions` `main` (sparse-checkout `extensions/tscli`), sync src + manifest +
-`raycast-env.d.ts` + `media/` (+ new `metadata/` shots if commands were added), keep the Store-only rules:
-single `## [Initial Version]`-style changelog entry per merged release, user-facing README, **no** per-extension
-**The Store `extensions/tscli/README.md` is hand-maintained, never generated** — the store "Documentation" tab renders
-that file verbatim (only `{PR_MERGE_DATE}` in CHANGELOG is filled by Raycast's merge bot; listing title/description/keywords/
-icon come from the package.json manifest). Every user-facing change must therefore be written into **both READMEs separately**
-in the same PR — repo `README.md`/`README.zh-CN.md` (dual audience, repo-relative docs links) and the Store README
-(end-user sections only: Features / Setup / Preferences / Limitations / Screenshots; no repo-only content).
-`LICENSE` (the repo-root MIT covers it), **no** repo-only `icons` script, no docs/runbooks/AGENTS/CLAUDE.
+**Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
+`~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
+`skyjia/raycast-extensions`, `upstream` = `raycast/extensions`, sparse-checkout limited to
+`extensions/tscli` (`git sparse-checkout set extensions/tscli`), `gc.auto 0` (run `git gc --prune=now`
+manually if it bloats). When Surge's local proxy is down, run network git commands with
+`-c http.proxy= -c https.proxy=`. Per release (since the old fork branch is spent after each merge):
+
+1. `git fetch upstream main` (depth 1 suffices), then `git checkout -b tscli-store-X.Y.Z FETCH_HEAD`.
+2. Sync from this repo into `extensions/tscli/`: `src/`, `assets/`, `media/`, `package.json`
+   (**strip the repo-only `icons` script**), `raycast-env.d.ts`, `package-lock.json`;
+   `metadata/` shots when store screenshots change.
+3. Hand-edit the Store `README.md` (user-facing sections only) and prepend the single
+   `## [X.Y.Z] - {PR_MERGE_DATE}` CHANGELOG entry.
+4. `git push -u origin <branch>`, then `gh pr create --repo raycast/extensions`.
+
+Store-only rules (unchanged):
+- The extension is published from upstream `main` (post-merge Publish workflow runs automatically).
+- Screenshots in `media/` are **privacy-redacted** (mosaic over identifying sub-segments only:
+  device-name suffixes, middle IP octets, email local parts, tailnet random handle; generic prefixes
+  stay readable, chrome untouched); no fully readable real device/IP/email/tailnet identifier appears.
+- **The Store `extensions/tscli/README.md` is hand-maintained, never generated** — the store "Documentation" tab renders
+  that file verbatim (only `{PR_MERGE_DATE}` in CHANGELOG is filled by Raycast's merge bot; listing title/description/keywords/
+  icon come from the package.json manifest). Every user-facing change must therefore be written into **both READMEs separately**
+  in the same PR — repo `README.md`/`README.zh-CN.md` (dual audience, repo-relative docs links) and the Store README
+  (end-user sections only: Features / Setup / Preferences / Limitations / Screenshots; no repo-only content).
+- No per-extension `LICENSE` file (the repo-root MIT covers it), no docs/runbooks/AGENTS/CLAUDE, no `README.zh-CN`.
 
 **Never run `npm run publish` / `pull-contributions` (or `ray publish`/`ray pull-contributions`) from this project root.**
 Those CLI commands treat the CWD repo as the extension's home *inside* the `raycast/extensions` checkout and reverse-merge
