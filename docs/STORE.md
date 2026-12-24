@@ -100,4 +100,4 @@ Independent community extension; not affiliated with or endorsed by Tailscale In
 
 - Screenshots and docs use placeholders; real identifiers never enter the repo.
 - Independent community extension; not affiliated with/endorsed by Tailscale Inc. or Raycast.
-- Icons are original (`scripts/make-icons.mjs`); no official art assets.
+- Extension icon ships from `design/command-icon.svg` (owner-approved shield + dot-grid design; see CLAUDE.md "License & publishing" for the R6 risk note); small glyphs original via `scripts/make-icons.mjs`; no official art files copied.

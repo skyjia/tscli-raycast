@@ -364,7 +364,7 @@
     "dev": "ray develop",
     "fix-lint": "ray lint --fix",
     "lint": "ray lint",
-    "icons": "node scripts/make-icons.mjs",
+    "icons": "qlmanage -t -s 512 -o assets design/command-icon.svg >/dev/null 2>&1 && mv -f assets/command-icon.svg.png assets/command-icon.png && node scripts/make-icons.mjs",
     "publish": "npx @raycast/api@latest publish"
   }
 }

@@ -34,7 +34,7 @@ npm run build        # ray build
 npm run lint         # ray lint (ESLint + Prettier + manifest/icon validation)
 npm run fix-lint     # ray lint --fix
 npx tsc --noEmit     # authoritative type check
-npm run icons        # regenerate assets/*.png via scripts/make-icons.mjs (zero-dep PNG writer)
+npm run icons        # regenerate assets/*.png (command-icon from design/command-icon.svg via qlmanage; rest via scripts/make-icons.mjs zero-dep PNG writer)
 node scripts/redact-shots.mjs [name]  # mosaic-redact shots/<name>.png -> media/<name>.png (regions: scripts/shot-regions.json)
 ```
 
@@ -120,7 +120,7 @@ Never commit real identifiers (tailnet DNS name, account emails, device lists, t
 
 ## License & publishing
 
-- **MIT** (`LICENSE`, `package.json` `"license": "MIT"`), Copyright (c) 2026 Sky Jia. Independent community extension — not affiliated with/endorsed by Tailscale Inc. or Raycast; "Tailscale" is Tailscale Inc.'s trademark. Icons are original (`scripts/make-icons.mjs`); never use official Tailscale/Raycast art assets (risk R6).
+- **MIT** (`LICENSE`, `package.json` `"license": "MIT"`), Copyright (c) 2026 Sky Jia. Independent community extension — not affiliated with/endorsed by Tailscale Inc. or Raycast; "Tailscale" is Tailscale Inc.'s trademark. Extension icon = shield + 3×3 dot-grid on cobalt, source `design/command-icon.svg` → `assets/command-icon.png` via `npm run icons` (owner-approved 2026-12-24: deliberately tailnet-evocative; residual trade-dress similarity to Tailscale's dot-matrix mark is an accepted owner risk — if Store review objects, swap to the fallback original mark in git history). Small glyphs (menubar/self discs) remain generator-original (`scripts/make-icons.mjs`). Never copy official Tailscale/Raycast **art files** into any asset (risk R6).
 - **Versioning: SemVer, baseline `v1.0.0` (2026-12-18); process in [RELEASE.md](RELEASE.md).** Source of truth = git tag `vX.Y.Z` + the matching CHANGELOG section; bump `EXTENSION_VERSION` in `src/lib/feedback.ts` each release. Every behavior-changing iteration bumps the version (breaking → MAJOR, feature → MINOR, fix/docs/tooling → PATCH). Do **not** add a `version` field to package.json — the Raycast schema defines none, and the Store manages published build numbers.
 - README.md serves both end users and contributors; README.zh-CN.md is the Chinese user-facing translation. AI/engineering-facing docs are English-only and normative.
 - **The Store copy diverges on purpose; #35425 MERGED 2026-12-20, #35667 (1.2.0) MERGED 2026-12-22, #35673 (1.2.3) MERGED 2026-12-22.** `extensions/tscli/` on `raycast/extensions` `main` is the live Store copy — it ships only what Store users run (user-facing README, per-release CHANGELOG entry, `metadata/` screenshots, src/assets/manifest; no LICENSE file — the repo-root MIT covers extensions, no `icons` script, no AGENTS/CLAUDE/RELEASE/docs/runbooks/README.zh-CN). The old fork branch `skyjia/raycast-extensions@ext/tscli` is spent. Code fixes land here first; for the next Store update cut a fresh branch from upstream `main` and sync src + manifest + `raycast-env.d.ts` + `media/` (+ `metadata/` if commands changed) per the procedure in `docs/STORE.md`. `docs/STORE.md` also holds listing metadata + the PR template; README screenshots live in `media/` (same layout as the Store copy).

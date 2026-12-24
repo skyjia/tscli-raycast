@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// Generates all raster assets with zero dependencies (zlib PNG writer).
-// Outputs: command-icon.png (512), media/menubar.png, media/menubar-connected.png,
-// media/menubar-offline.png (32), assets/self-online.png, assets/self-offline.png (32).
-// Art is original — intentionally NOT the official Tailscale artwork (COMPARISON R6, trademark safety).
+// Generates the small raster assets with zero dependencies (zlib PNG writer).
+// Outputs: media/menubar.png, media/menubar-connected.png, media/menubar-offline.png (32),
+// assets/self-online.png, assets/self-offline.png (32).
+// assets/command-icon.png is NOT generated here: its source of truth is
+// design/command-icon.svg, rendered by `npm run icons` via macOS `qlmanage` (owner-approved
+// shield + dot-grid design, 2026-12-24; evokes tailnet branding deliberately — residual
+// trade-dress risk vs the official Tailscale mark is an accepted owner decision, R6 note).
 import { deflateSync } from "node:zlib";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -76,7 +79,6 @@ function png(S, shape) {
   ]);
 }
 
-const BLUE = [37, 99, 235]; // #2563EB
 const WHITE = [255, 255, 255];
 const INK = [0, 0, 0];
 const GREEN = [52, 199, 89];
@@ -86,33 +88,6 @@ function dist(x, y, cx, cy) {
   return Math.hypot(x - cx, y - cy);
 }
 
-function roundedRectInside(x, y, S, pad, radius) {
-  const x0 = pad, y0 = pad, x1 = S - pad, y1 = S - pad;
-  if (x < x0 || x > x1 || y < y0 || y > y1) return false;
-  const cx = Math.min(Math.max(x, x0 + radius), x1 - radius);
-  const cy = Math.min(Math.max(y, y0 + radius), y1 - radius);
-  return dist(x, y, cx, cy) <= radius || (x >= x0 + radius && x <= x1 - radius) || (y >= y0 + radius && y <= y1 - radius)
-    ? true
-    : dist(x, y, cx, cy) <= radius;
-}
-
-// --- 512 app icon: blue rounded square, white ring + 4 nodes + core ---
-function appIcon(x, y, S) {
-  if (!roundedRectInside(x, y, S, 24, 112)) return null;
-  const c = S / 2;
-  const d = dist(x, y, c, c);
-  const ringOuter = S * 0.34, ringInner = S * 0.27;
-  if (d >= ringInner && d <= ringOuter) return WHITE;
-  const nodeR = S * 0.055;
-  const angles = [Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 0];
-  for (const a of angles) {
-    const nx = c + Math.cos(a) * (ringOuter + ringInner) / 2;
-    const ny = c - Math.sin(a) * (ringOuter + ringInner) / 2;
-    if (dist(x, y, nx, ny) <= nodeR) return WHITE;
-  }
-  if (d <= S * 0.115) return WHITE;
-  return BLUE;
-}
 
 // --- 32 menubar template: ring + core (black w/ alpha) ---
 function templateRing(x, y, S) {
@@ -183,7 +158,6 @@ function write(rel, S, shape) {
   console.log("wrote", rel, `${S}x${S}`);
 }
 
-write("assets/command-icon.png", 512, appIcon);
 write("assets/menubar.png", 32, templateRing);
 write("assets/menubar-connected.png", 32, connectedDot);
 write("assets/menubar-offline.png", 32, offlineDot);
