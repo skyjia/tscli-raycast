@@ -38,9 +38,12 @@ npm run icons        # regenerate assets/*.png (command-icon from design/command
 node scripts/redact-shots.mjs [name]  # mosaic-redact shots/<name>.png -> media/<name>.png (regions: scripts/shot-regions.json)
 node scripts/replace-icon.mjs <media.png> assets/command-icon.png  # docs-only: composite current icon over a stale one
 node scripts/imgdiff.mjs <base.png> <other.png>...  # pixel-compare PNGs (0 diff = identical; used to prove Store bot re-encoding is lossless)
+node scripts/text-xray.mjs <img> <y0> <y1> [x0] [x1] [th]  # column scan of a y-band -> text-run x bounds (px)
+node scripts/text-xray.mjs rows <img> <x0> <x1> <y0> <y1> [th]  # row scan of an x-window -> text-line y positions (px)
+node scripts/pixdiff.mjs <a.png> <b.png> [tol]  # bounding boxes of changed regions; used to fold a manual mosaic fix back into shot-regions.json
 ```
 
-**Screenshot pipeline (policy):** raw captures → `shots/` (git-ignored, real identifiers — never commit); redaction is **mosaic over configured regions (`scripts/shot-regions.json`, fraction coords), never crop/resize** (store validators reject tampered chrome); `media/*.png` are path-referenced, docs update when outputs are replaced. Capture procedure (Raycast Capture Window hotkey is a toggle, per-command deep-link confirmation, save-slot cycle) in the `redact-screenshots` skill.
+**Screenshot pipeline (policy):** raw captures → `shots/` (git-ignored, real identifiers — never commit); redaction is **mosaic over configured regions (`scripts/shot-regions.json`, fraction coords), never crop/resize** (store validators reject tampered chrome); `media/*.png` are path-referenced, docs update when outputs are replaced. Capture procedure (Raycast Capture Window hotkey is a toggle, per-command deep-link confirmation, save-slot cycle) in the `redact-screenshots` skill. Region bands must be **measured with `text-xray` from the raw capture every cycle, never eyeballed** (glyph bands drift: the devices list pitch is 76px, not the 72px grid that leaked rows 4–6 once); after generation, audit with `pixdiff` against any manually fixed `media/` file (manual fix = source of truth, fold its boxes back into the bands) — not by squinting at full images.
 
 No test framework. Verification = `tsc` + `ray build` + read-only real-data probes against the live tailnet (`tscli … -o json`, see "Ground truth"), plus manual acceptance in Raycast via `npm run dev`.
 

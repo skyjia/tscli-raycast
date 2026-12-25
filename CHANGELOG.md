@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+### Fixed
+- SetupGuide renders without `navigationTitle` (it only ever appears as a command root view — Raycast shows the command title there; Store rule).
+- Menu bar "Set up tscli" launch failure now surfaces a toast (shared `launchRecoveryCommand`) instead of a silent catch.
+
 ## [1.4.0] — 2026-12-25
 
 ### Added
