@@ -12,7 +12,12 @@ both fixed pre-merge in that PR). Follow-up **[#35873](https://github.com/raycas
 no threads)**: the 1.3.1 listing had shipped the pre-bold icon render (staging copy predated repo `4bfaf9d`);
 repo tag 1.3.1 was correct. Verified post-merge: upstream `command-icon.png` is pixel-identical to repo v3
 (bot re-encoding is file-level only — media/metadata/small-asset byte diffs after merge are that re-encoding,
-content identical, not drift).
+content identical, not drift). Update PR **[#35955](https://github.com/raycast/extensions/pull/35955)
+(tscli 1.4.0: setup guard + tap-corrected install hint + single-session re-shot screenshots)** opened 2026-12-25
+(branch `tscli-store-1.4.0` off `5a2f945e`, commit `e0d5bc16`; mirror README Setup rewritten to match repo
+Getting-started). Re-shoot TODO is now closed by this PR — devices/widgets bands re-measured with
+`scripts/text-xray.mjs` (row pitch 76px; eyeballed bands leaked); status-card bands finalized against the
+owner's manual mosaic.
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
@@ -90,13 +95,10 @@ Next Store PR also syncs repo 1.4.0 docs: Store README Setup section rewritten a
 **Getting started** guide (incl. `brew tap jaxxstorm/tap` — plain `brew install tscli` fails, tscli is not in
 homebrew-core — and the launchd-env credentials pitfall), plus the first-run setup guard in Features.
 
-Re-shoot TODO (1.3.2 is live with the correct bold icon — cut the screenshots PR whenever): the live Store
-`metadata/` set still shows the **consistent 1.2.3-era captures** (old pill icon) — kept after the
-background-consistency validator failed on a mixed-day set. Re-capture **all four metadata shots in one session**
-from the published store build (new icon everywhere, `1.3.2 (store)` diagnostics, uniform desktop background,
-do NOT change the wallpaper between captures) and submit as its own Store PR (`media/` may refresh in the same PR;
-repo `media/devices|keys/widgets.png` already carry new-icon dev captures, `preferences.png` was patched in place
-with `scripts/replace-icon.mjs` — docs-only shot).
+Metadata set history: the 1.2.3-era captures (old pill icon) stayed live only because the
+background-consistency validator rejected a mixed-day set; #35955 replaces them with a single-session
+1.3.2-build batch (new icon, `1.3.2 (store)` diagnostics, uniform background, xray-measured mosaic bands).
+`preferences.png` (docs-only, not a Store metadata shot) was patched in place with `scripts/replace-icon.mjs`.
 
 ## PR description template (kept as reference; #35425 merged — adapt for future update PRs, replacing "Adds" with the change summary)
 
