@@ -31,9 +31,8 @@ manually if it bloats). When Surge's local proxy is down, run network git comman
 
 Store-only rules (unchanged):
 - The extension is published from upstream `main` (post-merge Publish workflow runs automatically).
-- Screenshots in `media/` are **privacy-redacted** (mosaic over identifying sub-segments only:
-  device-name suffixes, middle IP octets, email local parts, tailnet random handle; generic prefixes
-  stay readable, chrome untouched); no fully readable real device/IP/email/tailnet identifier appears.
+- `media/`/`metadata/` shots follow the repo redaction policy (CLAUDE.md "Screenshot pipeline"; partial-mask rules in the
+  `redact-screenshots` skill) — in the Store copy this additionally means **no fully readable real device/IP/email/tailnet identifier**.
 - **The Store `extensions/tscli/README.md` is hand-maintained, never generated** — the store "Documentation" tab renders
   that file verbatim (only `{PR_MERGE_DATE}` in CHANGELOG is filled by Raycast's merge bot; listing title/description/keywords/
   icon come from the package.json manifest). Every user-facing change must therefore be written into **both READMEs separately**
@@ -87,6 +86,10 @@ stray branch immediately.
 | `media/preferences.png` | Settings pane: binary paths, tailnet override, self-device binding, refresh cadence, Write Protection / debug / Surge toggles. (redacted; README media only — Settings window is not 16:10) |
 
 All captures come from the official Raycast `Capture Window` → Save to Metadata flow (2000×1250, single dark wallpaper); raw captures never enter git.
+Next Store PR also syncs repo 1.4.0 docs: Store README Setup section rewritten as the step-by-step
+**Getting started** guide (incl. `brew tap jaxxstorm/tap` — plain `brew install tscli` fails, tscli is not in
+homebrew-core — and the launchd-env credentials pitfall), plus the first-run setup guard in Features.
+
 Re-shoot TODO (1.3.2 is live with the correct bold icon — cut the screenshots PR whenever): the live Store
 `metadata/` set still shows the **consistent 1.2.3-era captures** (old pill icon) — kept after the
 background-consistency validator failed on a mixed-day set. Re-capture **all four metadata shots in one session**

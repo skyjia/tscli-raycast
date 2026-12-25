@@ -6,7 +6,7 @@
 
 ## Steps
 
-1. Pick the bump: breaking → MAJOR; backward-compatible feature → MINOR; fix/docs/tooling → PATCH.
+1. Pick the bump per [RELEASE.md](../RELEASE.md) "Bump rules".
 2. `CHANGELOG.md`: move the accumulated `[Unreleased]` entries into a new `## [X.Y.Z] — YYYY-MM-DD` section (Added / Changed / Fixed / Known gaps). Leave `[Unreleased]` empty for the next cycle.
 3. Bump `EXTENSION_VERSION` in `src/lib/feedback.ts` to `X.Y.Z` (the only in-code version string; keep it in sync).
 4. Verify: `npx tsc --noEmit` + `npm run build` + `npm run lint` (0 errors). For UI changes, manual acceptance via `npm run dev`.
@@ -14,7 +14,7 @@
 6. Tag and push: `git tag -a vX.Y.Z -m "vX.Y.Z"` then `git push origin main --follow-tags`.
 7. GitHub Release: `gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <file with the CHANGELOG section>`.
 8. Confirm the CI run on `main` succeeded (`gh run list`).
-9. Optional: `ray publish` to the Raycast Store (personal account; original assets; `owner` omitted).
+9. **Store path:** do not `ray publish` — Store updates go through `raycast/extensions` PRs per [docs/STORE.md](../docs/STORE.md).
 
 ## Gates
 

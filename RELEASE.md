@@ -20,13 +20,7 @@ Pre-1.0 used `0.0.0` for the M0 docs baseline. From `v1.0.0` onward, apply the r
 
 ## Release steps
 
-1. Move the accumulated `## [Unreleased]` entries in CHANGELOG.md into a new `## [X.Y.Z] — YYYY-MM-DD` section (Added / Changed / Fixed / Known gaps). Leave `[Unreleased]` empty for the next cycle.
-2. Bump `EXTENSION_VERSION` in `src/lib/feedback.ts` to `X.Y.Z`.
-3. Verify: `npx tsc --noEmit` + `npm run build` + `npm run lint` (0 errors). For UI changes, manual acceptance via `npm run dev`.
-4. Commit the release prep (e.g. `chore(release): vX.Y.Z`).
-5. Tag and push: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin main --follow-tags`.
-6. Create a GitHub Release from the tag (paste the CHANGELOG section as the body): `gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <section>`.
-7. Optional: publish to the Raycast Store via `ray publish` (personal account; original assets; owner omitted).
+Executable checklist: [runbooks/cut-release.md](runbooks/cut-release.md) (this file owns the policy/rules above only).
 
 ## Privacy gate (before any public release/tag)
 

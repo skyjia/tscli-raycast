@@ -4,9 +4,7 @@ Upstream: [README](../README.md) · Feature baseline: [COMPARISON.md](COMPARISON
 
 ## 1. Problem
 
-**Primary scenario (why this exists):** the user's Mac has its Tailscale tunnel managed by **Surge**, so no usable official `tailscale` CLI session exists. The official Raycast Tailscale extension (every command spawns the `tailscale` CLI) cannot work here.
-
-**Solution:** use [tscli](https://github.com/jaxxstorm/tscli) (a CLI wrapper over the Tailscale HTTP API) as the single data/operation channel, wrapping local `tscli` calls in Raycast commands that benchmark against the official extension (commit `aac55db`) and add API-management capabilities the official extension lacks.
+Why this exists (Surge-managed tunnel, `tailscale` CLI absent) and the tscli-channel solution: [CLAUDE.md "What this is"](../CLAUDE.md) (single source; official baseline commit lives in [ADR-0006](adr/0006-tracking-alignment-baseline.md) + COMPARISON header).
 
 **Core tension:** the official extension ≈ "local connection surface + read-only device views"; tscli ≈ "API management surface". Consequently:
 - Local connection capabilities (connect/disconnect/toggle/toggle-dns/netcheck/exit-node activation/local live state) are **unreachable via the API** → accepted as absent, explicitly marked (ADR-0004).
@@ -75,15 +73,16 @@ Per-item status and underlying mapping live in [COMPARISON.md](COMPARISON.md); t
 - **FR-B8** webhooks/oauth-apps/posture (N10–N12; **N13 log-delivery config out of scope** — Personal boundary). Posture integrations (N12) deferred.
 - **FR-B9** Surge local data-plane state (N18, P2, [ADR-0007](adr/0007-surge-local-dataplane-channel.md)): explicit opt-in `surgeDataplaneEnabled` (default false = zero probes, zero UI); when on, read-only local live state, per-peer P2P/relay/latency, home DERP/netcheck (source forced "local (Surge)", semantics limited to "this machine ↔ peer"); empty state + guidance when Surge absent. No new commands, no Surge writes. (✅)
 
-- **FR-B10** feedback & diagnostics (N20, P2): a `report-issue` command + an ErrorList "Report Issue / Feedback" action that collect a **privacy-safe** diagnostic context (extension/tscli/Raycast/OS versions, Write Protection & Surge opt-in state, tailnet-scope kind, error kind + sanitized tscli subcommand) for the user to **copy** into a GitHub issue/PR. **Nothing is uploaded automatically** (NFR-5); real identifiers (tailnet name, device IDs/names, IPs, emails, keys/tokens) are excluded — raw error text/stderr stays in the local "Copy Error"/doctor diagnostics for manual redaction. Backed by GitHub issue forms (bug/feature), a PR template, and English repo topics.
+- **FR-B10** feedback & diagnostics (N20, P2): `report-issue` command + error-view action build a **privacy-safe, copy-only** diagnostic context (nothing uploaded automatically); GitHub issue forms + PR template. Canonical field/redaction rules: CLAUDE.md "Feedback channel".
 
 ### FR-C — cross-cutting
 
-- **FR-C1** all tscli calls go through `src/api/tscli.ts`: argv-array construction (no injection), `-o json` parsing, stderr/exit → unified error model (`binary-missing|auth|bad-request|not-found|rate-limit|network|parse|version|write-blocked|unknown`). (ADR-0003)
+- **FR-C1** all tscli calls go through `src/api/tscli.ts` (argv-array spawn, no injection, unified `TscliError` model — kinds/canonical description: CLAUDE.md "Architecture"). (ADR-0003)
 - **FR-C2** `tscliPath` preference + auto-discovery (`which tscli` → `/opt/homebrew/bin/tscli` → `/usr/local/bin/tscli`).
 - **FR-C3** destructive operations (delete/set) require confirmation, with impact and reversibility in the copy.
-- **FR-C4** sensitive values never in command output/logs (API key absent; `config show`-type output redacted). tscli `--debug` dumps the Authorization header — never log credentials.
-- **FR-C5** **Write Protection**: global write guard, **default ON (fail-closed)** — when on, every write API call is rejected at `assertWritable` before spawning; off allows writes. Toggled via the `writeProtection` preference (default) and the `write-protection` command (LocalStorage override, with "reset to preference"); command state wins. UI shows current state (keys/dns lock rows, menubar status line, doctor check). Reads unaffected. (➕ official lacks this, N19)
+- **FR-C4** sensitive values never in command output/logs or commits (canonical list: CLAUDE.md "Privacy rule" + Ground truth `--debug` entry).
+- **FR-C5** **Write Protection**: global write guard, **default ON (fail-closed)** — writes rejected at `assertWritable` before spawning; preference default + command override (command wins); state visible in UI. Reads unaffected. Canonical mechanics: CLAUDE.md "Architecture". (➕ official lacks this, N19)
+- **FR-C6** **First-run setup guard** (➕A8): cold-start failures (binary missing / invalid path / old version / no credentials) render a guided checklist instead of the raw error. Canonical mechanics: CLAUDE.md "Architecture" + API-SCOPES "Diagnosis rules".
 
 ## 5. Non-functional requirements
 
@@ -105,7 +104,7 @@ Per-item status and underlying mapping live in [COMPARISON.md](COMPARISON.md); t
 | **M1** ✅ | skeleton + all FR-A (parity) + FR-C1/C2; real-tailnet field verification | implementable parity commands + menubar + error view usable; matrix statuses verified |
 | **M2** ✅ | FR-B1–B4 + widgets (FR-A10) + policy-view/tailnet-info (P1 read); contacts-view | P1 read-only management surface complete; widgets in the Raycast widget panel |
 | **M3** ✅ **closed** | FR-B5–B8 writes (with confirmation system) + FR-B9 (Surge opt-in). Delivered: device writes + bulk cleanup (N2/N3), Surge data-plane (N18, real-machine accepted), Write Protection (N19), all read surfaces (N6/N7/N9/N10/N11), and the write code for policy-edit (+archival) / users-delete / webhooks·oauth-apps CRUD / settings·contacts. **Deferred:** N12 posture-integration CRUD. **Pending:** real-write acceptance of the batch-B write surfaces, awaiting user scope grants (API-SCOPES) | destructive ops carry confirmation + archival ✅; FR-B9 three-state semantics verified on real machines ✅; batch-B write acceptance pending grants |
-| **M4** (in progress) | polish + (optional) publication: icon/naming compliance, English-default docs (Chinese kept for user-facing README only), versioned CHANGELOG (SemVer; the Raycast Store manages published build versions — the extension schema defines no `version` field, so none is added to package.json); community participation: GitHub issue forms + PR template, English repo topics, and the `report-issue` feedback/diagnostics channel (FR-B10, privacy-safe copy-only context) | if publishing to the Store: personal owner, avoid official art assets |
+| **M4** (in progress) | polish + (optional) publication: icon/naming compliance, English-default docs (Chinese for user-facing README only), versioned CHANGELOG (policy: [RELEASE.md](../RELEASE.md)); community: issue forms + PR template, repo topics, `report-issue` channel (FR-B10) | if publishing to the Store: personal account, avoid official art assets |
 
 ## 7. Constraints and dependencies
 
@@ -121,7 +120,7 @@ Per-item status and underlying mapping live in [COMPARISON.md](COMPARISON.md); t
 | R1 | API rate-limit/quota from frequent menubar/status polling | med | NFR-1 throttle + cache + stale label; `refreshInterval` (10s–1h) |
 | R2 | `lastSeen` lag makes "online" judgment counterintuitive | med | NFR-3 explicit labeling; "API view" wording |
 | R3 | tscli JSON fields change across versions | med | centralized adapter parsing + NFR-6 warning + matrix triggers |
-| R4 | user environment lacks tscli credentials → first-use error | high | doctor up-front guidance; every error class gives config guidance |
+| R4 | user environment lacks tscli → first-use wall | high | SetupGuide (FR-C6) + doctor guidance; every error class hints the fix |
 | R5 | misuse of destructive management ops (delete key/device/user) | med | FR-C3 confirmation + read-only-first phasing |
 | R6 | icon/naming trademark conflict with the official extension (Store) | med | original art; name `tscli` (not `tailscale`), title avoids confusion |
 | R7 | Surge scenario semantics misunderstood (user expects Connect/Disconnect) | low | matrix + doctor guidance + README "key differences" |

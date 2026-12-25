@@ -61,7 +61,7 @@ Tailscale has two auth methods ([tailscale-api#authentication](https://tailscale
 - **Full-access API key** — bound to its creator (a user). Creates **user-owned** auth keys by default (no tags required; the device leaves when that user does).
 - **Trust credentials (OAuth client)** — no user owner; can only create **tag-owned** keys. Empty tags → 400 `tailnet-owned auth key must have tags set`; a tag not preselected on the client → 400 `requested tags [...] are invalid or not permitted`.
 
-The keys form's Owner dropdown expresses this (default tag-owned; tag mode validates non-empty tags, user mode ignores tags — only works with an API key). tscli 0.12 lacks `--user`, which only blocks targeting *another* user as owner. These 400s classify as `bad-request`, not `auth`.
+The keys form's Owner dropdown expresses this (default tag-owned; tag mode validates non-empty tags, user mode ignores tags — only works with an API key). tscli 0.12 lacks `--user`, which only blocks targeting *another* user as owner. (Error classification of these 400s: CLAUDE.md Ground truth.)
 
 The dev client's configured tag set was observed as `{tag:tscli}` — **an observation of this machine's client, not a project convention**. The extension is tag-name agnostic: free-text input, validating only non-emptiness in tag mode. Each installer uses their own client's actual tag set.
 
@@ -70,5 +70,5 @@ The dev client's configured tag set was observed as `{tag:tscli}` — **an obser
 ## Other notes
 
 - **Surge data-plane (ADR-0007)** has no scope impact — pure local `surge-cli`, read-only, opt-in; touches no Tailscale HTTP endpoint.
-- **Publishing:** `package.json` omits `owner` (valid when not in a Raycast org; `ray publish` attributes to the GitHub-linked personal account). `ray lint` validates a set owner only against `/api/v1/organizations/<handle>`, which 404s for personal accounts — do not add an owner to "fix" this.
+- **Publishing/Store:** see [STORE.md](STORE.md) (submission flow) and CLAUDE.md lint baseline (`owner` rationale).
 - **Tracking:** if scope names or endpoint behavior change with the API (especially legacy `devices`/`acl` retirement), update this file per [ADR-0006](adr/0006-tracking-alignment-baseline.md).
