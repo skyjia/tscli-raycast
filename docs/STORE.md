@@ -21,6 +21,10 @@ owner's manual mosaic. Greptile round 1: 6 threads — 3 valid and fixed in `910
 CHANGELOG heading, root-view `navigationTitle`, silent menubar catch), 3 answered as false-positive/by-design
 (tsc+CI green; 404-scope never routes to the guide; Check-Now design), all replied and resolved in one batched
 GraphQL mutation. API note: `addPullRequestReviewThreadReply` takes `pullRequestReviewThreadId` (not `threadId`).
+Round 2: 1 new P2 — menubar failure path used `showToast` via the round-1 fix's shared helper; Store rule requires
+`showHUD` in background-command sessions → local `launch` switched to HUD (`e75fa697`), toast helper kept for
+foreground contexts only; lesson: any handler reachable from a menu-bar item (including shared helpers) must be
+HUD-only.
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
