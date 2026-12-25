@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.4.0] — 2026-12-25
+
 ### Added
 - **First-run setup guard (FR-C6, ➕A8)** — cold-start failures no longer dead-end in a raw error view. When tscli is missing, the configured path is invalid, the binary is older than 0.12.0, or credentials are missing, list commands render a guided checklist (install / version / credentials) with copyable fixes (`brew tap jaxxstorm/tap && brew install tscli`, `tscli config setup`), Re-detect, "Open Extension Preferences", a "Check now" jump through the normal command path, and a link to the README's setup guide. The menu bar gains a "Set up tscli" jump item; widgets switch to matching wording with a "Setup Guide" card action. Row states are inferred from the failing call — no extra probes.
 
