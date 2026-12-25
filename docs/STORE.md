@@ -17,7 +17,10 @@ content identical, not drift). Update PR **[#35955](https://github.com/raycast/e
 (branch `tscli-store-1.4.0` off `5a2f945e`, commit `e0d5bc16`; mirror README Setup rewritten to match repo
 Getting-started). Re-shoot TODO is now closed by this PR — devices/widgets bands re-measured with
 `scripts/text-xray.mjs` (row pitch 76px; eyeballed bands leaked); status-card bands finalized against the
-owner's manual mosaic.
+owner's manual mosaic. Greptile round 1: 6 threads — 3 valid and fixed in `910f70f6` (deleted `[1.3.2]`
+CHANGELOG heading, root-view `navigationTitle`, silent menubar catch), 3 answered as false-positive/by-design
+(tsc+CI green; 404-scope never routes to the guide; Check-Now design), all replied and resolved in one batched
+GraphQL mutation. API note: `addPullRequestReviewThreadReply` takes `pullRequestReviewThreadId` (not `threadId`).
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
