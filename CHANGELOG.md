@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+### Added
+- **First-run setup guard (FR-C6, ➕A8)** — cold-start failures no longer dead-end in a raw error view. When tscli is missing, the configured path is invalid, the binary is older than 0.12.0, or credentials are missing, list commands render a guided checklist (install / version / credentials) with copyable fixes (`brew tap jaxxstorm/tap && brew install tscli`, `tscli config setup`), Re-detect, "Open Extension Preferences", a "Check now" jump through the normal command path, and a link to the README's setup guide. The menu bar gains a "Set up tscli" jump item; widgets switch to matching wording with a "Setup Guide" card action. Row states are inferred from the failing call — no extra probes.
+
+### Fixed
+- **Install hint now includes the Homebrew tap** — `tscli` is not in homebrew-core; every in-app hint/docs said plain `brew install tscli`, which fails on a clean machine. Corrected across adapter/doctor/ErrorList + READMEs (en/zh) with the `brew tap jaxxstorm/tap` step.
+
+### Changed
+- README "Prerequisites" rewritten as a step-by-step **Getting started** guide (install → credentials incl. the launchd-env pitfall → verify), mirrored in Chinese.
+- Shared diagnosis actions extracted to `src/components/diagnosis.tsx` (ErrorList re-exports; SetupGuide and widgets consume).
+- New repo tool `scripts/imgdiff.mjs` — pixel-compares PNGs (base vs others); used to prove Store-side bot re-encoding preserves pixels (hash mismatch ≠ drift, pixel mismatch = drift).
+
 ## [1.3.2] — 2026-12-24
 
 ### Fixed

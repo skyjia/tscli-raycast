@@ -7,7 +7,7 @@
 [![CI](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml)
 [![PR conventions](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml)
 
-*This README serves both end users and contributors (human or AI). Users: start with "Why this exists" and "Prerequisites". Contributors: read [CLAUDE.md](CLAUDE.md) and "For developers and AI agents" below.*
+*This README serves both end users and contributors (human or AI). Users: start with "Why this exists" and "Getting started". Contributors: read [CLAUDE.md](CLAUDE.md) and "For developers and AI agents" below.*
 
 Repository: <https://github.com/skyjia/tscli-raycast>. Identifiers like `<your-tailnet>.ts.net` / `<user-relay-email>` in the docs are deliberate placeholders; real values live only in your local `~/.tscli.yaml` and never enter the repo.
 
@@ -36,6 +36,7 @@ This project instead fetches data and performs management actions through **tscl
 | Tailnet management | none (device viewing only) | ➕ ACL/DNS/keys/users/webhooks/… |
 | "Online" signal | local live state | API `connectedToControl` / `lastSeen`, minute-granular |
 | Write safety | — | ➕ Write Protection (default ON, fail-closed) |
+| First-run experience | raw CLI errors | ➕ guided setup checklist when tscli is missing/outdated/unauthenticated |
 | Surge data-plane | — | ➕ opt-in local P2P/relay/latency badges (read-only) |
 
 ## Screenshots
@@ -60,13 +61,38 @@ This project instead fetches data and performs management actions through **tscl
 
 _Screenshots are mosaic-redacted over identifying parts only (device-name suffixes, middle IP octets, email local parts)._
 
-## Prerequisites
+## Getting started
 
-- macOS + [Raycast](https://www.raycast.com/)
-- `brew install tscli` (or another install method, ≥ 0.12.0)
-- tscli configured: `tscli config setup`, or env vars `TAILSCALE_API_KEY` / `TAILSCALE_TAILNET` (see the tscli README)
-- The extension **stores no credentials** — it fully reuses tscli's configuration ([ADR-0005](docs/adr/0005-credentials-and-tailnet-context.md))
-- For management features, grant the matching Tailscale OAuth scopes ([API-SCOPES.md](docs/API-SCOPES.md)). Write actions are blocked by Write Protection until you turn it off.
+Requirements: macOS + [Raycast](https://www.raycast.com/). The extension talks to the Tailscale SaaS API **only through the local [`tscli`](https://github.com/jaxxstorm/tscli) CLI** — it ships no network client of its own, so tscli must be installed and authenticated first. Everything below runs in your terminal.
+
+### 1. Install tscli (≥ 0.12.0)
+
+```bash
+brew tap jaxxstorm/tap && brew install tscli
+tscli version   # expect >= 0.12.0
+```
+
+Alternatives: `go install github.com/jaxxstorm/tscli@latest`, or release binaries — see the [tscli README](https://github.com/jaxxstorm/tscli). If tscli lives somewhere unusual, point the extension at it via the **tscli Path** preference (`~/` prefixes are not expanded — use an absolute path). Auto-discovery order without that preference: `$PATH` (`which tscli`) → `/opt/homebrew/bin` → `/usr/local/bin` → `~/.local/bin` → `~/go/bin`.
+
+### 2. Configure credentials
+
+```bash
+tscli config setup
+```
+
+This writes `~/.tscli.yaml` (`api-key` + `tailnet`). Get an API key from the [Admin Console](https://login.tailscale.com/admin/settings/keys) (Access Control → API keys); OAuth clients need the matching per-feature scopes ([API-SCOPES.md](docs/API-SCOPES.md)).
+
+> **Important — env vars set in your shell are invisible to Raycast.** GUI apps launch with the macOS launchd environment, not your shell profile, so a `TAILSCALE_API_KEY` exported in `~/.zshrc` will *not* reach the extension. Either use `tscli config setup` (recommended, works everywhere) or export it globally: `launchctl setenv TAILSCALE_API_KEY tskey-…` (lost after reboot; add a LaunchAgent if you want it persistent).
+
+The extension **stores no credentials** — it fully reuses tscli's configuration and profiles ([ADR-0005](docs/adr/0005-credentials-and-tailnet-context.md)).
+
+### 3. Verify in Raycast
+
+- Run **Tailscale (tscli): All Devices** — your tailnet should appear.
+- If anything is missing or misconfigured, the command shows a **guided setup checklist** instead of a raw error: install (copyable `brew` command), version, credentials — each with fix actions, plus **Re-detect** and **Run Doctor**.
+- **Run Doctor** gives the full diagnostic view (binary, version, credentials, scopes, self-device resolution).
+
+Write actions are blocked by **Write Protection** (default ON) until you turn it off per-session.
 
 ## Development
 

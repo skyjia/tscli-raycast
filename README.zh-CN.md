@@ -7,7 +7,7 @@
 [![CI](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/ci.yml)
 [![PR conventions](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml/badge.svg)](https://github.com/skyjia/tscli-raycast/actions/workflows/pr-conventions.yml)
 
-*本 README 同时面向最终用户与贡献者（人类或 AI）。用户：从"项目背景"与"使用前提"读起。贡献者：请读 [CLAUDE.md](CLAUDE.md)（英文规范版）与下方"开发者与 AI"。*
+*本 README 同时面向最终用户与贡献者（人类或 AI）。用户：从"项目背景"与"快速上手"读起。贡献者：请读 [CLAUDE.md](CLAUDE.md)（英文规范版）与下方"开发者与 AI"。*
 
 仓库：<https://github.com/skyjia/tscli-raycast>。文档中出现的 `<your-tailnet>.ts.net` / `<user-relay-email>` 为刻意脱敏的占位符，真实值仅存在于本机 `~/.tscli.yaml`，不入仓库。
 
@@ -36,6 +36,7 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 | Tailnet 管理 | 无（仅查看设备） | ➕ ACL/DNS/Keys/Users/Webhooks 等 |
 | "在线"判定 | 本地实时状态 | API `connectedToControl` / `lastSeen`，分钟级延迟 |
 | 写安全 | — | ➕ Write Protection（默认开启，fail-closed） |
+| 首次上手 | 直接抛 CLI 错误 | ➕ tscli 缺失/版本过旧/未认证时给出引导式安装清单 |
 | Surge 数据面 | — | ➕ 可选的本机 P2P/中继/延迟徽标（只读） |
 
 ## 截图
@@ -60,13 +61,38 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 
 _截图仅对可识别片段打码（设备名后缀、IP 中间段、邮箱本地部分），其余内容保持可读。_
 
-## 使用前提
+## 快速上手
 
-- macOS + [Raycast](https://www.raycast.com/)
-- `brew install tscli`（或其他方式安装，≥ 0.12.0）
-- 已配置 tscli：`tscli config setup`，或环境变量 `TAILSCALE_API_KEY` / `TAILSCALE_TAILNET`（见 tscli README）
-- 扩展本身**不存储任何凭据**——完全复用 tscli 的配置（[ADR-0005](docs/adr/0005-credentials-and-tailnet-context.md)）
-- 管理功能需授予对应的 Tailscale OAuth scope（[API-SCOPES.md](docs/API-SCOPES.md)）。写操作默认被 Write Protection 拦截，需手动关闭后才放行。
+前置：macOS + [Raycast](https://www.raycast.com/)。扩展**只通过本机 [`tscli`](https://github.com/jaxxstorm/tscli) CLI** 访问 Tailscale SaaS API——自身不含任何网络客户端，所以要先装好并完成 tscli 认证。以下命令都在终端执行。
+
+### 1. 安装 tscli（≥ 0.12.0）
+
+```bash
+brew tap jaxxstorm/tap && brew install tscli
+tscli version   # 需 >= 0.12.0
+```
+
+也可 `go install github.com/jaxxstorm/tscli@latest` 或下载 release 二进制，见 [tscli README](https://github.com/jaxxstorm/tscli)。tscli 装在非常规位置时，用扩展的 **tscli Path** 偏好指定（`~/` 开头的路径**不会**被展开，请填写绝对路径）。未设置该偏好时按 `$PATH`（`which tscli`）→ `/opt/homebrew/bin` → `/usr/local/bin` → `~/.local/bin` → `~/go/bin` 顺序自动探测。
+
+### 2. 配置凭据
+
+```bash
+tscli config setup
+```
+
+写入 `~/.tscli.yaml`（`api-key` + `tailnet`）。API Key 在 [Admin Console](https://login.tailscale.com/admin/settings/keys)（Access Control → API keys）创建；OAuth client 需授予对应的按功能 scope（[API-SCOPES.md](docs/API-SCOPES.md)）。
+
+> **重要：shell 里 export 的环境变量 Raycast 看不到。** GUI 应用继承的是 macOS launchd 环境而非 shell profile，写在 `~/.zshrc` 里的 `TAILSCALE_API_KEY` 不会到达扩展。请优先用 `tscli config setup`（一劳永逸），或全局注入：`launchctl setenv TAILSCALE_API_KEY tskey-…`（重启后失效，需常驻可配 LaunchAgent）。
+
+扩展本身**不存储任何凭据**——完全复用 tscli 的配置与 profile（[ADR-0005](docs/adr/0005-credentials-and-tailnet-context.md)）。
+
+### 3. 在 Raycast 里验证
+
+- 运行 **Tailscale (tscli): All Devices**，应能看到你的 tailnet 设备。
+- 若环境未就绪，命令不会只抛原始错误，而是显示**引导式安装清单**：安装（可复制 `brew` 命令）、版本、凭据三项状态，各自带修复动作，另有 **Re-detect** 与 **Run Doctor**。
+- **Run Doctor** 提供完整诊断（二进制、版本、凭据、scope、本机设备解析）。
+
+写操作默认被 **Write Protection**（默认开启）拦截，需手动关闭后放行。
 
 ## 开发
 
