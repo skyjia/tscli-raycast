@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ### Fixed
 - SetupGuide renders without `navigationTitle` (it only ever appears as a command root view — Raycast shows the command title there; Store rule).
-- Menu bar "Set up tscli" launch failure now surfaces a toast (shared `launchRecoveryCommand`) instead of a silent catch.
+- Menu bar launch failures (incl. "Set up tscli") surface via `showHUD` instead of a silent catch or a toast — background-command sessions must not use toasts for explicit item actions.
 
 ## [1.4.0] — 2026-12-25
 
