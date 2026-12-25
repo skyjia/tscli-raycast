@@ -1,49 +1,312 @@
 {
-  "_comment": "Mosaic regions for shots/<name>.png -> media/<name>.png. x/y/w/h = fractions of image size; cells = blocks across region width. PARTIAL-mask policy: cover only the identifying sub-segment (device-name suffix after the common prefix, middle octets of IPs, email local part, tailnet random handle); keep generic prefixes/skeleton readable. Re-measure from the RAW capture each cycle (statuses/row text shift move every band; the widgets shot may show one or two cards). keys/report-issue carry no real identifiers -> [] by design. Raycast account name in settings is the public Store author -> not masked.",
+  "_comment": "Mosaic regions for shots/<name>.png -> media/<name>.png. x/y/w/h = fractions of image size; cells = blocks across region width. PARTIAL-mask policy: cover only the identifying sub-segment (device-name suffix after the common prefix, middle octets of IPs, email local part, tailnet random handle); keep generic prefixes/skeleton readable. Re-measure from the RAW capture each cycle with `node scripts/text-xray.mjs <shot> <y0> <y1> <x0> <x1>` (pixel-exact run boundaries; do not eyeball — eyebanded bands leaked in an early cycle). keys/report-issue carry no real identifiers -> [] by design. Raycast account name in settings is the public Store author -> not masked.",
   "devices": [
-    { "label": "r1-name", "x": 0.208, "y": 0.3928, "w": 0.075, "h": 0.036, "cells": 9 },
-    { "label": "r1-subip", "x": 0.424, "y": 0.3928, "w": 0.054, "h": 0.036, "cells": 7 },
-    { "label": "r1-submail", "x": 0.497, "y": 0.3928, "w": 0.082, "h": 0.036, "cells": 10 },
-    { "label": "r1-accip", "x": 0.788, "y": 0.3928, "w": 0.06, "h": 0.036, "cells": 7 },
-    { "label": "r2-name", "x": 0.208, "y": 0.445, "w": 0.045, "h": 0.036, "cells": 6 },
-    { "label": "r2-subip", "x": 0.512, "y": 0.445, "w": 0.056, "h": 0.036, "cells": 7 },
-    { "label": "r2-submail", "x": 0.588, "y": 0.445, "w": 0.084, "h": 0.036, "cells": 10 },
-    { "label": "r2-accip", "x": 0.788, "y": 0.445, "w": 0.054, "h": 0.036, "cells": 7 },
-    { "label": "r3-name", "x": 0.208, "y": 0.5092, "w": 0.048, "h": 0.036, "cells": 6 },
-    { "label": "r3-subip", "x": 0.44, "y": 0.5092, "w": 0.062, "h": 0.036, "cells": 8 },
-    { "label": "r3-submail", "x": 0.533, "y": 0.5092, "w": 0.078, "h": 0.036, "cells": 10 },
-    { "label": "r3-accip", "x": 0.788, "y": 0.5092, "w": 0.056, "h": 0.036, "cells": 7 },
-    { "label": "r4-name", "x": 0.208, "y": 0.5674, "w": 0.05, "h": 0.036, "cells": 6 },
-    { "label": "r4-subip", "x": 0.44, "y": 0.5674, "w": 0.065, "h": 0.036, "cells": 8 },
-    { "label": "r4-submail", "x": 0.533, "y": 0.5674, "w": 0.078, "h": 0.036, "cells": 10 },
-    { "label": "r4-accip", "x": 0.788, "y": 0.5674, "w": 0.056, "h": 0.036, "cells": 7 },
-    { "label": "r5-name", "x": 0.208, "y": 0.6316, "w": 0.048, "h": 0.036, "cells": 6 },
-    { "label": "r5-subip", "x": 0.438, "y": 0.6316, "w": 0.062, "h": 0.036, "cells": 8 },
-    { "label": "r5-submail", "x": 0.526, "y": 0.6316, "w": 0.078, "h": 0.036, "cells": 10 },
-    { "label": "r5-accip", "x": 0.787, "y": 0.6316, "w": 0.055, "h": 0.036, "cells": 7 },
-    { "label": "r6-name", "x": 0.206, "y": 0.682, "w": 0.082, "h": 0.036, "cells": 10 },
-    { "label": "r6-subip", "x": 0.468, "y": 0.682, "w": 0.06, "h": 0.036, "cells": 7 },
-    { "label": "r6-submail", "x": 0.553, "y": 0.682, "w": 0.078, "h": 0.036, "cells": 10 },
-    { "label": "r6-accip", "x": 0.791, "y": 0.682, "w": 0.056, "h": 0.036, "cells": 7 }
+    {
+      "label": "r1-name",
+      "x": 0.203,
+      "y": 0.392,
+      "w": 0.085,
+      "h": 0.029,
+      "cells": 12
+    },
+    {
+      "label": "r1-subip",
+      "x": 0.443,
+      "y": 0.392,
+      "w": 0.048,
+      "h": 0.029,
+      "cells": 7
+    },
+    {
+      "label": "r1-submail",
+      "x": 0.509,
+      "y": 0.392,
+      "w": 0.086,
+      "h": 0.029,
+      "cells": 12
+    },
+    {
+      "label": "r1-accip",
+      "x": 0.805,
+      "y": 0.392,
+      "w": 0.04,
+      "h": 0.029,
+      "cells": 6
+    },
+    {
+      "label": "r2-name",
+      "x": 0.2,
+      "y": 0.4544,
+      "w": 0.053,
+      "h": 0.029,
+      "cells": 8
+    },
+    {
+      "label": "r2-subip",
+      "x": 0.462,
+      "y": 0.4544,
+      "w": 0.072,
+      "h": 0.029,
+      "cells": 10
+    },
+    {
+      "label": "r2-submail",
+      "x": 0.54,
+      "y": 0.4544,
+      "w": 0.136,
+      "h": 0.029,
+      "cells": 19
+    },
+    {
+      "label": "r2-accip",
+      "x": 0.805,
+      "y": 0.4544,
+      "w": 0.04,
+      "h": 0.029,
+      "cells": 6
+    },
+    {
+      "label": "r3-name",
+      "x": 0.2,
+      "y": 0.5152,
+      "w": 0.057,
+      "h": 0.029,
+      "cells": 8
+    },
+    {
+      "label": "r3-subip",
+      "x": 0.446,
+      "y": 0.5152,
+      "w": 0.075,
+      "h": 0.029,
+      "cells": 11
+    },
+    {
+      "label": "r3-submail",
+      "x": 0.54,
+      "y": 0.5152,
+      "w": 0.105,
+      "h": 0.029,
+      "cells": 15
+    },
+    {
+      "label": "r3-accip",
+      "x": 0.805,
+      "y": 0.5152,
+      "w": 0.04,
+      "h": 0.029,
+      "cells": 6
+    },
+    {
+      "label": "r4-name",
+      "x": 0.202,
+      "y": 0.5752,
+      "w": 0.056,
+      "h": 0.029,
+      "cells": 8
+    },
+    {
+      "label": "r4-subip",
+      "x": 0.442,
+      "y": 0.5752,
+      "w": 0.078,
+      "h": 0.029,
+      "cells": 11
+    },
+    {
+      "label": "r4-submail",
+      "x": 0.514,
+      "y": 0.5752,
+      "w": 0.091,
+      "h": 0.029,
+      "cells": 13
+    },
+    {
+      "label": "r4-accip",
+      "x": 0.798,
+      "y": 0.5752,
+      "w": 0.052,
+      "h": 0.029,
+      "cells": 8
+    },
+    {
+      "label": "r5-name",
+      "x": 0.199,
+      "y": 0.636,
+      "w": 0.059,
+      "h": 0.029,
+      "cells": 9
+    },
+    {
+      "label": "r5-subip",
+      "x": 0.432,
+      "y": 0.636,
+      "w": 0.067,
+      "h": 0.029,
+      "cells": 10
+    },
+    {
+      "label": "r5-submail",
+      "x": 0.522,
+      "y": 0.636,
+      "w": 0.091,
+      "h": 0.029,
+      "cells": 13
+    },
+    {
+      "label": "r5-accip",
+      "x": 0.78,
+      "y": 0.636,
+      "w": 0.062,
+      "h": 0.029,
+      "cells": 9
+    },
+    {
+      "label": "r6-name",
+      "x": 0.194,
+      "y": 0.6968,
+      "w": 0.091,
+      "h": 0.029,
+      "cells": 13
+    },
+    {
+      "label": "r6-subip",
+      "x": 0.405,
+      "y": 0.6968,
+      "w": 0.085,
+      "h": 0.029,
+      "cells": 12
+    },
+    {
+      "label": "r6-submail",
+      "x": 0.488,
+      "y": 0.6968,
+      "w": 0.142,
+      "h": 0.029,
+      "cells": 19
+    },
+    {
+      "label": "r6-accip",
+      "x": 0.786,
+      "y": 0.6968,
+      "w": 0.056,
+      "h": 0.029,
+      "cells": 8
+    }
   ],
   "widgets": [
-    { "label": "statusCard-name", "x": 0.17, "y": 0.2508, "w": 0.04, "h": 0.028, "cells": 5 },
-    { "label": "statusCard-ip", "x": 0.202, "y": 0.2716, "w": 0.083, "h": 0.028, "cells": 10 },
-    { "label": "wL1-name", "x": 0.375, "y": 0.2324, "w": 0.055, "h": 0.028, "cells": 7 },
-    { "label": "wL1-ip", "x": 0.53, "y": 0.2324, "w": 0.08, "h": 0.028, "cells": 10 },
-    { "label": "wL2-name", "x": 0.375, "y": 0.258, "w": 0.045, "h": 0.028, "cells": 6 },
-    { "label": "wL2-ip", "x": 0.532, "y": 0.258, "w": 0.068, "h": 0.028, "cells": 8 },
-    { "label": "wL3-name", "x": 0.375, "y": 0.2828, "w": 0.04, "h": 0.028, "cells": 5 },
-    { "label": "wL3-ip", "x": 0.53, "y": 0.2828, "w": 0.07, "h": 0.028, "cells": 8 },
-    { "label": "wR1-name", "x": 0.642, "y": 0.2324, "w": 0.05, "h": 0.028, "cells": 6 },
-    { "label": "wR1-ip", "x": 0.78, "y": 0.2324, "w": 0.065, "h": 0.028, "cells": 8 },
-    { "label": "wR2-name", "x": 0.642, "y": 0.258, "w": 0.046, "h": 0.028, "cells": 6 },
-    { "label": "wR2-ip", "x": 0.78, "y": 0.258, "w": 0.06, "h": 0.028, "cells": 8 },
-    { "label": "wR3-name", "x": 0.64, "y": 0.2828, "w": 0.072, "h": 0.028, "cells": 9 },
-    { "label": "wR3-ip", "x": 0.78, "y": 0.2828, "w": 0.06, "h": 0.028, "cells": 8 },
-    { "label": "cmd-status-name", "x": 0.26, "y": 0.5786, "w": 0.045, "h": 0.028, "cells": 6 },
-    { "label": "cmd-status-ip", "x": 0.524, "y": 0.5786, "w": 0.058, "h": 0.028, "cells": 7 },
-    { "label": "cmd-status-tailnet", "x": 0.615, "y": 0.5786, "w": 0.06, "h": 0.028, "cells": 8 }
+    {
+      "label": "statusCard-name",
+      "x": 0.146,
+      "y": 0.2328,
+      "w": 0.068,
+      "h": 0.024,
+      "cells": 9
+    },
+    {
+      "label": "statusCard-ip",
+      "x": 0.235,
+      "y": 0.2576,
+      "w": 0.165,
+      "h": 0.028,
+      "cells": 20
+    },
+    {
+      "label": "wL1-name",
+      "x": 0.393,
+      "y": 0.2376,
+      "w": 0.045,
+      "h": 0.022,
+      "cells": 6
+    },
+    {
+      "label": "wL1-ip",
+      "x": 0.518,
+      "y": 0.2376,
+      "w": 0.064,
+      "h": 0.022,
+      "cells": 9
+    },
+    {
+      "label": "wL2-name",
+      "x": 0.393,
+      "y": 0.2632,
+      "w": 0.045,
+      "h": 0.022,
+      "cells": 6
+    },
+    {
+      "label": "wL2-ip",
+      "x": 0.518,
+      "y": 0.2632,
+      "w": 0.064,
+      "h": 0.022,
+      "cells": 9
+    },
+    {
+      "label": "wL3-name",
+      "x": 0.393,
+      "y": 0.2896,
+      "w": 0.045,
+      "h": 0.022,
+      "cells": 6
+    },
+    {
+      "label": "wL3-ip",
+      "x": 0.518,
+      "y": 0.2896,
+      "w": 0.064,
+      "h": 0.022,
+      "cells": 9
+    },
+    {
+      "label": "wR1-name",
+      "x": 0.62,
+      "y": 0.2376,
+      "w": 0.09,
+      "h": 0.022,
+      "cells": 13
+    },
+    {
+      "label": "wR1-ip",
+      "x": 0.805,
+      "y": 0.2376,
+      "w": 0.07,
+      "h": 0.022,
+      "cells": 10
+    },
+    {
+      "label": "wR2-name",
+      "x": 0.62,
+      "y": 0.2632,
+      "w": 0.09,
+      "h": 0.022,
+      "cells": 13
+    },
+    {
+      "label": "wR2-ip",
+      "x": 0.805,
+      "y": 0.2632,
+      "w": 0.07,
+      "h": 0.022,
+      "cells": 10
+    },
+    {
+      "label": "wR3-name",
+      "x": 0.62,
+      "y": 0.2896,
+      "w": 0.09,
+      "h": 0.022,
+      "cells": 13
+    },
+    {
+      "label": "wR3-ip",
+      "x": 0.805,
+      "y": 0.2896,
+      "w": 0.07,
+      "h": 0.022,
+      "cells": 10
+    }
   ],
   "keys": [],
   "report-issue": [],
