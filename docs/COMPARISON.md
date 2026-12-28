@@ -60,7 +60,7 @@
 | A6 | Copy Error | same | ✅ | Includes tscli stderr summary |
 | A7 | — | Copy SSH / Copy Mosh (device row) | ➕ | Copies `ssh`/`mosh` + optional `sshUser` preference prefix + device IPv4; row shown only when the device has an IPv4 |
 | A8 | — | First-run setup guide | ➕ | ErrorList routes `binary-missing`/`version`/`auth` to SetupGuide checklist (install/version/credentials rows, copyable fix commands, Re-detect, GitHub setup-guide link); menubar row + widget wording on same kinds (FR-C6) |
-| A9 | — | Device Approval queue (command) | ➕ | Lists `authorized:false` devices (verified: standard `list devices` carries `authorized`), aware of the admin-console toggle (`get settings.devicesApprovalOn`); detail = RichDevice with Approve/Reject via the N2 write channel (WP-gated, reject confirm-destructive). Live approve/reject unproven — dev tailnet has approval off, no real pending device yet |
+| A9 | — | Device Approval queue (command) | ✅ | Lists `authorized:false` devices (verified: standard `list devices` carries `authorized`), aware of the admin-console toggle (`get settings.devicesApprovalOn`); detail = RichDevice with Approve/Reject via the N2 write channel (WP-gated, reject confirm-destructive). Approve/reject live-verified against a real pending device |
 
 ### 1.4 Preferences
 
@@ -109,12 +109,12 @@
 
 | Status | Count | Items |
 |---|---|---|
-| ✅ | 12 | #6, W2, A1, A2, A5, A6, P1, P3, P4, P5, P6, P8 |
+| ✅ | 13 | #6, W2, A1, A2, A5, A6, P1, P3, P4, P5, P6, P8, A9 |
 | 🟡 | 7 | #1, #2, #3, #7, #14, W1, A3 |
 | 🔁 | 3 | #4, #13, A4 |
 | ❌ | 6 | #5, #8, #9, #10, #11, #12 |
 | ⚪ | 1 | P2 |
-| ➕ | 4 | P7, A7, A8, A9 |
+| ➕ | 3 | P7, A7, A8 |
 
 > 33 parity points (14 commands + 2 widgets + 9 actions + 8 prefs); 29 official-corresponding (P7/P8/A7/A8/A9 added), incl. 6 ❌ (local-connection surface API-unreachable, ADR-0004). §2 lists 18 ➕ feature domains (N1–N12, N14, N16, N18, N19, N20, N21; N13 out-of-scope, N15 not scheduled, N17 N/A).
 
