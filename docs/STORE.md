@@ -25,7 +25,11 @@ Round 2: 1 new P2 — menubar failure path used `showToast` via the round-1 fix'
 `showHUD` in background-command sessions → local `launch` switched to HUD (`e75fa697`), toast helper kept for
 foreground contexts only; lesson: any handler reachable from a menu-bar item (including shared helpers) must be
 HUD-only. Round 3: **all checks green incl. Greptile pass**, 7/7 threads resolved, `MERGEABLE` / `REVIEW_REQUIRED` —
-awaiting Raycast team human approve/merge (not AI-merged).
+awaiting Raycast team human approve/merge (not AI-merged). **Folded update (2026-12-28):** owner directed merging
+the 1.5.0 release into this same PR — store branch `b43b43e8` adds `device-approval.tsx` + N2/RichDevice/menubar
+changes, `EXTENSION_VERSION` 1.5.0, and the changelog is re-merged into ONE `## [1.5.0] - {PR_MERGE_DATE}` entry
+(1.4.0 items folded in, one-entry rule); PR retitled "tscli 1.5.0", body rewritten. Repo keeps both tags
+(v1.4.0/v1.5.0) — Store publishes one build.
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
