@@ -53,7 +53,11 @@ state. Greptile round 6 on the un-drafted PR: 2 valid P1 inline threads — the 
 `useNavigation().pop()`), and a forced refresh claimed Success even when `cachedJson` had served stale after a
 failed fetch (resolving ≠ reached the API; check `readWasStale` like menubar does) — fixed in repo v1.5.2
 (`0d8622b3` mirror, changelog re-merged to ONE `## [1.5.2]` entry, PR retitled), replied + resolved in one
-batched mutation. Now awaiting Raycast human approve/merge again (Slack reachable for questions).
+batched mutation. Round 7: 1 valid P2 — the approval queue's empty-state row rendered during the first load
+(`pending ?? []` fallback while `isLoading`); gated on `!isLoading` (subnet-routes convention) → repo v1.5.3,
+mirror `67f5f342`, single entry re-titled `## [1.5.3]`, PR retitled, thread replied + resolved. Lesson: new
+list views must copy the `!isLoading` empty-state gate — `isLoading` on `List` alone doesn't suppress children.
+Now awaiting Raycast human approve/merge again (Slack reachable for questions).
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
