@@ -35,7 +35,19 @@ with the default pref; write actions in secondary slots) — all fixed in `b3da5
 Lessons kept in code comments: settings reads are decoration not dependency; `adminConsoleURL` ends in
 `/machines` by convention; Store action-order rule = secondary slot read-only. Round 5: **Greptile pass on
 `b3da59e3`** — all checks SUCCESS, 0 unresolved threads, `MERGEABLE`/`REVIEW_REQUIRED`; the single PR now carries
-both releases (repo tags v1.4.0+v1.5.0, Store build 1.5.0). Awaiting Raycast human approve/merge.
+both releases (repo tags v1.4.0+v1.5.0, Store build 1.5.0). **Human review round (0xdhrv, 2026-12-28):**
+COMMENTED review + PR converted to draft — 1 blocking + 3 should-fix + 3 optional, all verified valid and all
+fixed (repo v1.5.1 `b6b7081`; mirror `29268e0f` + `3505c5e5`): **Reject action dropped** (pending rows already
+carry `authorized:false` so `--approve=false` is a no-op, and tscli exposes no `DELETE /device/{id}` on 0.12.0
+or upstream `main` — the queue is approve-only, deny/remove stays in the Admin Console; manifest description +
+copy aligned), approve-from-detail pops back to the refreshed list, Refresh force-bypasses the device cache and
+ends with one terminal toast, absent `devicesApprovalOn` renders as *unknown* (no `feature_settings` blame),
+SetupGuide shows `error.hint` and uses `openExtensionPreferences`, "outdated version" setup wording corrected
+(no command raises a `version`-kind error; baseline is Doctor-verified). PR retitled "tscli 1.5.1", changelog
+re-merged to ONE `## [1.5.1]` entry, item-by-item reply comment posted, `gh pr ready`. Divergence note: the
+manifest-description wording fix rides in mirror `3505c5e5` after repo tag v1.5.1 (next repo tag folds it in).
+Lesson kept: human reviewers trace action *effects* — never ship a button whose underlying call can't change
+state. Now awaiting Raycast human approve/merge again (Slack reachable for questions).
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
