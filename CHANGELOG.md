@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.5.2] — 2026-12-29
+
+### Fixed
+- Device Approval: approving from the detail view now pops **back to the refreshed queue** — the 1.5.1 fix used `popToRoot`, which closes the whole window instead (a reopen per device). (Store review, Greptile round 6.)
+- Device Approval: empty-state Refresh no longer reports false success. A resolving forced reload doesn't prove the API was reached — the adapter serves stale cache on transient failure (NFR-1) — so the view checks `readWasStale` and shows an honest failure toast ("API unreachable — showing the previously loaded list") when the data is stale.
+
 ## [1.5.1] — 2026-12-29
 
 ### Fixed
