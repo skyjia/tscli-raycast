@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch",
+      "WebSearch",
+      "ToolSearch",
+      "mcp__surge__list_requests",
+      "mcp__umlando__report",
+      "Bash(tscli list *)",
+      "Bash(tscli get *)",
+      "Bash(tscli config profiles list *)"
+    ]
+  }
+}

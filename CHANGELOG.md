@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.5.5] — 2026-12-29
+
+### Fixed
+- Device Approval: the Refresh failure path now reports caught errors via `showFailureToast` (the Store `failure-toasts` rule for foreground commands, already the repo's write-form convention) instead of a hand-built Failure toast. (Store review, Greptile round 9.)
+
 ## [1.5.4] — 2026-12-29
 
 ### Fixed
