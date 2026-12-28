@@ -71,7 +71,7 @@ manually if it bloats). When Surge's local proxy is down, run network git comman
 
 1. `git fetch upstream main` (depth 1 suffices), then `git checkout -b tscli-store-X.Y.Z FETCH_HEAD`.
 2. Sync from this repo into `extensions/tscli/`: `src/`, `assets/`, `media/`, `package.json`
-   (**strip the repo-only `icons` script**), `raycast-env.d.ts`, `package-lock.json`;
+   (**strip repo-only tooling: `icons`/`prepare` scripts + `lefthook` devDependency** — the pre-commit lint gate is repo-side), `raycast-env.d.ts`, `package-lock.json`;
    `metadata/` shots when store screenshots change.
 3. Hand-edit the Store `README.md` (user-facing sections only) and prepend the single
    `## [X.Y.Z] - {PR_MERGE_DATE}` CHANGELOG entry.
