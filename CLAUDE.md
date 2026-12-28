@@ -51,6 +51,8 @@ No test framework. Verification = `tsc` + `ray build` + read-only real-data prob
 
 Adapter smoke test outside Raycast: **procedure in [runbooks/verify-adapter.md](runbooks/verify-adapter.md)** (esbuild-stub bundle + read-only probes + WP-ON write-safety). Use it after any `src/api/*` change, before touching the UI.
 
+**Commit gate (binding):** every commit must pass `npm run lint`. Managed by **lefthook** (`lefthook.yml`, devDependency; same pattern as the owner's ai-dotfiles repo) — `npm install` auto-installs the hook via the package.json `prepare` script; re-arm manually with `npx lefthook install`. On failure, fix and recommit (`npm run fix-lint` resolves Prettier issues); `git commit --no-verify` is an emergency escape only. Agents must not treat "lint after commit" as acceptable.
+
 Lint baseline: 0 errors; Prettier `printWidth` is **120** (Raycast repo rule) — run `npm run fix-lint` after reformat-sensitive changes. `owner` is deliberately **omitted** from package.json — `ray lint` validates a set owner only against `/api/v1/organizations/<handle>`, which 404s for personal accounts; an unset owner is valid. Publishing uses the personal GitHub-linked Raycast account via `ray publish` (attributes automatically). Do not add an owner field to "fix" anything.
 
 ## Project runbooks

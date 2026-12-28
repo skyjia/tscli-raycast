@@ -6,13 +6,18 @@
   "icon": "command-icon.png",
   "author": "skyjia",
   "access": "public",
-  "categories": ["Developer Tools", "System"],
+  "categories": [
+    "Developer Tools",
+    "System"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/skyjia/tscli-raycast.git"
   },
-  "platforms": ["macOS"],
+  "platforms": [
+    "macOS"
+  ],
   "preferences": [
     {
       "name": "tscliPath",
@@ -54,13 +59,34 @@
       "description": "Target API refresh cadence for Status, Menu Bar and Widgets (drives the adapter cache TTL). Widgets re-render every 1m but self-pull at most every 2m (floor); foreground commands update widget cards on the next render tick. Longer values reduce API calls; shorter values only speed up the Menu Bar (its process stays alive).",
       "default": "1m",
       "data": [
-        { "title": "10 seconds", "value": "10s" },
-        { "title": "30 seconds", "value": "30s" },
-        { "title": "1 minute (default)", "value": "1m" },
-        { "title": "5 minutes", "value": "5m" },
-        { "title": "10 minutes", "value": "10m" },
-        { "title": "30 minutes", "value": "30m" },
-        { "title": "1 hour", "value": "1h" }
+        {
+          "title": "10 seconds",
+          "value": "10s"
+        },
+        {
+          "title": "30 seconds",
+          "value": "30s"
+        },
+        {
+          "title": "1 minute (default)",
+          "value": "1m"
+        },
+        {
+          "title": "5 minutes",
+          "value": "5m"
+        },
+        {
+          "title": "10 minutes",
+          "value": "10m"
+        },
+        {
+          "title": "30 minutes",
+          "value": "30m"
+        },
+        {
+          "title": "1 hour",
+          "value": "1h"
+        }
       ]
     },
     {
@@ -333,8 +359,14 @@
           "description": "Choose the icon to show in the menu bar",
           "default": "tscli_logo",
           "data": [
-            { "title": "tscli Logo (template)", "value": "tscli_logo" },
-            { "title": "Status Dot", "value": "status_dot" }
+            {
+              "title": "tscli Logo (template)",
+              "value": "tscli_logo"
+            },
+            {
+              "title": "Status Dot",
+              "value": "status_dot"
+            }
           ]
         }
       ]
@@ -363,6 +395,7 @@
     "@types/node": "22.10.0",
     "@types/react": "19.3.4",
     "eslint": "^9.39.5",
+    "lefthook": "^2.3.3",
     "prettier": "^3.10.2",
     "typescript": "^5.9.3"
   },
@@ -372,6 +405,7 @@
     "fix-lint": "ray lint --fix",
     "lint": "ray lint",
     "icons": "rsvg-convert -w 512 -h 512 design/command-icon.svg -o assets/command-icon.png && node scripts/make-icons.mjs",
+    "prepare": "lefthook install",
     "publish": "npx @raycast/api@latest publish"
   }
 }

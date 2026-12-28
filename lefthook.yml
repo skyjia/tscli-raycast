@@ -1,0 +1,11 @@
+# Git hooks managed by lefthook (https://github.com/evilmartians/lefthook).
+# Auto-installed by the package.json `prepare` script on `npm install`;
+# re-run manually with `npx lefthook install`.
+#
+# Commit gate (owner rule): `ray lint` must pass before ANY commit.
+# Note: ray lint validates the manifest against live raycast.com APIs — offline it
+# fails by design; `git commit --no-verify` is an emergency escape, not the workflow.
+pre-commit:
+  commands:
+    lint:
+      run: npm run lint
