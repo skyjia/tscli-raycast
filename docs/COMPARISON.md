@@ -60,7 +60,7 @@
 | A6 | Copy Error | same | ✅ | Includes tscli stderr summary |
 | A7 | — | Copy SSH / Copy Mosh (device row) | ➕ | Copies `ssh`/`mosh` + optional `sshUser` preference prefix + device IPv4; row shown only when the device has an IPv4 |
 | A8 | — | First-run setup guide | ➕ | ErrorList routes `binary-missing`/`version`/`auth` to SetupGuide checklist (install/version/credentials rows, copyable fix commands, Re-detect, GitHub setup-guide link); menubar row + widget wording on same kinds (FR-C6) |
-| A9 | — | Device Approval queue (command) | ✅ | Lists `authorized:false` devices (verified: standard `list devices` carries `authorized`), aware of the admin-console toggle (`get settings.devicesApprovalOn`); detail = RichDevice with Approve/Reject via the N2 write channel (WP-gated, reject confirm-destructive). Approve/reject live-verified against a real pending device |
+| A9 | — | Device Approval queue (command) | ✅ | Lists `authorized:false` devices (verified: standard `list devices` carries `authorized`), aware of the admin-console toggle (`get settings.devicesApprovalOn`; absent→unknown, never blocks the queue); detail = RichDevice with Approve (pops back to the refreshed list). **Approve-only**: reject would be a no-op on already-unauthorized rows, and deny/remove needs `DELETE /device/{id}` — not exposed by tscli (N3 gap; Admin Console owns it). Approve live-verified against a real pending device |
 
 ### 1.4 Preferences
 

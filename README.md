@@ -24,7 +24,7 @@ This project instead fetches data and performs management actions through **tscl
 1. **Feature parity with the official extension** — commands, widgets, menu bar, actions, and preferences compared item-by-item in the [feature matrix](docs/COMPARISON.md), the project's authoritative requirements baseline and living document.
 2. **Track tscli's capabilities** — this project's ceiling is tscli's ceiling; upstream evolution is tracked per [ADR-0006](docs/adr/0006-tracking-alignment-baseline.md).
 3. **Never fake what it can't do** — capabilities that need the local daemon (Connect/Disconnect, Netcheck, exit-node activation) are unreachable via the API and marked ❌ with reasons, not faked.
-4. **Add the API route's extra value** — tailnet management (ACL/policy, DNS, auth keys, users, webhooks, OAuth apps, **device approval**, multi-tailnet switching) that the official extension lacks. When the Admin Console turns on Device Approval, the **Device Approval** command lists joining-but-unauthorized devices for one-key approve/reject.
+4. **Add the API route's extra value** — tailnet management (ACL/policy, DNS, auth keys, users, webhooks, OAuth apps, **device approval**, multi-tailnet switching) that the official extension lacks. When the Admin Console turns on Device Approval, the **Device Approval** command lists joining-but-unauthorized devices for one-key approval (denying/removing stays in the Admin Console — the API-side single-device delete isn't exposed by tscli).
 
 ## Key differences at a glance
 
@@ -36,7 +36,7 @@ This project instead fetches data and performs management actions through **tscl
 | Tailnet management | none (device viewing only) | ➕ ACL/DNS/keys/users/webhooks/device-approval/… |
 | "Online" signal | local live state | API `connectedToControl` / `lastSeen`, minute-granular |
 | Write safety | — | ➕ Write Protection (default ON, fail-closed) |
-| First-run experience | raw CLI errors | ➕ guided setup checklist when tscli is missing/outdated/unauthenticated |
+| First-run experience | raw CLI errors | ➕ guided setup checklist when tscli is missing/mis-pathed/unauthenticated (version baseline via Doctor) |
 | Surge data-plane | — | ➕ opt-in local P2P/relay/latency badges (read-only) |
 
 ## Screenshots

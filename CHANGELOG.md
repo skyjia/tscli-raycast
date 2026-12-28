@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.5.1] — 2026-12-29
+
+### Fixed
+- **Device Approval queue: the Reject action is removed** (Store review, blocking). Every queued device is already `authorized:false`, so `--approve=false` was a confirm→toast→no-op; actually denying a device needs `DELETE /device/{id}`, which tscli does not expose (single-device-delete gap, ADR-0003). The queue's honest scope is approve; deny/remove stays in the Admin Console.
+- Approving from the pushed detail view pops back to the refreshed list (the detail used to stay stale with dead actions).
+- Empty-state Refresh bypasses the device cache and ends in one terminal toast (the animated toast was never dismissed; `Toast.update` is private, so no dangling animated state).
+- Unreadable/absent `devicesApprovalOn` renders as "unknown", not "off"; the settings read can no longer fail the whole queue (`.catch(() => undefined)`); the unknown wording no longer blames the `feature_settings` scope for any settings error.
+- SetupGuide "Open Extension Preferences" opens extension preferences (tscliPath is extension-level, not command-scoped); the credentials row now surfaces the adapter's `error.hint`, keeping scope guidance when a permission/403 error is classified as `auth`.
+
+### Changed
+- Setup-guard wording (READMEs, Store docs): the in-app checklist auto-opens for **missing / mis-pathed / unauthenticated** tscli. The version baseline (≥ 0.12.0) is enforced by **Run Doctor**, not by command failures — earlier "too old/outdated" wording overstated the trigger. `[1.4.0]`/`[1.5.0]` sections above keep their original text as published history; this section corrects the claims forward.
+
 ## [1.5.0] — 2026-12-28
 
 ### Added
