@@ -29,7 +29,11 @@ awaiting Raycast team human approve/merge (not AI-merged). **Folded update (2026
 the 1.5.0 release into this same PR — store branch `b43b43e8` adds `device-approval.tsx` + N2/RichDevice/menubar
 changes, `EXTENSION_VERSION` 1.5.0, and the changelog is re-merged into ONE `## [1.5.0] - {PR_MERGE_DATE}` entry
 (1.4.0 items folded in, one-entry rule); PR retitled "tscli 1.5.0", body rewritten. Repo keeps both tags
-(v1.4.0/v1.5.0) — Store publishes one build.
+(v1.4.0/v1.5.0) — Store publishes one build. Greptile round 4 on the folded diff: 3 valid P1/P2s on
+`device-approval` (toggle-read failure killed the queue w/o `feature_settings:read`; `adminBase` double `/machines`
+with the default pref; write actions in secondary slots) — all fixed in `b3da59e3`, replied + resolved.
+Lessons kept in code comments: settings reads are decoration not dependency; `adminConsoleURL` ends in
+`/machines` by convention; Store action-order rule = secondary slot read-only.
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
