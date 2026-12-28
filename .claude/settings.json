@@ -8,7 +8,9 @@
       "mcp__umlando__report",
       "Bash(tscli list *)",
       "Bash(tscli get *)",
-      "Bash(tscli config profiles list *)"
+      "Bash(tscli config profiles list *)",
+      "Bash(grep *)",
+      "Bash(grep)"
     ]
   }
 }
