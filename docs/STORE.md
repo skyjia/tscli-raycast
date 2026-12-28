@@ -57,6 +57,9 @@ batched mutation. Round 7: 1 valid P2 — the approval queue's empty-state row r
 (`pending ?? []` fallback while `isLoading`); gated on `!isLoading` (subnet-routes convention) → repo v1.5.3,
 mirror `67f5f342`, single entry re-titled `## [1.5.3]`, PR retitled, thread replied + resolved. Lesson: new
 list views must copy the `!isLoading` empty-state gate — `isLoading` on `List` alone doesn't suppress children.
+Round 8: 1 valid P2 — SetupGuide action panels mixed iconed/icon-less actions (`action-organization` =
+all-or-none per panel); copy actions got `Icon.Clipboard`, open actions `Icon.Globe` → repo v1.5.4,
+mirror `d4abf995`, entry re-titled `## [1.5.4]`, PR retitled, thread replied + resolved.
 Now awaiting Raycast human approve/merge again (Slack reachable for questions).
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
