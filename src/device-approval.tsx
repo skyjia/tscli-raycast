@@ -17,6 +17,9 @@ import { Device } from "./types";
  * Detail reuses RichDevice with Approve/Reject injected as extraActions.
  */
 
+/** Admin console's Device Management settings page (where Device Approval is toggled). */
+const DEVICE_MGMT_SETTINGS_URL = "https://console.tailscale.com/admin/settings/device-management";
+
 function approve(d: Device, reload: () => void) {
   return writeFlow({
     title: "Approve device",
@@ -124,8 +127,8 @@ export default function DeviceApproval() {
             actions={
               <ActionPanel>
                 <Action.OpenInBrowser
-                  title="Open Tailnet Settings"
-                  url={`${adminBase}/settings/security`}
+                  title="Open Device Management Settings"
+                  url={DEVICE_MGMT_SETTINGS_URL}
                   icon={Icon.Globe}
                 />
                 <Action
