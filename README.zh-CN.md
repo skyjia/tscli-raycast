@@ -24,7 +24,7 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 1. **功能清单对标官方扩展**——命令、小组件、菜单栏、动作、偏好项逐条对照，登记在[功能对照表](docs/COMPARISON.md)中，这是本项目的权威需求基线与活文档。
 2. **跟踪 tscli 能力**——本项目能力上限 = tscli 能力上限；上游演进按 [ADR-0006](docs/adr/0006-tracking-alignment-baseline.md) 持续跟进。
 3. **不假装能做不到**——依赖本地守护进程的能力（Connect/Disconnect、Netcheck、启用 Exit Node）API 路线不可达，明确标 ❌ 并说明原因，不做误导性兼容。
-4. **发挥 API 路线的增量价值**——官方扩展没有的 tailnet 管理能力（ACL/Policy、DNS、Auth Keys、用户、Webhook、OAuth App、多 tailnet 切换）。
+4. **发挥 API 路线的增量价值**——官方扩展没有的 tailnet 管理能力（ACL/Policy、DNS、Auth Keys、用户、Webhook、OAuth App、**设备审批**、多 tailnet 切换）。当 Admin Console 开启 Device Approval 后，**设备审批**命令列出已接入但未授权的设备，一键批准或拒绝。
 
 ## 关键差异速览
 
@@ -33,7 +33,7 @@ Raycast 官方 [Tailscale 扩展](https://github.com/raycast/extensions/tree/aac
 | 数据来源 | 本机 `tailscale` CLI（本地守护进程） | 本机 `tscli` 子进程（Tailscale SaaS API） |
 | 适用前提 | Tailscale for Mac / tailscale CLI 可用 | tscli + Tailscale API Key（或 OAuth），与本机连接方式无关 |
 | 本机连接控制 | up/down/exit-node/accept-dns 均可 | ❌ 不可达（由 Surge 等连接管理者负责） |
-| Tailnet 管理 | 无（仅查看设备） | ➕ ACL/DNS/Keys/Users/Webhooks 等 |
+| Tailnet 管理 | 无（仅查看设备） | ➕ ACL/DNS/Keys/Users/Webhooks/设备审批 等 |
 | "在线"判定 | 本地实时状态 | API `connectedToControl` / `lastSeen`，分钟级延迟 |
 | 写安全 | — | ➕ Write Protection（默认开启，fail-closed） |
 | 首次上手 | 直接抛 CLI 错误 | ➕ tscli 缺失/版本过旧/未认证时给出引导式安装清单 |

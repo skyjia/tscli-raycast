@@ -59,6 +59,8 @@ declare namespace Preferences {
   export type Doctor = ExtensionPreferences & {}
   /** Preferences accessible in the `device-detail` command */
   export type DeviceDetail = ExtensionPreferences & {}
+  /** Preferences accessible in the `device-approval` command */
+  export type DeviceApproval = ExtensionPreferences & {}
   /** Preferences accessible in the `subnet-routes` command */
   export type SubnetRoutes = ExtensionPreferences & {}
   /** Preferences accessible in the `dns` command */
@@ -122,6 +124,8 @@ declare namespace Arguments {
   export type Doctor = {}
   /** Arguments passed to the `device-detail` command */
   export type DeviceDetail = {}
+  /** Arguments passed to the `device-approval` command */
+  export type DeviceApproval = {}
   /** Arguments passed to the `subnet-routes` command */
   export type SubnetRoutes = {}
   /** Arguments passed to the `dns` command */

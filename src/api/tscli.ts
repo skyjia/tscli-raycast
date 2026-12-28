@@ -951,6 +951,25 @@ export async function setDeviceAuthorized(deviceId: string, approve: boolean): P
   );
 }
 
+/**
+ * Device-approval queue for the dedicated command: pending == `authorized === false`
+ * (verified: the STANDARD `list devices` view already carries `authorized`; no `--all`
+ * needed). Reuses the cached full list, so this stays a cache hit alongside All Devices.
+ */
+export async function listPendingDevices(opts: { force?: boolean; ttlMs?: number } = {}): Promise<Device[]> {
+  const devices = await listDevices(opts);
+  return devices.filter((d) => d.authorized === false);
+}
+
+/**
+ * Admin-console "Device Approval" toggle: verified `get settings` flat key
+ * `devicesApprovalOn` (bool) — read under the granted `feature_settings:read`.
+ */
+export async function isDeviceApprovalEnabled(): Promise<boolean> {
+  const s = await getTailnetSettings();
+  return s.devicesApprovalOn === true;
+}
+
 /** Immediately expire the device key — device drops off and needs re-auth (destructive). */
 export async function expireDeviceKeyNow(deviceId: string): Promise<string> {
   return await runDeviceWrite(["set", "device", "expiry", "--device", deviceId], "expire device now");

@@ -16,8 +16,8 @@ Required Tailscale API **scope IDs** per feature, the current grant set, and the
 
 | Feature | tscli call | Read scope | Write scope | Notes |
 |---|---|---|---|---|
-| devices / my-devices / exit-nodes / device-detail / subnet-routes | `list devices`, `get device`, routes | `devices:core:read`, `devices:routes:read`, `devices:posture_attributes:read` | — | self-resolution reuses device data |
-| device writes (rename/tags/authorize/expiry/ip/routes) + cleanup | `set device …`, `device-cleanup` | — | `devices:core`, `devices:routes`, `devices:posture_attributes` | tag writes limited to tags preselected on the client |
+| devices / my-devices / exit-nodes / device-detail / subnet-routes / device-approval | `list devices`, `get device`, routes | `devices:core:read`, `devices:routes:read`, `devices:posture_attributes:read` | — | self-resolution reuses device data; device-approval queue = `list devices` filtered to `authorized:false` + `get settings.devicesApprovalOn` (needs `feature_settings:read`) |
+| device writes (rename/tags/authorize/expiry/ip/routes) + cleanup | `set device …`, `device-cleanup` | — | `devices:core`, `devices:routes`, `devices:posture_attributes` | tag writes limited to tags preselected on the client; device-approval approve/reject = `set device authorization` (`devices:core`) |
 | single-device delete | — | — | `devices:core` | **not exposed by tscli 0.12** (upstream gap, not a scope issue) |
 | auth keys | `list/create/delete keys` | `auth_keys:read` | `auth_keys` | credential-type dependent (below) |
 | status / menubar / doctor | `list devices` + `get dns configuration` | `devices:core:read` (+ `dns:read`) | — | dns:read for MagicDNS derivation |

@@ -6,6 +6,9 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+### Added
+- **Device Approval queue (➕A9)** — new `device-approval` command lists joining-but-unauthorized devices (`authorized:false`), reflects the admin-console `devicesApprovalOn` toggle, and approves/rejects via the existing N2 write channel (Write Protection applies; reject is confirm-gated destructive). Detail view reuses the rich device detail with Approve/Reject actions injected.
+
 ### Fixed
 - SetupGuide renders without `navigationTitle` (it only ever appears as a command root view — Raycast shows the command title there; Store rule).
 - Menu bar launch failures (incl. "Set up tscli") surface via `showHUD` instead of a silent catch or a toast — background-command sessions must not use toasts for explicit item actions.
