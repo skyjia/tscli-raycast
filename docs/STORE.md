@@ -44,10 +44,16 @@ copy aligned), approve-from-detail pops back to the refreshed list, Refresh forc
 ends with one terminal toast, absent `devicesApprovalOn` renders as *unknown* (no `feature_settings` blame),
 SetupGuide shows `error.hint` and uses `openExtensionPreferences`, "outdated version" setup wording corrected
 (no command raises a `version`-kind error; baseline is Doctor-verified). PR retitled "tscli 1.5.1", changelog
-re-merged to ONE `## [1.5.1]` entry, item-by-item reply comment posted, `gh pr ready`. Divergence note: the
-manifest-description wording fix rides in mirror `3505c5e5` after repo tag v1.5.1 (next repo tag folds it in).
+re-merged to ONE `## [1.5.1]` entry, item-by-item reply comment posted, `gh pr ready`. The manifest-description
+wording fix rode in mirror `3505c5e5` one commit after repo tag v1.5.1; repo `90b88d2` carries it, so tag
+v1.5.2 re-converges the two trees.
 Lesson kept: human reviewers trace action *effects* — never ship a button whose underlying call can't change
-state. Now awaiting Raycast human approve/merge again (Slack reachable for questions).
+state. Greptile round 6 on the un-drafted PR: 2 valid P1 inline threads — the 1.5.1 "pop back to list" fix used
+`popToRoot` (closes the whole window; correct primitive for returning to a still-mounted parent view is
+`useNavigation().pop()`), and a forced refresh claimed Success even when `cachedJson` had served stale after a
+failed fetch (resolving ≠ reached the API; check `readWasStale` like menubar does) — fixed in repo v1.5.2
+(`0d8622b3` mirror, changelog re-merged to ONE `## [1.5.2]` entry, PR retitled), replied + resolved in one
+batched mutation. Now awaiting Raycast human approve/merge again (Slack reachable for questions).
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
