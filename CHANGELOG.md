@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.5.3] — 2026-12-29
+
+### Fixed
+- Device Approval: the empty-queue row ("No devices awaiting approval" / unknown-state wording) no longer renders during the first load — it waits for the load to settle, per the Store loading-placeholder rule and the existing subnet-routes convention. (Store review, Greptile round 7.)
+
 ## [1.5.2] — 2026-12-29
 
 ### Fixed
