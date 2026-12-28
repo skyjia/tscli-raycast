@@ -32,7 +32,7 @@ function approve(d: Device, reload: () => void) {
 function reject(d: Device, reload: () => void) {
   return writeFlow({
     title: "Reject device",
-    message: `Deny tailnet access for ${deviceLabel(d)}? It stays unauthorized; the owner must connect again to request approval.`,
+    message: `Deny tailnet access for ${deviceLabel(d)}? This is the console's "deny": POST device/authorized with authorized:false. The device must authenticate again to be reconsidered.`,
     icon: Icon.XMarkCircle,
     destructive: true,
     confirmLabel: "Reject Device",

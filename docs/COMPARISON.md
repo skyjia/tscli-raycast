@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|---|
 | N1 | Device detail | `device-detail` | `get device --all` + posture + routes | P1 | ✅ | ClientConnectivity, routes, posture attributes; device invites section; Identity shows Machine label + FQDN + Hostname; "Edit Machine Name…" action (see N2) |
 | N2 | Device writes | device-row "Manage" action group (edit-machine-name/tags/routes/authorize/expiry/ip/key) | `set device …` | P2 | ✅ | All `assertWritable`; destructive `confirmAlert`. Expire-key action is `Action.Style.Destructive` + destructive confirm (opt-in per action). Write failures keep a persistent in-list row with the standard diagnostic actions (Try Again / Doctor / Copy Error / Report). Bool flags `--flag=value`; tags form pre-fills current tags then full-replace; routes revoke is whole-device. Machine-name editor = Admin Console parity: auto-generate-from-hostname (sanitized label) or custom, validated against Tailscale naming rules (`^[a-z]([a-z0-9-]*[a-z0-9])?$`, ≤63) before spawn |
-| N3 | Device delete | `device-cleanup` (bulk); single-device ❌ | `delete devices` (dry-run default) | P2 | 🟡 | Bulk: dry-run preview → type DELETE → `--confirm`. Single-device delete is a tscli gap (API has `DELETE /device/{id}`; upstream issue) |
+| N3 | Device delete | `device-cleanup` (bulk); single-device ❌ | `delete devices` (dry-run default) | P2 | 🟡 | Bulk: dry-run preview → type DELETE → `--confirm`. Single-device delete is a tscli gap — persists on upstream `main` (API has `DELETE /device/{id}`; upstream issue open) |
 | N4 | Subnet routes | `subnet-routes` | `list routes` | P1 | ✅ | Per-device route read failures surface as a "Could not check N device(s)" section with retry + diagnostic (never masquerade as an empty route list) |
 | N5 | Auth Keys | `keys` (list/create/revoke) | `list/get/create/delete key` | P2 | ✅ | Ownership depends on credential type (tag-owned for trust credentials, user-owned for API key); see CLAUDE.md. Parity/demo only — no policy-side validation. Create/revoke pop only the form; post-create selection lands on the one-time-secret row; success toast offers concealed Copy Key (real-machine accepted 2026-12-18) |
 | N6 | Users & invites | `users` (list/detail/delete); device invites in `device-detail` | `list/get/delete users`, `list invites device` | P2 | ✅ read; delete write code complete | `list invites user` structurally unusable (/user-invites under no OAuth scope). delete-user high-risk confirmAlert; needs batch-B `users` |
@@ -125,7 +125,7 @@
 | tscli adds DERP/netcheck capability | none in 0.12.0 | re-evaluate #12 |
 | tscli adds local connection control | none (pure API) | re-evaluate #8/#9/#10/#11 |
 | tscli exposes `advertisesExitNode` | Device struct lacks the field | re-evaluate #5 to 🟡 (upstream issue drafted) |
-| tscli adds single-device delete | `delete device` only invite/posture/routes | re-evaluate N3 single-delete |
+| tscli adds single-device delete | 0.12.0 **and** upstream main: `delete device` only invite/posture/routes | re-evaluate N3 single-delete on next version bump |
 | Official extension changes | aac55db = 14+2+8 | add rows, set status |
 
 > Verified measurement details (device JSON shape, scope-404 behavior, Surge data-plane fields, self-device resolution) live in `CLAUDE.md` → "Ground truth" to avoid duplication.

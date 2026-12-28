@@ -943,7 +943,12 @@ export async function setDeviceTags(deviceId: string, tags: string[]): Promise<s
   return await runDeviceWrite(args, "set device tags");
 }
 
-/** Tailnet access approval (N2 authorize): POST authorization with approved bool. */
+/**
+ * Tailnet access approval (N2 authorize). Verified chain: tscli wraps SDK v2
+ * `SetAuthorized` → `POST device/{id}/authorized {"authorized":bool}` (code-verified),
+ * the same call the admin console uses to approve/deny; scope `devices:core`
+ * ("authorize or remove machines").
+ */
 export async function setDeviceAuthorized(deviceId: string, approve: boolean): Promise<string> {
   return await runDeviceWrite(
     ["set", "device", "authorization", "--device", deviceId, `--approve=${approve}`],
