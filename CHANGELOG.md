@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 <!-- Accumulate changes here; move them into a dated [X.Y.Z] section when releasing (see RELEASE.md). -->
 
+## [1.5.4] — 2026-12-29
+
+### Fixed
+- Setup guide: every action in the checklist panels now has an icon (copy actions → clipboard, browser/open actions → globe). The Store `action-organization` rule requires all-or-none icons per action panel; the guide mixed the two. (Store review, Greptile round 8.)
+
 ## [1.5.3] — 2026-12-29
 
 ### Fixed
