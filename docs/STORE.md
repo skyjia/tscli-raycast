@@ -59,7 +59,11 @@ mirror `67f5f342`, single entry re-titled `## [1.5.3]`, PR retitled, thread repl
 list views must copy the `!isLoading` empty-state gate — `isLoading` on `List` alone doesn't suppress children.
 Round 8: 1 valid P2 — SetupGuide action panels mixed iconed/icon-less actions (`action-organization` =
 all-or-none per panel); copy actions got `Icon.Clipboard`, open actions `Icon.Globe` → repo v1.5.4,
-mirror `d4abf995`, entry re-titled `## [1.5.4]`, PR retitled, thread replied + resolved.
+mirror `d4abf995`, entry re-titled `## [1.5.4]`, PR retitled, thread replied + resolved. Round 9: 1 valid P2 —
+`failure-toasts` rule: foreground commands must report caught errors via `showFailureToast(error, …)`
+(`@raycast/utils`), not hand-built Failure toasts — Refresh's catch branch converted (message override keeps
+`failureText`) → repo v1.5.5, mirror `6e1b7f46`, entry re-titled `## [1.5.5]`, PR retitled, thread replied +
+resolved.
 Now awaiting Raycast human approve/merge again (Slack reachable for questions).
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
