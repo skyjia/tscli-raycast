@@ -33,7 +33,9 @@ changes, `EXTENSION_VERSION` 1.5.0, and the changelog is re-merged into ONE `## 
 `device-approval` (toggle-read failure killed the queue w/o `feature_settings:read`; `adminBase` double `/machines`
 with the default pref; write actions in secondary slots) — all fixed in `b3da59e3`, replied + resolved.
 Lessons kept in code comments: settings reads are decoration not dependency; `adminConsoleURL` ends in
-`/machines` by convention; Store action-order rule = secondary slot read-only.
+`/machines` by convention; Store action-order rule = secondary slot read-only. Round 5: **Greptile pass on
+`b3da59e3`** — all checks SUCCESS, 0 unresolved threads, `MERGEABLE`/`REVIEW_REQUIRED`; the single PR now carries
+both releases (repo tags v1.4.0+v1.5.0, Store build 1.5.0). Awaiting Raycast human approve/merge.
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
