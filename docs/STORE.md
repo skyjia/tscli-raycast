@@ -64,7 +64,10 @@ mirror `d4abf995`, entry re-titled `## [1.5.4]`, PR retitled, thread replied + r
 (`@raycast/utils`), not hand-built Failure toasts — Refresh's catch branch converted (message override keeps
 `failureText`) → repo v1.5.5, mirror `6e1b7f46`, entry re-titled `## [1.5.5]`, PR retitled, thread replied +
 resolved.
-Now awaiting Raycast human approve/merge again (Slack reachable for questions).
+**Merged 2026-12-29 — approved by 0xdhrv, squash `72dc4abcf5`, published same day as tscli 1.5.5.**
+Post-merge verified: merged tree carries `EXTENSION_VERSION = 1.5.5` and the single
+`## [1.5.5] - 2026-12-29` entry; upstream `command-icon.png` pixel-identical to repo (`imgdiff`); Store
+listing shows 1.5.5 (Device Approval + setup guard, 6 releases total). Fork branch `tscli-store-1.4.0` spent.
 
 **Store staging mirror (persistent — never re-clone into /tmp; macOS purges it):**
 `~/Codes/skyjia@GitHub/raycast-extensions` — blob:none partial clone of the fork, `origin` =
